@@ -1,0 +1,25 @@
+{
+  "name": "lumi-beauty-store-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npx prisma generate --schema=backend/prisma/schema.prisma && npm run build -w frontend",
+    "start": "npm run start -w frontend",
+    "lint": "npm run lint -w frontend",
+    "type-check": "npm run type-check -w frontend",
+    "db:generate": "npx prisma generate --schema=backend/prisma/schema.prisma",
+    "db:migrate": "npx prisma migrate deploy --schema=backend/prisma/schema.prisma",
+    "db:seed": "npx tsx backend/prisma/seed-beauty.ts"
+  },
+  "dependencies": {
+    "prisma": "^7.6.0"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.3"
+  }
+}

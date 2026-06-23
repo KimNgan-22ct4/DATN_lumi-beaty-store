@@ -1,0 +1,547 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                 BigInt      @id @default(autoincrement()) 
+  name               String
+  email              String      @unique
+  phone              String?     @db.VarChar(30)
+  role               String      @default("customer") @db.VarChar(30)
+  isActive           Boolean     @default(true) @map("is_active")
+  legacySource       String?     @map("legacy_source")
+  legacyId           BigInt?     @unique(map: "users_legacy_source_legacy_id_unique") @map("legacy_id") 
+  emailVerifiedAt    DateTime?   @map("email_verified_at")
+  password           String
+  legacyPasswordHash String?     @map("legacy_password_hash") @db.Text
+  rememberToken      String?     @map("remember_token") @db.VarChar(100)
+  createdAt          DateTime?   @map("created_at")
+  updatedAt          DateTime?   @map("updated_at")
+  addresses          Address[]
+  carts              Cart[]
+  orders             Order[]
+  posts              Post[]
+  wishlists          Wishlist[]
+  reviews            Review[]
+  passwordResetTokens     PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  couponUsages            CouponUsage[]
+
+  @@index([role])
+  @@index([legacyId])
+  @@map("users")
+}
+
+model Category {
+  id           BigInt            @id @default(autoincrement()) 
+  parentId     BigInt?           @map("parent_id") 
+  name         String
+  slug         String            @unique
+  description  String?           @db.Text
+  isActive     Boolean           @default(true) @map("is_active")
+  sortOrder    Int               @default(0) @map("sort_order") 
+  legacySource String?           @map("legacy_source")
+  legacyId     BigInt?           @map("legacy_id") 
+  createdAt    DateTime?         @map("created_at")
+  updatedAt    DateTime?         @map("updated_at")
+  parent       Category?         @relation("CategoryTree", fields: [parentId], references: [id])
+  children     Category[]        @relation("CategoryTree")
+  primaryFor   Product[]
+  products     CategoryProduct[]
+
+  @@index([isActive])
+  @@index([legacyId])
+  @@map("categories")
+}
+
+model Tag {
+  id           BigInt       @id @default(autoincrement()) 
+  name         String
+  slug         String       @unique
+  description  String?      @db.Text
+  legacySource String?      @map("legacy_source")
+  legacyId     BigInt?      @map("legacy_id") 
+  createdAt    DateTime?    @map("created_at")
+  updatedAt    DateTime?    @map("updated_at")
+  products     ProductTag[]
+
+  @@index([legacyId])
+  @@map("tags")
+}
+
+model Product {
+  id                  BigInt            @id @default(autoincrement()) 
+  primaryCategoryId   BigInt?           @map("primary_category_id") 
+  type                String            @default("variable") @db.VarChar(30)
+  status              String            @default("draft") @db.VarChar(30)
+  name                String
+  slug                String            @unique
+  sku                 String?
+  excerpt             String?           @db.Text
+  description         String?           @db.Text
+  currency            String            @default("VND") @db.VarChar(3)
+  priceMin            BigInt?           @map("price_min") 
+  priceMax            BigInt?           @map("price_max") 
+  compareAtPriceMin   BigInt?           @map("compare_at_price_min") 
+  compareAtPriceMax   BigInt?           @map("compare_at_price_max") 
+  stockStatus         String            @default("instock") @map("stock_status") @db.VarChar(30)
+  trackInventory      Boolean           @default(false) @map("track_inventory")
+  isFeatured          Boolean           @default(false) @map("is_featured")
+  isActive            Boolean           @default(true) @map("is_active")
+  metaTitle           String?           @map("meta_title")
+  metaDescription     String?           @map("meta_description") @db.Text
+  legacySource        String?           @map("legacy_source")
+  legacyId            BigInt?           @map("legacy_id") 
+  publishedAt         DateTime?         @map("published_at")
+  meta                Json?
+  createdAt           DateTime?         @map("created_at")
+  updatedAt           DateTime?         @map("updated_at")
+  primaryCategory     Category?         @relation(fields: [primaryCategoryId], references: [id])
+  images              ProductImage[]
+  variants            ProductVariant[]
+  categoryRelations   CategoryProduct[]
+  tagRelations        ProductTag[]
+  cartItems           CartItem[]
+  wishlistItems       WishlistItem[]
+  orderItems          OrderItem[]
+  reviews             Review[]
+
+  @@index([status])
+  @@index([sku])
+  @@index([isFeatured])
+  @@index([isActive])
+  @@index([legacyId])
+  @@index([publishedAt])
+  @@map("products")
+}
+
+model ProductImage {
+  id               BigInt     @id @default(autoincrement()) 
+  productId        BigInt     @map("product_id") 
+  productVariantId BigInt?    @map("product_variant_id") 
+  disk             String     @default("public")
+  path             String
+  alt              String?
+  isPrimary        Boolean    @default(false) @map("is_primary")
+  sortOrder        Int        @default(0) @map("sort_order") 
+  width            Int?       
+  height           Int?       
+  legacySource     String?    @map("legacy_source")
+  legacyId         BigInt?    @map("legacy_id") 
+  createdAt        DateTime?  @map("created_at")
+  updatedAt        DateTime?  @map("updated_at")
+  product          Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant          ProductVariant? @relation(fields: [productVariantId], references: [id], onDelete: SetNull)
+
+  @@index([productVariantId])
+  @@index([isPrimary])
+  @@index([legacyId])
+  @@map("product_images")
+}
+
+model ProductVariant {
+  id             BigInt        @id @default(autoincrement()) 
+  productId      BigInt        @map("product_id") 
+  title          String?
+  sku            String?
+  optionValues   Json?         @map("option_values")
+  price          BigInt        
+  compareAtPrice BigInt?       @map("compare_at_price") 
+  stockQuantity  Int?          @map("stock_quantity")
+  stockStatus    String        @default("instock") @map("stock_status") @db.VarChar(30)
+  isDefault      Boolean       @default(false) @map("is_default")
+  isActive       Boolean       @default(true) @map("is_active")
+  legacyId       BigInt?       @map("legacy_id") 
+  createdAt      DateTime?     @map("created_at")
+  updatedAt      DateTime?     @map("updated_at")
+  product        Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  images         ProductImage[]
+  cartItems      CartItem[]
+  wishlistItems  WishlistItem[]
+  orderItems     OrderItem[]
+
+  @@index([sku])
+  @@index([isDefault])
+  @@index([isActive])
+  @@index([legacyId])
+  @@map("product_variants")
+}
+
+model Page {
+  id              BigInt    @id @default(autoincrement()) 
+  title           String
+  slug            String    @unique
+  status          String    @default("draft") @db.VarChar(30)
+  template        String?
+  excerpt         String?   @db.Text
+  body            String?   @db.Text
+  metaTitle       String?   @map("meta_title")
+  metaDescription String?   @map("meta_description") @db.Text
+  publishedAt     DateTime? @map("published_at")
+  legacySource    String?   @map("legacy_source")
+  legacyId        BigInt?   @map("legacy_id") 
+  meta            Json?
+  createdAt       DateTime? @map("created_at")
+  updatedAt       DateTime? @map("updated_at")
+
+  @@index([status])
+  @@index([publishedAt])
+  @@index([legacyId])
+  @@map("pages")
+}
+
+model Post {
+  id              BigInt    @id @default(autoincrement()) 
+  authorId        BigInt?   @map("author_id") 
+  title           String
+  slug            String    @unique
+  status          String    @default("draft") @db.VarChar(30)
+  excerpt         String?   @db.Text
+  body            String?   @db.Text
+  metaTitle       String?   @map("meta_title")
+  metaDescription String?   @map("meta_description") @db.Text
+  publishedAt     DateTime? @map("published_at")
+  legacySource    String?   @map("legacy_source")
+  legacyId        BigInt?   @map("legacy_id") 
+  meta            Json?
+  createdAt       DateTime? @map("created_at")
+  updatedAt       DateTime? @map("updated_at")
+  author          User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([publishedAt])
+  @@index([legacyId])
+  @@map("posts")
+}
+
+model Cart {
+  id            BigInt      @id @default(autoincrement()) 
+  userId        BigInt?     @map("user_id") 
+  guestToken    String?     @map("guest_token") @db.VarChar(120)
+  status        String      @default("active") @db.VarChar(30)
+  currency      String      @default("VND") @db.VarChar(3)
+  couponCode    String?     @map("coupon_code")
+  discountTotal BigInt      @default(0) @map("discount_total") 
+  subTotal      BigInt      @default(0) @map("sub_total") 
+  taxTotal      BigInt      @default(0) @map("tax_total") 
+  shippingTotal BigInt      @default(0) @map("shipping_total") 
+  grandTotal    BigInt      @default(0) @map("grand_total") 
+  expiresAt     DateTime?   @map("expires_at")
+  convertedAt   DateTime?   @map("converted_at")
+  createdAt     DateTime?   @map("created_at")
+  updatedAt     DateTime?   @map("updated_at")
+  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items         CartItem[]
+
+  @@index([userId, status])
+  @@index([guestToken])
+  @@index([status])
+  @@map("carts")
+}
+
+model CartItem {
+  id               BigInt          @id @default(autoincrement()) 
+  cartId           BigInt          @map("cart_id") 
+  productId        BigInt          @map("product_id") 
+  productVariantId BigInt?         @map("product_variant_id") 
+  productName      String          @map("product_name")
+  variantName      String?         @map("variant_name")
+  sku              String?
+  quantity         Int             @default(1) 
+  unitPrice        BigInt          @default(0) @map("unit_price") 
+  lineTotal        BigInt          @default(0) @map("line_total") 
+  meta             Json?
+  createdAt        DateTime?       @map("created_at")
+  updatedAt        DateTime?       @map("updated_at")
+  cart             Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product          Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant          ProductVariant? @relation(fields: [productVariantId], references: [id], onDelete: SetNull)
+
+  @@index([cartId, productId])
+  @@map("cart_items")
+}
+
+model Wishlist {
+  id         BigInt         @id @default(autoincrement()) 
+  userId     BigInt?        @unique @map("user_id") 
+  guestToken String?        @unique @map("guest_token") @db.VarChar(120)
+  currency   String         @default("VND") @db.VarChar(3)
+  mergedAt   DateTime?      @map("merged_at")
+  createdAt  DateTime?      @map("created_at")
+  updatedAt  DateTime?      @map("updated_at")
+  user       User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items      WishlistItem[]
+
+  @@map("wishlists")
+}
+
+model WishlistItem {
+  id               BigInt          @id @default(autoincrement()) 
+  wishlistId       BigInt          @map("wishlist_id") 
+  productId        BigInt          @map("product_id") 
+  productVariantId BigInt?         @map("product_variant_id") 
+  quantity         Int             @default(1) 
+  addedPrice       BigInt?         @map("added_price") 
+  createdAt        DateTime?       @map("created_at")
+  updatedAt        DateTime?       @map("updated_at")
+  wishlist         Wishlist        @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  product          Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant          ProductVariant? @relation(fields: [productVariantId], references: [id], onDelete: SetNull)
+
+  @@index([wishlistId, productId])
+  @@map("wishlist_items")
+}
+
+model Order {
+  id                  BigInt       @id @default(autoincrement()) 
+  userId              BigInt?      @map("user_id") 
+  orderNumber         String       @unique @map("order_number")
+  publicToken         String?      @unique @map("public_token") @db.VarChar(120)
+  status              String       @default("pending") @db.VarChar(30)
+  paymentStatus       String       @default("pending") @map("payment_status") @db.VarChar(30)
+  fulfillmentStatus   String       @default("unfulfilled") @map("fulfillment_status") @db.VarChar(30)
+  currency            String       @default("VND") @db.VarChar(3)
+  itemCount           Int          @default(0) @map("item_count") 
+  subTotal            BigInt       @default(0) @map("sub_total") 
+  discountTotal       BigInt       @default(0) @map("discount_total") 
+  taxTotal            BigInt       @default(0) @map("tax_total") 
+  shippingTotal       BigInt       @default(0) @map("shipping_total") 
+  grandTotal          BigInt       @default(0) @map("grand_total") 
+  couponCode          String?      @map("coupon_code")
+  customerEmail       String?      @map("customer_email")
+  customerPhone       String?      @map("customer_phone") @db.VarChar(30)
+  customerNote        String?      @map("customer_note") @db.Text
+  paymentMethod       String?      @map("payment_method")
+  paymentMethodLabel  String?      @map("payment_method_label")
+  shippingMethod      String?      @map("shipping_method")
+  shippingMethodLabel String?      @map("shipping_method_label")
+  billingAddress      Json?        @map("billing_address")
+  shippingAddress     Json?        @map("shipping_address")
+  placedAt            DateTime?    @map("placed_at")
+  paidAt              DateTime?    @map("paid_at")
+  legacySource        String?      @map("legacy_source")
+  legacyId            BigInt?      @map("legacy_id") 
+  meta                Json?
+  createdAt           DateTime?    @map("created_at")
+  updatedAt           DateTime?    @map("updated_at")
+  user                User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items               OrderItem[]
+  metaEntries         OrderMeta[]
+  couponUsages        CouponUsage[]
+
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([fulfillmentStatus])
+  @@index([placedAt])
+  @@index([legacyId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id               BigInt          @id @default(autoincrement()) 
+  orderId          BigInt          @map("order_id") 
+  productId        BigInt?         @map("product_id") 
+  productVariantId BigInt?         @map("product_variant_id") 
+  productName      String          @map("product_name")
+  variantName      String?         @map("variant_name")
+  sku              String?
+  quantity         Int             @default(1) 
+  unitPrice        BigInt          @default(0) @map("unit_price") 
+  lineTotal        BigInt          @default(0) @map("line_total") 
+  meta             Json?
+  createdAt        DateTime?       @map("created_at")
+  updatedAt        DateTime?       @map("updated_at")
+  order            Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product          Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant          ProductVariant? @relation(fields: [productVariantId], references: [id], onDelete: SetNull)
+
+  @@map("order_items")
+}
+
+model Address {
+  id           BigInt    @id @default(autoincrement()) 
+  userId       BigInt?   @map("user_id") 
+  label        String?
+  type         String    @default("shipping") @db.VarChar(30)
+  firstName    String    @map("first_name")
+  lastName     String?   @map("last_name")
+  company      String?
+  email        String?
+  phone        String?   @db.VarChar(30)
+  countryCode  String    @default("VN") @map("country_code") @db.VarChar(2)
+  state        String?
+  city         String?
+  postalCode   String?   @map("postal_code")
+  addressLine1 String    @map("address_line_1")
+  addressLine2 String?   @map("address_line_2")
+  isDefault    Boolean   @default(false) @map("is_default")
+  createdAt    DateTime? @map("created_at")
+  updatedAt    DateTime? @map("updated_at")
+  user         User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([type])
+  @@map("addresses")
+}
+
+model Coupon {
+  id                BigInt         @id @default(autoincrement())
+  code              String         @unique
+  name              String?
+  description       String?        @db.Text
+  type              String         @default("fixed") @db.VarChar(30)
+  value             BigInt         @default(0)
+  minSubtotal       BigInt?        @map("min_subtotal")
+  maxDiscount       BigInt?        @map("max_discount")
+  usageLimit        Int?           @map("usage_limit")
+  usageLimitPerUser Int?           @map("usage_limit_per_user")
+  isActive          Boolean        @default(true) @map("is_active")
+  startsAt          DateTime?      @map("starts_at")
+  endsAt            DateTime?      @map("ends_at")
+  meta              Json?
+  createdAt         DateTime?      @map("created_at")
+  updatedAt         DateTime?      @map("updated_at")
+  usages            CouponUsage[]
+
+  @@index([isActive])
+  @@map("coupons")
+}
+
+model CouponUsage {
+  id        BigInt    @id @default(autoincrement())
+  couponId  BigInt    @map("coupon_id")
+  userId    BigInt?   @map("user_id")
+  orderId   BigInt?   @map("order_id")
+  usedAt    DateTime  @default(now()) @map("used_at")
+  coupon    Coupon    @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  order     Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([couponId])
+  @@index([userId, couponId])
+  @@index([orderId])
+  @@map("coupon_usages")
+}
+
+model Setting {
+  id        BigInt    @id @default(autoincrement()) 
+  groupName String    @map("group")
+  key       String
+  type      String    @default("string") @db.VarChar(30)
+  value     String?   @db.Text
+  payload   Json?
+  isPublic  Boolean   @default(false) @map("is_public")
+  createdAt DateTime? @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+
+  @@unique([groupName, key])
+  @@index([groupName])
+  @@map("settings")
+}
+
+model CategoryProduct {
+  id         BigInt    @id @default(autoincrement()) 
+  categoryId BigInt    @map("category_id") 
+  productId  BigInt    @map("product_id") 
+  createdAt  DateTime? @map("created_at")
+  updatedAt  DateTime? @map("updated_at")
+  category   Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  product    Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, productId])
+  @@map("category_product")
+}
+
+model ProductTag {
+  id        BigInt    @id @default(autoincrement()) 
+  productId BigInt    @map("product_id") 
+  tagId     BigInt    @map("tag_id") 
+  createdAt DateTime? @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  tag       Tag       @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, tagId])
+  @@map("product_tag")
+}
+
+model PasswordResetToken {
+  id        BigInt    @id @default(autoincrement()) 
+  userId    BigInt    @map("user_id") 
+  token     String    @unique @map("token") @db.VarChar(100)
+  expiresAt DateTime  @map("expires_at")
+  createdAt DateTime? @map("created_at")
+  usedAt    DateTime? @map("used_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model EmailVerificationToken {
+  id        BigInt    @id @default(autoincrement()) 
+  userId    BigInt    @unique @map("user_id") 
+  token     String    @unique @map("token") @db.VarChar(100)
+  expiresAt DateTime  @map("expires_at")
+  createdAt DateTime? @map("created_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("email_verification_tokens")
+}
+
+model Banner {
+  id        BigInt    @id @default(autoincrement()) 
+  title     String    @default("") @db.VarChar(255)
+  subtitle  String?   @db.VarChar(500)
+  image     String    @map("image_url") @db.VarChar(1000)
+  link      String?   @db.VarChar(1000)
+  ctaText   String?   @map("link_label") @db.VarChar(100)
+  location  String    @default("default") @map("slot") @db.VarChar(50)
+  sortOrder Int       @default(0) @map("sort_order") 
+  isActive  Boolean   @default(true) @map("is_active")
+  startsAt  DateTime? @map("starts_at")
+  endsAt    DateTime? @map("ends_at")
+  createdAt DateTime? @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+
+  @@index([isActive])
+  @@index([location])
+  @@map("banners")
+}
+
+model Review {
+  id        BigInt    @id @default(autoincrement()) 
+  userId    BigInt    @map("user_id") 
+  productId BigInt    @map("product_id") 
+  rating    Int       
+  title     String?   @db.Text
+  body      String?   @db.Text
+  status    String    @default("pending") @db.VarChar(30)
+  reply     String?   @db.Text
+  repliedAt DateTime? @map("replied_at")
+  createdAt DateTime? @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, status])
+  @@index([userId])
+  @@map("reviews")
+}
+
+model OrderMeta {
+  id        BigInt    @id @default(autoincrement()) 
+  orderId   BigInt    @map("order_id") 
+  key       String    @map("meta_key") @db.VarChar(80)
+  value     String?   @map("meta_value") @db.Text
+  createdAt DateTime? @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, key], name: "orderId_key")
+  @@index([orderId])
+  @@map("order_meta")
+}

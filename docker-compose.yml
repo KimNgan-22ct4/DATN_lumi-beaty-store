@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: lumi-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-MAT_KHAU_CUA_BAN}
+      POSTGRES_DB: lumi_beauty
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: lumi-backend
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      PORT: 5000
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-MAT_KHAU_CUA_BAN}@postgres:5432/lumi_beauty?schema=public
+    depends_on:
+      - postgres
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-MAT_KHAU_CUA_BAN}@postgres:5432/lumi_beauty?schema=public
+        NEXT_PUBLIC_BASE_URL: http://localhost:3000
+    container_name: lumi-frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      NEXT_PUBLIC_BACKEND_API_URL: http://backend:5000
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-MAT_KHAU_CUA_BAN}@postgres:5432/lumi_beauty?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:-super-secret-auth-key-lumi-beauty-2025}
+    depends_on:
+      - postgres
+      - backend
+
+volumes:
+  pgdata:
