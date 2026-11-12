@@ -23,6 +23,7 @@ export async function StoreShell({
   const copyrightYear = new Date().getFullYear();
 
   const restNav = [
+    { href: "/skin-analysis", label: "✨ Phân Tích Da AI" },
     { href: "/about", label: "Giới thiệu" },
     { href: "/stories", label: "Blog Làm Đẹp" },
     { href: "/contact", label: "Liên hệ" },
@@ -36,72 +37,71 @@ export async function StoreShell({
 
       <header className="store-header">
         <div className="container-shell">
-          <div className="header-top header-top--grid">
-            <div className="header-cell header-cell--start">
-              <div className="header-mobile-menu lg:hidden">
+          <div className="header-top grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-3">
+            {/* Left: Logo & Mobile Menu */}
+            <div className="flex items-center gap-4">
+              <div className="header-mobile-menu xl:hidden">
                 <button className="header-icon-btn" type="button" aria-label="Menu">
                   <Menu size={20} />
                 </button>
               </div>
-              <Link href="/" className="header-home-link lg:hidden">
-                Trang chủ
-              </Link>
+              <div className="header-logo">
+                <Logo />
+              </div>
+            </div>
 
-              <nav
-                className="header-nav hidden lg:flex items-center gap-7"
-                aria-label="Điều hướng chính"
-              >
-                <Link href="/">Trang chủ</Link>
-                <div className="mega-menu">
-                  <Link href="/shop" className="mega-menu__trigger">
-                    Sản phẩm
-                  </Link>
-                  <div
-                    className="mega-menu-panel mega-menu-panel--categories"
-                    role="menu"
-                    aria-label="Danh mục sản phẩm"
-                  >
-                    <div className="mega-menu-panel__head">
-                      <Link href="/shop" className="mega-menu-panel__all">
-                        Tất cả sản phẩm
-                      </Link>
-                    </div>
-                    <div className="mega-menu-cols">
-                      {categoryTree.map((cat) => (
-                        <div key={cat.id.toString()} className="mega-menu-col">
-                          <Link
-                            href={`/shop?category=${cat.slug}`}
-                            className="mega-menu-col__title"
-                          >
-                            {cat.name}
-                          </Link>
-                          {cat.children.length ? (
-                            <ul className="mega-menu-col__list">
-                              {cat.children.map((ch) => (
-                                <li key={ch.id.toString()}>
-                                  <Link href={`/shop?category=${ch.slug}`}>{ch.name}</Link>
-                                </li>
-                              ))}
-                            </ul>
-                          ) : null}
-                        </div>
-                      ))}
-                    </div>
+            {/* Center: Desktop Navigation Links (Dead Center) */}
+            <nav
+              className="header-nav hidden xl:flex items-center justify-center gap-4 2xl:gap-8 whitespace-nowrap"
+              aria-label="Điều hướng chính"
+            >
+              <Link href="/">Trang chủ</Link>
+              <div className="mega-menu">
+                <Link href="/shop" className="mega-menu__trigger">
+                  Sản phẩm
+                </Link>
+                <div
+                  className="mega-menu-panel mega-menu-panel--categories"
+                  role="menu"
+                  aria-label="Danh mục sản phẩm"
+                >
+                  <div className="mega-menu-panel__head">
+                    <Link href="/shop" className="mega-menu-panel__all">
+                      Tất cả sản phẩm
+                    </Link>
+                  </div>
+                  <div className="mega-menu-cols">
+                    {categoryTree.map((cat) => (
+                      <div key={cat.id.toString()} className="mega-menu-col">
+                        <Link
+                          href={`/shop?category=${cat.slug}`}
+                          className="mega-menu-col__title"
+                        >
+                          {cat.name}
+                        </Link>
+                        {cat.children.length ? (
+                          <ul className="mega-menu-col__list">
+                            {cat.children.map((ch) => (
+                              <li key={ch.id.toString()}>
+                                <Link href={`/shop?category=${ch.slug}`}>{ch.name}</Link>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </div>
+                    ))}
                   </div>
                 </div>
-                {restNav.map((link) => (
-                  <Link key={link.href} href={link.href}>
-                    {link.label}
-                  </Link>
-                ))}
-              </nav>
-            </div>
+              </div>
+              {restNav.map((link) => (
+                <Link key={link.href} href={link.href}>
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
 
-            <div className="header-logo header-cell--center">
-              <Logo />
-            </div>
-
-            <div className="header-icons header-cell--end">
+            {/* Right: Search, Account, Wishlist, Cart */}
+            <div className="header-icons flex items-center justify-end gap-3">
               <HeaderIcons
                 cartCount={counts.cartCount}
                 wishlistCount={counts.wishlistCount}

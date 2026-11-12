@@ -58,3 +58,14 @@ next-env.d.ts
 # backend compiled output
 /backend/dist/
 
+
+# python ai-service
+/ai-service/.venv/
+__pycache__/
+/ai-service/runs/
+/ai-service/models/*.pt
+
+# bản sao lưu database
+/backups/
+/ai-service/data/
+/ai-service/models/_backup_*/

@@ -1,0 +1,245 @@
+{
+ "leakage": {
+  "leaked_sources": 322,
+  "test_sources": 372
+ },
+ "methods": [
+  {
+   "name": "MobileNetV3 (chia Roboflow)",
+   "test_acc": 0.8925,
+   "leaky": true
+  },
+  {
+   "name": "MobileNetV3",
+   "test_acc": 0.3333,
+   "leaky": false
+  },
+  {
+   "name": "ConvNeXt-Tiny + cắt mặt",
+   "test_acc": 0.3455,
+   "leaky": false
+  },
+  {
+   "name": "ConvNeXt đặc trưng cố định + phân loại tuyến tính",
+   "test_acc": 0.3504,
+   "leaky": false
+  },
+  {
+   "name": "Đặc trưng cố định + cắt mặt",
+   "test_acc": 0.3819,
+   "leaky": false
+  },
+  {
+   "name": "Gemini 3.1 Flash-Lite (60 ảnh)",
+   "test_acc": 0.3833,
+   "leaky": false
+  }
+ ],
+ "convnext_per_class": {
+  "combination": {
+   "precision": 0.227,
+   "recall": 0.357,
+   "f1": 0.278,
+   "n": 28
+  },
+  "dry": {
+   "precision": 0.351,
+   "recall": 0.542,
+   "f1": 0.426,
+   "n": 72
+  },
+  "normal": {
+   "precision": 0.463,
+   "recall": 0.329,
+   "f1": 0.385,
+   "n": 76
+  },
+  "oily": {
+   "precision": 0.297,
+   "recall": 0.157,
+   "f1": 0.206,
+   "n": 70
+  }
+ },
+ "runs": {
+  "mnv3_roboflow_leak": {
+   "arch": "mobilenet_v3_small",
+   "face_crop": false,
+   "split": "roboflow",
+   "train_images": 3274,
+   "test_images": 400,
+   "epochs": 15,
+   "best_epoch": 15,
+   "val_acc": 0.8683,
+   "test_acc": 0.8925,
+   "macro_f1": 0.8695,
+   "confusion": [
+    [
+     27,
+     0,
+     1,
+     2
+    ],
+    [
+     4,
+     99,
+     4,
+     2
+    ],
+    [
+     6,
+     8,
+     141,
+     2
+    ],
+    [
+     3,
+     7,
+     4,
+     90
+    ]
+   ],
+   "trained_at": "2026-10-10 21:55:14"
+  },
+  "mnv3_group": {
+   "arch": "mobilenet_v3_small",
+   "face_crop": false,
+   "split": "group_by_source",
+   "train_images": 2855,
+   "test_images": 246,
+   "epochs": 15,
+   "best_epoch": 13,
+   "val_acc": 0.3543,
+   "test_acc": 0.3333,
+   "macro_f1": 0.3225,
+   "confusion": [
+    [
+     9,
+     6,
+     7,
+     6
+    ],
+    [
+     8,
+     26,
+     22,
+     16
+    ],
+    [
+     13,
+     19,
+     28,
+     16
+    ],
+    [
+     11,
+     19,
+     21,
+     19
+    ]
+   ],
+   "trained_at": "2026-10-10 22:03:42"
+  },
+  "convnext_face": {
+   "arch": "convnext_tiny",
+   "face_crop": true,
+   "split": "group_by_source",
+   "train_images": 2855,
+   "test_images": 246,
+   "epochs": 12,
+   "best_epoch": 2,
+   "val_acc": 0.3583,
+   "test_acc": 0.3455,
+   "macro_f1": 0.3236,
+   "confusion": [
+    [
+     10,
+     9,
+     3,
+     6
+    ],
+    [
+     14,
+     39,
+     9,
+     10
+    ],
+    [
+     11,
+     30,
+     25,
+     10
+    ],
+    [
+     9,
+     33,
+     17,
+     11
+    ]
+   ],
+   "trained_at": "2026-10-10 15:57:28"
+  }
+ },
+ "convnext_history": [
+  {
+   "epoch": 1,
+   "loss": 1.4333,
+   "val_acc": 0.2638
+  },
+  {
+   "epoch": 2,
+   "loss": 1.238,
+   "val_acc": 0.3583
+  },
+  {
+   "epoch": 3,
+   "loss": 0.8982,
+   "val_acc": 0.2756
+  },
+  {
+   "epoch": 4,
+   "loss": 0.6901,
+   "val_acc": 0.3504
+  },
+  {
+   "epoch": 5,
+   "loss": 0.582,
+   "val_acc": 0.315
+  },
+  {
+   "epoch": 6,
+   "loss": 0.5503,
+   "val_acc": 0.3307
+  },
+  {
+   "epoch": 7,
+   "loss": 0.5352,
+   "val_acc": 0.3307
+  },
+  {
+   "epoch": 8,
+   "loss": 0.5141,
+   "val_acc": 0.311
+  },
+  {
+   "epoch": 9,
+   "loss": 0.5115,
+   "val_acc": 0.3346
+  },
+  {
+   "epoch": 10,
+   "loss": 0.5068,
+   "val_acc": 0.3346
+  },
+  {
+   "epoch": 11,
+   "loss": 0.5029,
+   "val_acc": 0.32280000000000003
+  },
+  {
+   "epoch": 12,
+   "loss": 0.5027,
+   "val_acc": 0.3189
+  }
+ ]
+}

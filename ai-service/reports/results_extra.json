@@ -1,0 +1,11 @@
+{
+  "_note": "Kết quả chạy ngày 2026-10-10 trên tập test chia theo ảnh gốc (seed 42). Linear probe: đặc trưng ConvNeXt-Tiny ImageNet cố định (TTA lật ngang), chuẩn hóa, Linear + AdamW 300 bước, chọn weight_decay theo validation. Gemini: gemini-3.1-flash-lite, temperature 0, 15 ảnh test mỗi lớp (seed 1).",
+  "linear_probe": {"test_acc": 0.3504, "val_acc": 0.3346, "macro_f1": 0.336, "weight_decay": 0.01, "face_crop": false},
+  "linear_probe_face": {"test_acc": 0.3819, "val_acc": 0.3268, "macro_f1": 0.367, "weight_decay": 0.0001, "face_crop": true},
+  "gemini": {
+    "test_acc": 0.3833,
+    "macro_f1": 0.361,
+    "n": 60,
+    "confusion": [[6, 0, 5, 4], [4, 3, 5, 3], [1, 0, 11, 3], [7, 1, 4, 3]]
+  }
+}

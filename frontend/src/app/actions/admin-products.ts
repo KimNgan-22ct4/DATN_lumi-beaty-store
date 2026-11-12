@@ -114,6 +114,9 @@ export async function createProductAction(
   }
 
   const priceMin = BigInt(Math.max(0, Math.floor(Number(data.priceMin))));
+  if (priceMin <= BigInt(0)) {
+    return { ok: false, message: "Vui lòng nhập giá bán lớn hơn 0." };
+  }
   const priceMax = data.priceMax ? BigInt(Math.max(0, Math.floor(Number(data.priceMax)))) : null;
   const compareAtMin = data.compareAtPriceMin
     ? BigInt(Math.max(0, Math.floor(Number(data.compareAtPriceMin))))
@@ -252,6 +255,9 @@ export async function updateProductAction(
   }
 
   const priceMin = BigInt(Math.max(0, Math.floor(Number(data.priceMin))));
+  if (priceMin <= BigInt(0)) {
+    return { ok: false, message: "Vui lòng nhập giá bán lớn hơn 0." };
+  }
   const priceMax = data.priceMax ? BigInt(Math.max(0, Math.floor(Number(data.priceMax)))) : null;
   const compareAtMin = data.compareAtPriceMin
     ? BigInt(Math.max(0, Math.floor(Number(data.compareAtPriceMin))))
@@ -818,65 +824,6 @@ export type ImageResult =
   | { ok: true; imageId: bigint; path: string }
   | { ok: false; message: string };
 
-/** Add an image record to a product */
-export async function addProductImageAction(
-  _prevState: unknown,
-  formData: FormData,
-): Promise<ImageResult> {
-  await requireAdmin();
-
-  const productIdRaw = String(formData.get("productId") ?? "");
-  if (!productIdRaw) return { ok: false, message: "ID sản phẩm không hợp lệ." };
-
-  const productId = BigInt(productIdRaw);
-  const path = String(formData.get("path") ?? "").trim();
-  const alt = String(formData.get("alt") ?? "").trim();
-  const isPrimary = formData.get("isPrimary") === "1";
-
-  if (!path) return { ok: false, message: "Đường dẫn ảnh không hợp lệ." };
-
-  const product = await prisma.product.findUnique({
-    where: { id: productId },
-    select: { id: true },
-  });
-  if (!product) return { ok: false, message: "Sản phẩm không tồn tại." };
-
-  // If this image is primary, clear other primary flags
-  if (isPrimary) {
-    await prisma.productImage.updateMany({
-      where: { productId },
-      data: { isPrimary: false },
-    });
-  }
-
-  try {
-    // Get next sort order
-    const lastImage = await prisma.productImage.findFirst({
-      where: { productId },
-      orderBy: { sortOrder: "desc" },
-      select: { sortOrder: true },
-    });
-    const sortOrder = (lastImage?.sortOrder ?? -1) + 1;
-
-    const image = await prisma.productImage.create({
-      data: {
-        productId,
-        path,
-        alt: alt || null,
-        isPrimary,
-        sortOrder,
-        disk: "public",
-      },
-    });
-
-    revalidatePath(`/admin/products/${productId}`);
-    return { ok: true, imageId: image.id, path: image.path };
-  } catch (err) {
-    console.error("[addProductImageAction]", err);
-    return { ok: false, message: "Không thể thêm ảnh." };
-  }
-}
-
 /** Set image as primary */
 export async function setPrimaryImageAction(
   _prevState: unknown,
@@ -910,7 +857,7 @@ export async function setPrimaryImageAction(
   return { ok: true, imageId, path: "" };
 }
 
-/** Delete a product image */
+/** Remove an image from a product; the file stays in the media library */
 export async function deleteProductImageAction(
   _prevState: unknown,
   formData: FormData,
@@ -924,17 +871,27 @@ export async function deleteProductImageAction(
 
   const image = await prisma.productImage.findUnique({
     where: { id: imageId },
-    select: { id: true, productId: true },
+    select: { id: true, productId: true, isPrimary: true },
   });
   if (!image) return { ok: false, message: "Ảnh không tồn tại." };
 
   try {
-    await prisma.productImage.delete({ where: { id: imageId } });
+    await prisma.$transaction(async (tx) => {
+      await tx.productImage.delete({ where: { id: imageId } });
+      if (!image.isPrimary) return;
+      const next = await tx.productImage.findFirst({
+        where: { productId: image.productId },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        select: { id: true },
+      });
+      if (next) await tx.productImage.update({ where: { id: next.id }, data: { isPrimary: true } });
+    });
   } catch {
     return { ok: false, message: "Không thể xóa ảnh." };
   }
 
   revalidatePath(`/admin/products/${image.productId}`);
+  revalidatePath("/admin/media");
   return { ok: true, imageId: BigInt(0), path: "" };
 }
 

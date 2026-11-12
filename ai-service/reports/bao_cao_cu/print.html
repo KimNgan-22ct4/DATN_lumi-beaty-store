@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="vi" data-theme="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huấn luyện Lumi Skin AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: một cột báo cáo kỹ thuật, mỗi mục = tiêu đề + nhận xét ngắn + hình (đặt trên "tấm" sáng như hình in) + bảng số liệu */
+:root {
+  --bg: #fbf8f8;
+  --surface: #ffffff;
+  --ink: #1d1416;
+  --ink-2: #5b4b4f;
+  --muted: #8b7a7e;
+  --line: #ecdfe2;
+  --accent: #b0275a;
+  --accent-soft: #fbe9ef;
+  --good: #1b7a3a;
+  --good-soft: #e5f3e9;
+  --bad: #b3261e;
+  --bad-soft: #fbe8e6;
+  --plate: #fcfcfb;
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161113; --surface: #1f181a; --ink: #f5eef0; --ink-2: #cdbfc3; --muted: #9a8a8e; --line: #3a2e31;
+    --accent: #f07fa6; --accent-soft: #3a1d27; --good: #6fd08f; --good-soft: #17301f; --bad: #f2887f; --bad-soft: #3a1c1a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161113; --surface: #1f181a; --ink: #f5eef0; --ink-2: #cdbfc3; --muted: #9a8a8e; --line: #3a2e31;
+  --accent: #f07fa6; --accent-soft: #3a1d27; --good: #6fd08f; --good-soft: #17301f; --bad: #f2887f; --bad-soft: #3a1c1a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+.page { max-width: 1060px; margin: 0 auto; padding-inline: 20px; padding-block: 40px 72px; display: grid; gap: 56px; }
+h1, h2 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
+h2 { font-size: 1.6rem; line-height: 1.2; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.08rem; color: var(--ink-2); }
+header { display: grid; gap: 16px; }
+section { display: grid; gap: 16px; min-width: 0; }
+.sec-head { display: grid; gap: 6px; }
+.sec-num { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 8px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 4px; }
+.stat .v { font-family: var(--font-display); font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat .k { font-size: 0.85rem; color: var(--ink-2); }
+.stat.bad .v { color: var(--bad); }
+.stat.good .v { color: var(--good); }
+
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.plate { background: var(--plate); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-x: auto; }
+.plate img { display: block; width: 100%; height: auto; min-width: 560px; }
+figcaption { font-size: 0.85rem; color: var(--muted); max-width: 80ch; }
+
+.callout { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; color: var(--ink); max-width: 80ch; }
+.callout.bad { border-color: var(--bad); background: var(--bad-soft); }
+.callout.good { border-color: var(--good); background: var(--good-soft); }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 600; color: var(--ink-2); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; }
+.tag { display: inline-block; font-family: var(--font-mono); font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; }
+.tag.bad { background: var(--bad-soft); color: var(--bad); }
+.tag.good { background: var(--good-soft); color: var(--good); }
+
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.two > * { min-width: 0; }
+ul.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 80ch; }
+code, pre { font-family: var(--font-mono); font-size: 0.85rem; }
+pre.cmd { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; margin: 0; line-height: 1.7; }
+pre.mermaid { background: var(--plate); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; margin: 0; }
+footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+<style>
+/* Bản in PDF A4: không cắt hình/bảng, lệnh tự xuống dòng, luôn nền sáng */
+@page { size: A4; margin: 14mm 12mm 14mm 12mm; }
+html, body { background: #ffffff !important; }
+.page { max-width: none !important; padding-inline: 0 !important; padding-block: 0 !important; gap: 26px !important; }
+.plate { overflow: visible !important; padding: 6px !important; }
+.plate img { min-width: 0 !important; width: 100% !important; }
+.table-wrap { overflow: visible !important; }
+table { font-size: 8.5pt !important; }
+th, td { white-space: normal !important; padding: 5px 7px !important; }
+pre.cmd { white-space: pre-wrap !important; word-break: break-all; font-size: 7.5pt !important; overflow: visible !important; }
+pre.mermaid { overflow: visible !important; background: #fff !important; }
+pre.mermaid svg { max-width: 100% !important; height: auto; }
+figure, .table-wrap, .stat, .callout, pre.cmd { break-inside: avoid; }
+h1, h2, .sec-head { break-after: avoid; }
+.two { grid-template-columns: 1fr !important; }
+.stats { grid-template-columns: repeat(2, 1fr) !important; }
+body { font-size: 10.5pt !important; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({ startOnLoad: true, theme: "neutral", flowchart: { useMaxWidth: true } });</script>
+</head><body>
+
+
+<main class="page">
+  <header>
+    <span class="eyebrow">Lumi Beauty · Phân tích da AI · Báo cáo huấn luyện model</span>
+    <h1>Huấn luyện model loại da và tình trạng da</h1>
+    <p class="lede">Toàn bộ quá trình train, đánh giá và kiểm chứng 2 model AI của chức năng soi da: phân loại 4 loại da (hỗn hợp, khô, thường, dầu) và nhận diện 5 tình trạng da (mụn, đốm nâu, đỏ da, nếp nhăn, bình thường). Phiên bản 1 (10/10/2026) và phiên bản 2 (24/10/2026). Mọi con số trên trang lấy từ log và file kết quả của các lần chạy thật, có thể chạy lại bằng các lệnh ở cuối trang.</p>
+    <div class="stats">
+      <div class="stat good"><span class="v">91,2%</span><span class="k">độ chính xác model tình trạng da trên 318 ảnh test chưa từng thấy (macro F1 0,911)</span></div>
+      <div class="stat good"><span class="v">74,9%</span><span class="k">độ chính xác model loại da đang dùng (phiên bản 2, 195 ảnh test). Model cũ ở phiên bản 1 chỉ đạt 34,6% (mục 2–9)</span></div>
+      <div class="stat"><span class="v">3.083</span><span class="k">tổng ảnh train của 2 model: loại da 1.600 + tình trạng da 1.483 (cộng valid và test là 4.121 ảnh)</span></div>
+      <div class="stat bad"><span class="v">10/22</span><span class="k">tình trạng da có thật được phát hiện trên 13 ảnh selfie thật: khoảng cách lớn giữa ảnh lâm sàng và ảnh điện thoại</span></div>
+    </div>
+  </header>
+
+  <section>
+    <div class="sec-head"><span class="eyebrow">Tổng hợp</span><h2>Dữ liệu dùng để train và kiểm tra</h2></div>
+    <p>Web đang chạy 2 model: <strong>loại da</strong> (train 1.600 ảnh) và <strong>tình trạng da</strong> (train 1.483 ảnh), tổng <strong>3.083 ảnh train</strong>; cộng ảnh valid và test là 4.121 ảnh. Valid dùng để chọn epoch tốt nhất, test chỉ dùng để chấm điểm, model không học từ 2 tập này.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Model</th><th class="num">Train</th><th class="num">Valid</th><th class="num">Test</th><th class="num">Tổng</th></tr></thead>
+        <tbody>
+          <tr><td>Loại da</td><td class="num">1.600</td><td class="num">200</td><td class="num">200</td><td class="num">2.000</td></tr>
+          <tr><td>Tình trạng da</td><td class="num">1.483</td><td class="num">319</td><td class="num">319</td><td class="num">2.121</td></tr>
+          <tr><td><strong>Tổng</strong></td><td class="num"><strong>3.083</strong></td><td class="num"><strong>519</strong></td><td class="num"><strong>519</strong></td><td class="num"><strong>4.121</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figure>
+      <div class="plate"><img src="18_data_counts.png" alt="Số ảnh train, valid, test của từng model"></div>
+      <figcaption>Hình A. Số ảnh của từng model.</figcaption>
+    </figure>
+    <p><strong>Ảnh trùng và rò rỉ.</strong> Cả hai đều là ảnh bị lặp lại, khác nhau ở vị trí: trùng <em>bên trong tập train</em> không làm sai điểm (model chỉ học ảnh đó thêm một lần); trùng <em>giữa train và test</em> gọi là rò rỉ, có thể làm điểm đẹp hơn thực tế. Đo bằng perceptual hash (pHash, khoảng cách Hamming ≤ 10), có so cả bản lật ngang và cùng ảnh gốc Roboflow (<code>data_summary.py</code>).</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Model</th><th class="num">Trùng trong train</th><th class="num">Rò rỉ sang valid</th><th class="num">Rò rỉ sang test</th><th class="num">Độ chính xác: báo cáo → bỏ ảnh rò rỉ</th></tr></thead>
+        <tbody>
+          <tr><td>Loại da (đang dùng)</td><td class="num">56 / 1.600 (3,5%)</td><td class="num">21 / 200 (10,5%)</td><td class="num">15 / 200 (7,5%)</td><td class="num">74,9% → 75,1%</td></tr>
+          <tr><td>Tình trạng da v1 (đang dùng)</td><td class="num">26 / 1.483 (1,8%)</td><td class="num">10 / 319 (3,1%)</td><td class="num">13 / 319 (4,1%)</td><td class="num">91,2% → 91,2%</td></tr>
+          <tr><td>Loại da gộp Roboflow (thí nghiệm)</td><td class="num">80 / 2.660 (3,0%)</td><td class="num">21 / 200 (10,5%)</td><td class="num">15 / 200 (7,5%)</td><td class="num">77,4% → 78,4%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figure>
+      <div class="plate"><img src="19_duplicates_leakage.png" alt="Phần trăm ảnh trùng trong train và rò rỉ sang valid, test"></div>
+      <figcaption>Hình B. Rò rỉ của model loại da cao hơn vì dataset gốc tự chia train/valid/test và có chứa nhiều bản của cùng ảnh Roboflow. Bỏ toàn bộ ảnh rò rỉ khỏi tập test thì độ chính xác không giảm, nên con số báo cáo không bị phóng đại.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 1</span><h2>Kiến trúc hệ thống soi da</h2></div>
+    <p>Khách tải 1–3 ảnh và trả lời 5 câu hỏi. Ảnh đi qua service Python (PyTorch): YuNet tìm khuôn mặt và 5 điểm mốc, cắt vùng trán, má trái, má phải, cằm; model tình trạng da chấm từng vùng; model loại da chấm khuôn mặt. Backend Express kết hợp với bảng câu hỏi, chấm điểm theo trọng số, nhờ Gemini viết nhận xét và tìm sản phẩm phù hợp trong PostgreSQL. Một lần phân tích mất khoảng 6–8 giây.</p>
+    <pre class="mermaid">
+flowchart LR
+  A[Khách hàng<br/>1–3 ảnh + 5 câu hỏi] --> B[Next.js<br/>/skin-analysis]
+  B --> C[Express backend<br/>/api/skin-analysis]
+  C --> D[ai-service Python<br/>YuNet: mặt + 5 điểm mốc]
+  D --> K[Cắt vùng da<br/>trán, má, cằm]
+  K --> E[ConvNeXt-Tiny<br/>tình trạng da 91,2%]
+  D --> L[ConvNeXt-Tiny<br/>loại da 74,9% - tham khảo]
+  D --> F[Đo chỉ số<br/>độ bóng, độ sần]
+  C --> G[Chấm bảng câu hỏi<br/>ra loại da]
+  E --> C
+  L --> C
+  F --> C
+  C --> H[Gemini 2.5 Flash-Lite<br/>viết nhận xét]
+  C --> I[(PostgreSQL<br/>gợi ý sản phẩm)]
+  C --> J[Báo cáo da<br/>điểm + 6 tình trạng]
+    </pre>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="eyebrow">Phiên bản 1 · 10/10/2026</span><h2>Model loại da trên dataset Roboflow “Skin Type”</h2></div>
+    <p>Mục 2 đến mục 9 ghi lại lần train đầu tiên: phát hiện rò rỉ dữ liệu, độ chính xác thật chỉ 33–38%, và lý do loại da được chuyển sang xác định bằng bảng câu hỏi.</p>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 2</span><h2>Dataset</h2></div>
+    <p>Dataset “Skin Type” trên Roboflow Universe (giấy phép CC BY 4.0), ảnh đã resize 224×224, mỗi ảnh gắn đúng 1 trong 4 nhãn. Lớp hỗn hợp ít ảnh hơn hẳn, nên khi train mình đánh trọng số loss theo số ảnh mỗi lớp.</p>
+    <figure>
+      <div class="plate"><img src="01_dataset.png" alt="Biểu đồ cột số ảnh theo loại da ở từng tập train, valid, test"></div>
+      <figcaption>Hình 1. Số ảnh theo loại da trong export gốc của Roboflow.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 3</span><h2>Phát hiện rò rỉ dữ liệu giữa train và test</h2></div>
+    <p>Lần train đầu đạt 89% trên tập test của Roboflow. Kiểm tra tên file cho thấy Roboflow tạo nhiều bản augment (xoay, đổi sáng) từ cùng một ảnh gốc rồi rải vào cả train lẫn test. Model chỉ cần nhớ ảnh đã thấy là trả lời đúng, nên con số này không đo được khả năng nhận diện da của người mới.</p>
+    <figure>
+      <div class="plate"><img src="02_leakage.png" alt="Ảnh test bên cạnh các bản sao trong tập train và biểu đồ tỉ lệ rò rỉ"></div>
+      <figcaption>Hình 2. Trái: ảnh test (viền đỏ) và các bản của chính nó trong tập train. Phải: 322/372 ảnh gốc của tập test có bản sao trong train.</figcaption>
+    </figure>
+    <p class="callout good"><strong>Cách sửa:</strong> gộp cả 3 tập, nhóm các bản augment theo tên ảnh gốc, rồi chia lại 70% / 15% / 15% theo ảnh gốc (giữ tỉ lệ lớp). Tập test chỉ giữ 1 bản cho mỗi ảnh gốc và loại thêm 8 ảnh gần trùng theo average-hash. Từ đây mọi kết quả đều đo trên 246 ảnh test mà model chưa từng thấy.</p>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 4</span><h2>Quá trình train theo từng epoch</h2></div>
+    <p>Khi dữ liệu bị rò rỉ (cột trái), độ chính xác validation tăng theo train lên 87%. Khi chia đúng (hai cột phải), độ chính xác train vẫn lên gần 100% và loss giảm đều, nhưng validation đứng yên quanh 30–35%. Đây là dấu hiệu model học thuộc ảnh train (overfitting) chứ không học được đặc trưng của da.</p>
+    <figure>
+      <div class="plate"><img src="03_training_curves.png" alt="Đường cong độ chính xác train, validation và loss theo epoch của 3 lần train"></div>
+      <figcaption>Hình 3. Hàng trên: độ chính xác (%) trên train và validation; hàng dưới: loss train. GPU NVIDIA GTX 1650, AdamW, OneCycle LR, label smoothing 0,1, AMP, TTA lật ngang khi đánh giá.</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Lần train</th><th>Cách chia</th><th class="num">Ảnh train</th><th class="num">Ảnh test</th><th class="num">Epoch</th><th class="num">Epoch tốt nhất</th><th class="num">Val acc</th><th class="num">Test acc</th><th class="num">Macro F1</th></tr></thead>
+        <tbody>
+          <tr><td>MobileNetV3-Small</td><td><span class="tag bad">Roboflow (rò rỉ)</span></td><td class="num">3.274</td><td class="num">400</td><td class="num">15</td><td class="num">15</td><td class="num">86,8%</td><td class="num">89,3%</td><td class="num">0,870</td></tr>
+          <tr><td>MobileNetV3-Small</td><td><span class="tag good">Theo ảnh gốc</span></td><td class="num">2.855</td><td class="num">246</td><td class="num">15</td><td class="num">13</td><td class="num">35,4%</td><td class="num">33,3%</td><td class="num">0,322</td></tr>
+          <tr><td>ConvNeXt-Tiny + cắt mặt</td><td><span class="tag good">Theo ảnh gốc</span></td><td class="num">2.855</td><td class="num">246</td><td class="num">12</td><td class="num">2</td><td class="num">35,8%</td><td class="num">34,6%</td><td class="num">0,324</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 5</span><h2>Ma trận nhầm lẫn</h2></div>
+    <p>Mỗi hàng là nhãn thật, mỗi cột là dự đoán của model; ô trên đường chéo là đoán đúng. Bên trái đường chéo đậm vì model nhớ ảnh; hai ma trận bên phải trải đều, nghĩa là model gần như không phân biệt được các loại da.</p>
+    <figure>
+      <div class="plate"><img src="04_confusion_matrices.png" alt="Ba ma trận nhầm lẫn của ba lần train"></div>
+      <figcaption>Hình 4. Mỗi ô ghi số ảnh và tỉ lệ % theo hàng.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 6</span><h2>So sánh 5 phương pháp</h2></div>
+    <p>Để chắc giới hạn nằm ở dữ liệu chứ không phải ở model, mình thử thêm cách giữ nguyên đặc trưng ImageNet của ConvNeXt và chỉ train bộ phân loại tuyến tính (ít học thuộc nhất), và cho Gemini đoán trực tiếp 60 ảnh test. Mọi cách đều dừng ở 33–38%.</p>
+    <figure>
+      <div class="plate"><img src="06_method_comparison.png" alt="Biểu đồ thanh ngang so sánh độ chính xác các phương pháp"></div>
+      <figcaption>Hình 5. Thanh gạch chéo màu đỏ là kết quả ảo do rò rỉ dữ liệu, chỉ để đối chiếu.</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Phương pháp</th><th class="num">Test acc</th><th class="num">Macro F1</th><th>Ghi chú</th></tr></thead>
+        <tbody>
+          <tr><td>MobileNetV3, chia Roboflow</td><td class="num">89,3%</td><td class="num">0,870</td><td><span class="tag bad">ảo, rò rỉ</span></td></tr>
+          <tr><td>MobileNetV3, fine-tune toàn bộ</td><td class="num">33,3%</td><td class="num">0,322</td><td>246 ảnh test</td></tr>
+          <tr><td>ConvNeXt-Tiny + cắt mặt, fine-tune toàn bộ</td><td class="num">34,6%</td><td class="num">0,324</td><td>đang chạy trên web</td></tr>
+          <tr><td>ConvNeXt đặc trưng cố định + tuyến tính</td><td class="num">35,0%</td><td class="num">0,336</td><td>246 ảnh test</td></tr>
+          <tr><td>Đặc trưng cố định + cắt mặt + tuyến tính</td><td class="num">38,2%</td><td class="num">0,367</td><td>246 ảnh test</td></tr>
+          <tr><td>Gemini 3.1 Flash-Lite, temperature 0</td><td class="num">38,3%</td><td class="num">0,361</td><td>60 ảnh test (15/lớp)</td></tr>
+          <tr><td>Đoán ngẫu nhiên</td><td class="num">25,0%</td><td class="num">–</td><td>mốc so sánh</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 7</span><h2>Kết quả từng loại da của model đang dùng</h2></div>
+    <div class="two">
+      <figure>
+        <div class="plate"><img src="05_per_class_metrics.png" alt="Precision, recall, F1 theo từng loại da"></div>
+        <figcaption>Hình 6. ConvNeXt-Tiny + cắt mặt trên 246 ảnh test.</figcaption>
+      </figure>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Loại da</th><th class="num">Số ảnh</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th></tr></thead>
+          <tbody>
+            <tr><td>Hỗn hợp</td><td class="num">28</td><td class="num">22,7%</td><td class="num">35,7%</td><td class="num">0,278</td></tr>
+            <tr><td>Khô</td><td class="num">72</td><td class="num">35,1%</td><td class="num">54,2%</td><td class="num">0,426</td></tr>
+            <tr><td>Thường</td><td class="num">76</td><td class="num">46,3%</td><td class="num">32,9%</td><td class="num">0,385</td></tr>
+            <tr><td>Dầu</td><td class="num">70</td><td class="num">29,7%</td><td class="num">15,7%</td><td class="num">0,206</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 8</span><h2>Ví dụ dự đoán trên ảnh test</h2></div>
+    <p>Ảnh đã qua bước cắt mặt như khi chạy thật. Hình này <strong>cố ý chọn 3 ảnh đúng và 3 ảnh sai cho mỗi loại da</strong> để minh họa; tỉ lệ thật là 85 đúng trên 246 ảnh. Nhiều ảnh là ảnh quảng cáo, có chữ, bị xoay, cầm sản phẩm che mặt, hoặc trang điểm, nên nhãn loại da khó nhìn ra từ ảnh.</p>
+    <figure>
+      <div class="plate"><img src="07_prediction_samples.png" alt="Lưới 24 ảnh test kèm nhãn thật, dự đoán và độ tin cậy"></div>
+      <figcaption>Hình 7. Viền xanh: đoán đúng; viền đỏ: đoán sai. Số trong ngoặc là xác suất model gán cho loại da nó chọn.</figcaption>
+    </figure>
+    <figure>
+      <div class="plate"><img src="08_confidence.png" alt="Phân bố độ tin cậy khi dự đoán đúng và khi dự đoán sai"></div>
+      <figcaption>Hình 8. Độ tin cậy trung bình khi đúng là 47%, khi sai là 45%. Vì gần như bằng nhau, không thể dùng ngưỡng tin cậy để lọc ra các dự đoán đáng tin.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 9</span><h2>Chỉ số đo trực tiếp trên ảnh</h2></div>
+    <p>Ngoài model, service đo 5 chỉ số bằng thị giác máy tính trên vùng da (mặt nạ màu YCrCb): độ bóng (điểm phản sáng), độ đỏ (kênh a* của Lab), độ sần (Laplacian), độ không đều màu và mật độ đốm tối. Mỗi chỉ số được quy về phân vị 0–100 so với 4.019 ảnh của dataset (74 ảnh không đủ vùng da bị bỏ). Cùng một ảnh luôn cho cùng một điểm.</p>
+    <figure>
+      <div class="plate"><img src="09_measured_by_class.png" alt="Biểu đồ cột 5 chỉ số đo được theo nhãn loại da"></div>
+      <figcaption>Hình 9. Trung bình của từng chỉ số theo nhãn loại da. Độ bóng của ảnh nhãn “dầu” (55,0) gần bằng ảnh nhãn “khô” (55,4), cho thấy nhãn dataset không khớp với dấu hiệu nhìn thấy được.</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nhãn</th><th class="num">Độ bóng</th><th class="num">Độ đỏ</th><th class="num">Độ sần</th><th class="num">Không đều màu</th><th class="num">Đốm tối</th></tr></thead>
+        <tbody>
+          <tr><td>Hỗn hợp</td><td class="num">60,2</td><td class="num">46,7</td><td class="num">49,5</td><td class="num">53,2</td><td class="num">52,5</td></tr>
+          <tr><td>Khô</td><td class="num">55,4</td><td class="num">51,4</td><td class="num">48,7</td><td class="num">46,4</td><td class="num">47,3</td></tr>
+          <tr><td>Thường</td><td class="num">56,7</td><td class="num">49,9</td><td class="num">50,8</td><td class="num">51,5</td><td class="num">52,8</td></tr>
+          <tr><td>Dầu</td><td class="num">55,0</td><td class="num">49,6</td><td class="num">50,5</td><td class="num">51,0</td><td class="num">48,7</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="eyebrow">Phiên bản 2 · 24/10/2026</span><h2>Dataset mới, model tình trạng da và test trên selfie thật</h2></div>
+    <p>Sau phiên bản 1, đồ án dùng 2 bộ dữ liệu sạch hơn: <code>dataset_skintype_vit_final_crop</code> (ảnh mặt đã cắt sẵn, cân bằng 4 loại da) cho model loại da, và <code>SKIN_PROJECT_CLEANED2</code> (ảnh lâm sàng, nhiều ảnh từ kho DermNet) cho model tình trạng da. Cả hai đều được kiểm tra trùng lặp giữa train và test trước khi chấm điểm (loại 5 và 1 ảnh gần trùng).</p>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 10</span><h2>Lọc dữ liệu tình trạng da</h2></div>
+    <p>Từ 8.823 ảnh, chỉ giữ ảnh liên quan đến khuôn mặt và có nhãn tin cậy. Ảnh trùng và gần trùng được tìm bằng perceptual hash (pHash, khoảng cách Hamming ≤ 8); ảnh tay, chân, lưng được lọc bằng CLIP (model đọc hiểu ảnh theo mô tả chữ); ảnh augment sẵn bị bỏ vì chỉ là bản biến dạng của ảnh gốc. Không có nhóm ảnh nào mang 2 nhãn khác nhau.</p>
+    <figure>
+      <div class="plate"><img src="10_v2_data_funnel.png" alt="Biểu đồ thác nước các bước lọc dữ liệu từ 8.823 xuống 2.121 ảnh"></div>
+      <figcaption>Hình 10. Các bước lọc dữ liệu. Kết quả: mụn 457, đốm nâu 248, bình thường 400, đỏ da 611, nếp nhăn 405 ảnh, chia 70/15/15 theo từng lớp.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 11</span><h2>Quá trình train phiên bản 2</h2></div>
+    <p>Cả 3 model đều là ConvNeXt-Tiny học chuyển giao từ ImageNet, tối ưu AdamW, loss Cross-Entropy có trọng số theo lớp. Validation tăng cùng train và ổn định ở mức cao, khác hẳn phiên bản 1 (validation đứng yên quanh 33%), cho thấy dữ liệu mới có tín hiệu học được.</p>
+    <figure>
+      <div class="plate"><img src="11_v2_training_curves.png" alt="Đường cong độ chính xác và loss của 3 model phiên bản 2"></div>
+      <figcaption>Hình 11. Model tình trạng da v2 thay ảnh da thường cả mặt bằng các vùng da cắt ra và thêm tăng cường kiểu ảnh điện thoại (xem mục 16).</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Model</th><th>Dataset</th><th class="num">Ảnh train</th><th class="num">Ảnh test</th><th class="num">Epoch tốt nhất</th><th class="num">Val acc</th><th class="num">Test acc</th><th class="num">Macro F1</th></tr></thead>
+        <tbody>
+          <tr><td>Loại da</td><td>dataset_skintype_vit_final_crop</td><td class="num">1.600</td><td class="num">195</td><td class="num">2/12</td><td class="num">72,5%</td><td class="num">74,9%</td><td class="num">0,726</td></tr>
+          <tr><td>Tình trạng da v1 <span class="tag good">đang dùng</span></td><td>SKIN_PROJECT đã lọc</td><td class="num">1.483</td><td class="num">318</td><td class="num">4/8</td><td class="num">91,8%</td><td class="num">91,2%</td><td class="num">0,911</td></tr>
+          <tr><td>Tình trạng da v2</td><td>như v1, da thường cắt vùng</td><td class="num">1.709</td><td class="num">387</td><td class="num">4/8</td><td class="num">93,2%</td><td class="num">90,7%</td><td class="num">0,893</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Kiểm tra lại rò rỉ train → test</strong> (<code>verify_leakage.py</code>): một ảnh test bị coi là rò rỉ nếu cùng ảnh gốc Roboflow với một ảnh train (tên dạng <code>xxx_jpg.rf.&lt;mã&gt;</code>), hoặc gần trùng ảnh train hay bản lật ngang của ảnh train (pHash, Hamming ≤ 10). Bỏ các ảnh này đi thì độ chính xác gần như không đổi, nên con số báo cáo không bị phóng đại.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Model</th><th class="num">Ảnh test rò rỉ</th><th class="num">Đã báo cáo</th><th class="num">Trên test sạch</th><th class="num">Trên riêng ảnh rò rỉ</th></tr></thead>
+        <tbody>
+          <tr><td>Loại da</td><td class="num">15 (7 cùng ảnh gốc, 8 gần trùng/lật)</td><td class="num">74,9% (146/195)</td><td class="num">75,1% (139/185)</td><td class="num">70,0%</td></tr>
+          <tr><td>Tình trạng da v1</td><td class="num">13 (gần trùng/lật)</td><td class="num">91,2% (290/318)</td><td class="num">91,2% (279/306)</td><td class="num">91,7%</td></tr>
+          <tr><td>Tình trạng da v2</td><td class="num">15 (gần trùng/lật)</td><td class="num">90,7% (351/387)</td><td class="num">90,6% (337/372)</td><td class="num">93,3%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 12</span><h2>Ma trận nhầm lẫn phiên bản 2</h2></div>
+    <p>Model tình trạng da nhầm nhiều nhất giữa mụn và đỏ da (rosacea cũng có nốt đỏ). Model loại da phân biệt tốt da khô, dầu, hỗn hợp nhưng hay nhầm da thường sang các loại khác.</p>
+    <figure>
+      <div class="plate"><img src="12_v2_confusion_matrices.png" alt="Ba ma trận nhầm lẫn phiên bản 2"></div>
+      <figcaption>Hình 12. Mỗi ô ghi số ảnh và tỉ lệ theo hàng; đường chéo là đoán đúng.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 13</span><h2>Precision, Recall, F1 từng lớp</h2></div>
+    <figure>
+      <div class="plate"><img src="13_v2_per_class.png" alt="Precision, recall, F1 của model loại da và model tình trạng da"></div>
+      <figcaption>Hình 13. Model tình trạng da đạt F1 từ 0,85 (mụn) đến 0,96 (bình thường). Model loại da yếu nhất ở da thường (recall 36%).</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tình trạng</th><th class="num">Số ảnh test</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th></tr></thead>
+        <tbody>
+          <tr><td>Mụn</td><td class="num">69</td><td class="num">84%</td><td class="num">86%</td><td class="num">0,85</td></tr>
+          <tr><td>Đốm nâu</td><td class="num">37</td><td class="num">92%</td><td class="num">89%</td><td class="num">0,90</td></tr>
+          <tr><td>Bình thường</td><td class="num">59</td><td class="num">94%</td><td class="num">98%</td><td class="num">0,96</td></tr>
+          <tr><td>Đỏ da</td><td class="num">92</td><td class="num">96%</td><td class="num">92%</td><td class="num">0,94</td></tr>
+          <tr><td>Nếp nhăn</td><td class="num">61</td><td class="num">90%</td><td class="num">90%</td><td class="num">0,90</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 14</span><h2>Kiểm tra model có học “đường tắt” không</h2></div>
+    <p>Nhiều ảnh bệnh trong dataset có watermark DermNet ở giữa ảnh. Để chắc model nhận diện bằng da chứ không bằng watermark hay nền, mình chấm lại tập test khi che một phần ảnh.</p>
+    <figure>
+      <div class="plate"><img src="14_v2_shortcut_check.png" alt="Độ chính xác khi che giữa và che viền ảnh"></div>
+      <figcaption>Hình 14. Che viền (chỉ còn vùng da giữa ảnh) vẫn đạt 90,3%; che giữa (che watermark) đạt 85,6%. Model dựa vào chính vùng da.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 15</span><h2>Ví dụ dự đoán tình trạng da</h2></div>
+    <p>Hình này <strong>cố ý chọn 3 ảnh đúng và tối đa 2 ảnh sai cho mỗi lớp</strong> để minh họa; tỉ lệ thật là 290 đúng trên 318 ảnh. Lớp bình thường chỉ có 1 ảnh đoán sai trong toàn bộ tập test.</p>
+    <figure>
+      <div class="plate"><img src="15_v2_prediction_samples.png" alt="Lưới ảnh test kèm nhãn thật, dự đoán và độ tin cậy"></div>
+      <figcaption>Hình 15. Viền xanh: đúng; viền đỏ: sai. Số trong ngoặc là xác suất model gán cho lớp nó chọn. Ảnh lấy từ tập test của SKIN_PROJECT_CLEANED2 (nhiều ảnh nguồn DermNet).</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 16</span><h2>Cắt vùng da theo điểm mốc khuôn mặt</h2></div>
+    <p>Trên web, model tình trạng da chấm riêng từng vùng trán, má trái, má phải, cằm. Phiên bản đầu dùng bộ phát hiện mặt Haar và tỉ lệ cố định nên hay cắt lệch: vùng “trán” rơi vào tóc, kính; vùng “má” rơi vào mắt, mũi. Phiên bản mới dùng <strong>YuNet</strong> (CNN phát hiện mặt của OpenCV) để lấy 5 điểm mốc (2 mắt, mũi, 2 khóe miệng), đặt các vùng theo trục khuôn mặt, và bỏ vùng có dưới 55% điểm ảnh màu da.</p>
+    <figure>
+      <div class="plate"><img src="16_v2_region_cropping.png" alt="So sánh cắt vùng da bằng Haar và bằng YuNet"></div>
+      <figcaption>Hình 16. Hàng trên: cách cũ cắt cả nền đen, cổ áo. Hàng dưới: cách mới, các chấm cam là điểm mốc YuNet.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 17</span><h2>Test trên ảnh selfie thật</h2></div>
+    <p>Thước đo quan trọng nhất là ảnh selfie chụp điện thoại, đúng kiểu ảnh khách tải lên. Mình dùng 13 ảnh chưa từng dùng để train: 8 ảnh người Việt do người dùng cung cấp (đã kiểm tra không trùng với 19.898 ảnh của 6 bộ dữ liệu) và 5 ảnh mẫu Nexdata (chỉ dùng để test). Tổng cộng 47 ô kiểm tra có/không, trong đó 22 ô là tình trạng có thật. Ảnh người thật không được đưa lên trang này, chỉ dùng số liệu tổng hợp.</p>
+    <figure>
+      <div class="plate"><img src="17_v2_real_world.png" alt="So sánh độ chính xác trên dataset và trên selfie thật, và theo cách đưa ảnh vào model"></div>
+      <figcaption>Hình 17. Trái: độ chính xác giảm mạnh từ ảnh lâm sàng sang selfie. Phải: đưa cả khuôn mặt vào model gần như không phát hiện được tình trạng nào (1/22); cắt vùng phát hiện được 10/22.</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Thay đổi</th><th class="num">8 ảnh người Việt (32 ô)</th><th class="num">5 ảnh Nexdata (15 ô)</th><th>Ghi chú</th></tr></thead>
+        <tbody>
+          <tr><td>v1 + cắt vùng cũ (Haar)</td><td class="num">20/32</td><td class="num">5/15</td><td>báo nhầm đốm nâu, nếp nhăn ở người trẻ</td></tr>
+          <tr><td>v1 + cắt vùng mới (YuNet) <span class="tag good">đang dùng</span></td><td class="num">24/32</td><td class="num">6/15</td><td>phát hiện mụn ở cả 4/4 người có mụn trong Nexdata</td></tr>
+          <tr><td>v2 + cắt vùng mới</td><td class="num">24/32</td><td class="num">3/15</td><td>không báo nhầm nhưng bỏ sót gần hết; không đưa lên web</td></tr>
+          <tr><td>Mốc: luôn trả lời “không có”</td><td class="num">24/32</td><td class="num">0/15 phát hiện</td><td>dùng để so sánh</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="callout bad"><strong>Giới hạn hiện tại:</strong> mọi ảnh mụn, đốm nâu, đỏ da, nếp nhăn dùng để train đều là ảnh lâm sàng chụp cận. Model v2 được thêm ảnh selfie chỉ ở lớp bình thường nên học thành “ảnh selfie là da bình thường”. Muốn độ chính xác cao trên selfie cần ảnh selfie thật có tình trạng da và có nhãn theo vùng.</p>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 18</span><h2>Thí nghiệm: gộp thêm dữ liệu Roboflow vào model loại da</h2></div>
+    <p>Thử tận dụng bộ Roboflow 4.093 ảnh: chỉ giữ ảnh tìm thấy khuôn mặt, mỗi ảnh gốc giữ 1 bản, chặn mọi ảnh trùng với valid/test của bộ chính, rồi chỉ thêm vào tập train (valid/test giữ nguyên để so sánh công bằng). Kiểm tra cho thấy bộ dữ liệu chính được chọn lọc từ chính Roboflow: 537 ảnh có ở cả hai bộ và 534 ảnh (99%) mang cùng nhãn. 1.060 ảnh thêm vào là phần người làm bộ chính đã không chọn.</p>
+    <figure>
+      <div class="plate"><img src="20_roboflow_merge.png" alt="Các bước lọc Roboflow và so sánh độ chính xác trước, sau khi gộp"></div>
+      <figcaption>Hình 18. Trái: lọc 4.093 ảnh còn 1.060 ảnh sạch. Phải: model gộp tốt hơn 3,3 điểm trên test sạch nhưng kém hơn trên selfie thật.</figcaption>
+    </figure>
+    <p class="callout"><strong>Quyết định:</strong> giữ model loại da hiện tại trên web. Thêm dữ liệu chất lượng thấp cải thiện ít trên ảnh test nhưng làm kết quả trên selfie thật kém đi; trên web, loại da vẫn do bảng 5 câu hỏi quyết định.</p>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 19</span><h2>Tuổi da</h2></div>
+    <p>Tuổi da = <strong>tuổi nhìn từ ảnh</strong> + phần cộng thêm do dấu hiệu lão hóa (nếp nhăn và đốm nâu từ model tình trạng da, độ sần đo trên ảnh; tối đa +12 năm, không bao giờ trừ). Tuổi nhìn từ ảnh do Gemini 2.5 Flash-Lite ước lượng bằng một câu hỏi cố định. Trên 5 ảnh Nexdata có tuổi thật (20–26 tuổi), Gemini luôn đoán trẻ hơn khoảng 3 năm, nên được cộng bù 3 năm; CLIP được thử nhưng sai số lớn hơn.</p>
+    <figure>
+      <div class="plate"><img src="21_skin_age.png" alt="So sánh cách đoán tuổi và tuổi da trên 5 ảnh có tuổi thật"></div>
+      <figcaption>Hình 19. Trái: sai số đoán tuổi so với tuổi thật. Phải: tuổi thật, tuổi nhìn từ ảnh và tuổi da hiển thị trên web. Mẫu đo mới có 5 ảnh, cần đo lại khi có thêm ảnh có tuổi thật.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 20</span><h2>Kết luận và quyết định thiết kế</h2></div>
+    <ul class="plain">
+      <li><strong>Phiên bản 1:</strong> con số 89% ban đầu là do rò rỉ dữ liệu trong cách chia của Roboflow. Chia lại theo ảnh gốc thì mọi phương pháp chỉ đạt 33–38%, nên giới hạn nằm ở nhãn của dataset.</li>
+      <li><strong>Loại da:</strong> dataset mới nâng độ chính xác lên 74,9%, nhưng trên selfie thật chỉ đúng 3/8. Vì vậy trên web, loại da vẫn được xác định bằng <strong>bảng 5 câu hỏi</strong>; model ảnh chỉ để tham khảo.</li>
+      <li><strong>Tình trạng da:</strong> model đạt 91,2% trên ảnh lâm sàng chưa từng thấy và đã kiểm chứng không dựa vào watermark. Trên web, model chấm từng vùng da cắt theo điểm mốc YuNet; kết quả mụn, sắc tố, nếp nhăn, đỏ da được ghi kèm vùng phát hiện và xác suất.</li>
+      <li><strong>Trung thực về giới hạn:</strong> trên selfie thật, model phát hiện được 10/22 tình trạng có thật, tốt nhất ở mụn. Báo cáo da trên web ghi rõ “AI tham khảo”.</li>
+      <li><strong>Hướng nâng cấp:</strong> thu thập khoảng 200–300 ảnh selfie thật có nhãn theo vùng da, hoặc dùng bộ dữ liệu selfie có nhãn chuyên nghiệp (ví dụ Nexdata, 26.090 ảnh), rồi train lại và đo trên nhóm người chưa dùng để train.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">Mục 21</span><h2>Chạy lại để kiểm chứng</h2></div>
+    <p>Mã nguồn nằm trong thư mục <code>ai-service/</code> của project. Log gốc nằm trong <code>ai-service/reports/logs/</code>; kết quả dự đoán từng ảnh test nằm trong <code>runs/&lt;tên lần train&gt;/test_predictions.json</code>; lịch sử từng epoch nằm trong <code>runs/&lt;tên lần train&gt;/skin_type.json</code>.</p>
+    <pre class="cmd">cd ai-service
+# Phiên bản 1: model loại da trên Roboflow (chia theo ảnh gốc) và bản chia rò rỉ để đối chiếu
+.venv/Scripts/python train.py --data "&lt;Skin Type.v1i.multiclass&gt;" --per-class 0 --arch convnext_tiny --epochs 12 --lr 1e-4 --batch 24 --face-crop --out runs/convnext_face
+.venv/Scripts/python train.py --data "&lt;Skin Type.v1i.multiclass&gt;" --per-class 0 --arch mobilenet_v3_small --epochs 15 --lr 1e-3 --roboflow-split --out runs/mnv3_roboflow_leak
+
+# Phiên bản 2: model loại da trên dataset mới
+.venv/Scripts/python train.py --format folder --data "&lt;dataset_skintype_vit_final_crop&gt;" --per-class 0 --arch convnext_tiny --epochs 12 --lr 1e-4 --batch 24 --out runs/v2_convnext
+
+# Phiên bản 2: lọc dữ liệu và train model tình trạng da
+.venv/Scripts/python prepare_conditions.py
+.venv/Scripts/python train.py --format folder --data data/conditions_v1 --classes acne,dark_spots,normal,redness,wrinkles --per-class 0 --arch convnext_tiny --epochs 8 --lr 1e-4 --batch 24 --out runs/cond_v1_convnext
+
+# Kiểm tra đường tắt, test selfie thật, so sánh cách đưa ảnh vào model
+.venv/Scripts/python shortcut_check.py --model-dir runs/cond_v1_convnext --data data/conditions_v1
+.venv/Scripts/python test_real_vn.py --cond-model-dir runs/cond_v1_convnext
+.venv/Scripts/python compare_input_modes.py --models runs/cond_v1_convnext runs/cond_v2_convnext
+
+# Thí nghiệm gộp Roboflow vào model loại da
+.venv/Scripts/python prepare_skintype_combined.py
+.venv/Scripts/python train.py --format folder --data data/skintype_combined --per-class 0 --arch convnext_tiny --epochs 8 --lr 1e-4 --batch 24 --out runs/skintype_combined
+
+# Kiểm tra số liệu: đếm ảnh, trùng / rò rỉ, độ chính xác trên test sạch
+.venv/Scripts/python verify_numbers.py
+.venv/Scripts/python data_summary.py
+.venv/Scripts/python verify_leakage.py
+
+# Vẽ lại toàn bộ biểu đồ
+.venv/Scripts/python make_report.py
+.venv/Scripts/python make_report_v2.py
+.venv/Scripts/python make_report_v3.py</pre>
+  </section>
+
+  <footer>Dữ liệu: Roboflow Universe “Skin Type” (CC BY 4.0); dataset_skintype_vit_final_crop; SKIN_PROJECT_CLEANED2 (nhiều ảnh nguồn DermNet); ảnh mẫu Nexdata chỉ dùng để test. Phát hiện mặt: OpenCV YuNet. Phần cứng: NVIDIA GeForce GTX 1650 Max-Q 4GB, PyTorch 2.5.1 + CUDA 12.1.</footer>
+</main>
+
+</body></html>

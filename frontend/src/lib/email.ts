@@ -145,7 +145,7 @@ export function buildEmailVerificationEmail(verifyUrl: string): { html: string; 
   return { html, text };
 }
 
-/** Order confirmation (COD, bank, or VNPay success) */
+/** Order confirmation (COD or bank transfer) */
 export function buildOrderConfirmationEmail(d: OData): { html: string; text: string } {
   const rows = d.items
     .map(
@@ -186,12 +186,12 @@ export function buildOrderConfirmationEmail(d: OData): { html: string; text: str
 /** Order cancelled */
 export function buildOrderCancelledEmail(d: OData): { html: string; text: string } {
   const refund =
-    d.paymentMethodLabel.includes("VNPay") || d.paymentMethodLabel.includes("trước")
+    d.paymentMethodLabel.includes("Chuyển khoản") || d.paymentMethodLabel.includes("trước")
       ? "<p>Nếu bạn đã thanh toán trước, chúng tôi sẽ hoàn tiền trong <strong>7–14 ngày làm việc</strong>.</p>"
       : "";
   const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Đơn hàng #${d.orderNumber} đã bị hủy</title><style>${css()}</style></head><body><div class="wrap">${hdr()}<div class="body"><h2>Đơn hàng #${d.orderNumber} đã bị hủy</h2><p>Xin chào ${d.name},</p><p>Đơn hàng <strong>#${d.orderNumber}</strong> của bạn đã được hủy.</p><p>Trạng thái: ${statusBadge("cancelled")}</p>${refund}<p>Bạn có thể đặt lại đơn mới bất cứ lúc nào.</p>${d.accountUrl ? `<p><a href="${d.accountUrl}">Xem đơn hàng</a></p>` : ""}</div>${ftr()}</div></body></html>`;
   const refundText =
-    d.paymentMethodLabel.includes("VNPay") || d.paymentMethodLabel.includes("trước")
+    d.paymentMethodLabel.includes("Chuyển khoản") || d.paymentMethodLabel.includes("trước")
       ? "\nNếu đã thanh toán trước, chúng tôi sẽ hoàn tiền trong 7–14 ngày.\n"
       : "";
   const text = [

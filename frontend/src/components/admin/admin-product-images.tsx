@@ -1,16 +1,18 @@
 ﻿"use client";
 
-import { startTransition, useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useActionState } from "react";
 import NextImage from "next/image";
-import { Upload, Star, Trash2, Image as ImageIcon } from "lucide-react";
+import { Upload, Star, Trash2, Image as ImageIcon, Images } from "lucide-react";
+import { attachMediaToProductAction } from "@/app/actions/admin-media";
 import {
-  addProductImageAction,
   setPrimaryImageAction,
   deleteProductImageAction,
   type ImageResult,
 } from "@/app/actions/admin-products";
+import { AdminMediaPicker } from "@/components/admin/admin-media-picker";
 import { useToast } from "@/components/ui/toast-provider";
+import { MEDIA_ACCEPT, uploadMediaFile, validateMediaFile } from "@/lib/media-shared";
 import { imageUrl } from "@/lib/utils";
 
 type ProductImage = {
@@ -27,15 +29,13 @@ type Props = {
 };
 
 export function AdminProductImages({ productId, images }: Props) {
-  const { success: toastSuccess } = useToast();
+  const { success: toastSuccess, error: toastError } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [isAttaching, startAttach] = useTransition();
 
-  const [, addAction] = useActionState<ImageResult, FormData>(
-    addProductImageAction,
-    null as unknown as ImageResult,
-  );
   const [, setPrimaryAction] = useActionState<ImageResult, FormData>(
     setPrimaryImageAction,
     null as unknown as ImageResult,
@@ -45,41 +45,45 @@ export function AdminProductImages({ productId, images }: Props) {
     null as unknown as ImageResult,
   );
 
+  /** Ảnh tải lên ở đây cũng vào kho ảnh, rồi gắn vào sản phẩm này */
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files ?? []);
+    if (!files.length) return;
 
     setUploadError(null);
     setIsUploading(true);
 
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setUploadError(data.error ?? "Upload thất bại.");
-        return;
+    const mediaIds: string[] = [];
+    const errors: string[] = [];
+    for (const file of files) {
+      const invalid = validateMediaFile(file);
+      if (invalid) {
+        errors.push(`${file.name}: ${invalid}`);
+        continue;
       }
-
-      // Add image record to product
-      const imageFd = new FormData();
-      imageFd.append("productId", productId.toString());
-      imageFd.append("path", data.path);
-      imageFd.append("isPrimary", images.length === 0 ? "1" : "0");
-      startTransition(() => {
-        addAction(imageFd);
-      });
-
-      toastSuccess("Ảnh đã được tải lên.");
-    } catch {
-      setUploadError("Lỗi kết nối. Vui lòng thử lại.");
-    } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      try {
+        const uploaded = await uploadMediaFile(file);
+        mediaIds.push(uploaded.id);
+      } catch (err) {
+        errors.push(`${file.name}: ${(err as Error).message}`);
+      }
     }
+    if (errors.length) setUploadError(errors.join(" "));
+    setIsUploading(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (mediaIds.length) attachMedia(mediaIds);
+  }
+
+  function attachMedia(mediaIds: string[]) {
+    startAttach(async () => {
+      const result = await attachMediaToProductAction(productId.toString(), mediaIds);
+      if (result.ok) {
+        toastSuccess(result.message);
+        setIsPickerOpen(false);
+      } else {
+        toastError(result.message);
+      }
+    });
   }
 
   return (
@@ -93,26 +97,38 @@ export function AdminProductImages({ productId, images }: Props) {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+          accept={MEDIA_ACCEPT}
+          multiple
           style={{ display: "none" }}
           onChange={handleFileChange}
         />
-        <button
-          type="button"
-          className="admin-images-upload__btn"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={isUploading}
-        >
-          <Upload size={16} />
-          {isUploading ? "Đang tải…" : "Tải ảnh lên"}
-        </button>
+        <div className="media-upload-actions">
+          <button
+            type="button"
+            className="admin-images-upload__btn"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading || isAttaching}
+          >
+            <Upload size={16} />
+            {isUploading ? "Đang tải…" : "Tải ảnh lên"}
+          </button>
+          <button
+            type="button"
+            className="admin-images-upload__btn"
+            onClick={() => setIsPickerOpen(true)}
+            disabled={isUploading || isAttaching}
+          >
+            <Images size={16} />
+            Chọn từ kho ảnh
+          </button>
+        </div>
         {uploadError && (
           <p className="field-error" style={{ marginTop: "0.5rem" }}>
             {uploadError}
           </p>
         )}
         <p className="admin-images-upload__hint">
-          JPEG, PNG, WebP, GIF, AVIF — tối đa 8 MB
+          JPEG, PNG, WebP, AVIF — tối đa 8 MB
         </p>
       </div>
 
@@ -158,7 +174,7 @@ export function AdminProductImages({ productId, images }: Props) {
                   <button
                     type="submit"
                     className="admin-image-action admin-image-action--danger"
-                    title="Xóa ảnh"
+                    title="Gỡ khỏi sản phẩm (ảnh vẫn còn trong kho)"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -167,6 +183,15 @@ export function AdminProductImages({ productId, images }: Props) {
             </div>
           ))}
         </div>
+      )}
+
+      {isPickerOpen && (
+        <AdminMediaPicker
+          attachedPaths={images.map((img) => img.path)}
+          isSaving={isAttaching}
+          onClose={() => setIsPickerOpen(false)}
+          onPick={attachMedia}
+        />
       )}
     </div>
   );

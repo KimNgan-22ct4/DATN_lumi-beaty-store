@@ -354,7 +354,7 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
               <input
                 type="hidden"
                 name="priceMin"
-                value={
+                defaultValue={
                   product?.priceMin
                     ? Number(product.priceMin)
                     : ""
@@ -395,7 +395,7 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
               <input
                 type="hidden"
                 name="compareAtPriceMin"
-                value={
+                defaultValue={
                   product?.compareAtPriceMin
                     ? Number(product.compareAtPriceMin)
                     : ""

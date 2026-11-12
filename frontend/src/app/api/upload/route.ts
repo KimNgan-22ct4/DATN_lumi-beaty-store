@@ -1,17 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
 import { getCurrentUser } from "@/lib/auth";
-
-const ALLOWED_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "image/avif",
-]);
-
-const MAX_SIZE = 8 * 1024 * 1024; // 8 MB
+import { MediaError, saveMediaUpload, toMediaItem } from "@/lib/media";
+import { prisma } from "@/lib/prisma";
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
@@ -21,41 +11,23 @@ export async function POST(req: NextRequest) {
 
   try {
     const formData = await req.formData();
-    const file = formData.get("file") as File | null;
+    const file = formData.get("file");
 
-    if (!file) {
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: "No file provided." }, { status: 400 });
     }
 
-    if (!ALLOWED_TYPES.has(file.type)) {
-      return NextResponse.json(
-        { error: "Chỉ chấp nhận: JPEG, PNG, WebP, GIF, AVIF." },
-        { status: 400 },
-      );
-    }
+    const categoryRaw = String(formData.get("categoryId") ?? "");
+    const category = /^\d+$/.test(categoryRaw)
+      ? await prisma.category.findUnique({ where: { id: BigInt(categoryRaw) }, select: { id: true } })
+      : null;
 
-    if (file.size > MAX_SIZE) {
-      return NextResponse.json(
-        { error: "Dung lượng tối đa: 8 MB." },
-        { status: 400 },
-      );
-    }
-
-    // Generate unique filename
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
-    const safeName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const uploadDir = path.join(process.cwd(), "public", "uploads");
-    const filePath = path.join(uploadDir, safeName);
-
-    // Ensure directory exists
-    await mkdir(uploadDir, { recursive: true });
-
-    // Write file
-    const bytes = await file.arrayBuffer();
-    await writeFile(filePath, Buffer.from(bytes));
-
-    return NextResponse.json({ path: `/uploads/${safeName}` });
+    const { row, duplicate } = await saveMediaUpload(file, user.id, category?.id ?? null);
+    return NextResponse.json({ ...toMediaItem(row), duplicate });
   } catch (err) {
+    if (err instanceof MediaError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
     console.error("[upload API]", err);
     return NextResponse.json(
       { error: "Lỗi khi lưu file. Vui lòng thử lại." },

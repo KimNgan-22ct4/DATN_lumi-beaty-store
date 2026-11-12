@@ -174,7 +174,6 @@ Set these Railway Variables on the web service:
 - `NEXT_PUBLIC_BASE_URL`: `https://lumi-beauty-store-production.up.railway.app`
 - `EMAIL_FROM`: `Lumi Beauty <noreply@lumibeauty.vn>`
 - Add `RESEND_API_KEY` or SMTP vars if using real email (see `env.example`).
-- Add `VNPAY_TMN_CODE` + `VNPAY_HASH_SECRET` for payment.
 
 `railway.json` runs `npm run railway:release` before each deploy which handles:
 - Empty database → runs `prisma migrate deploy` to create the schema.

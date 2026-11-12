@@ -25,8 +25,10 @@ import {
   isGeminiConfigured,
   analyzeUserIntent,
   searchProductsForRAG,
+  searchCatalogByProductType,
   analyzeUploadedImage,
-  generateChatResponse
+  generateChatResponse,
+  analyzeSkinMultiAngle
 } from "./services/geminiService";
 
 dotenv.config();
@@ -39,7 +41,8 @@ app.use(cors({
   credentials: true
 }));
 
-app.use(express.json());
+// Soi da gửi tối đa 3 ảnh base64 -> cần giới hạn lớn hơn mặc định 100kb
+app.use(express.json({ limit: "30mb" }));
 
 // Custom JSON replacer to handle BigInt serialization
 app.set("json replacer", (key: any, value: any) => {
@@ -453,7 +456,7 @@ function stripAccents(str: string): string {
 
 app.post("/api/chat", async (req, res) => {
   try {
-    const { message, state, imageType, history } = req.body;
+    const { message = "", state = {}, imageType, history } = req.body || {};
 
     // Check if Gemini is configured.
     // If YES, run the intelligent AI chatbot flow.
@@ -469,27 +472,20 @@ app.post("/api/chat", async (req, res) => {
             intent: "product_recommendation" as const,
             skinType: null,
             concern: null,
-            searchKeywords: imageResult.suggestedKeywords || ["skincare"],
+            searchKeywords: imageResult.suggestedKeywords || ["serum", "kem chống nắng"],
             budgetMin: null,
             budgetMax: null
           };
           
           const matchedProducts = await searchProductsForRAG(searchIntent);
           
-          const finalResponse = await generateChatResponse(
-            "Tôi vừa gửi ảnh này, hãy tư vấn cho tôi về sản phẩm trong ảnh và đề xuất các sản phẩm liên quan.",
-            history || [],
-            searchIntent,
-            matchedProducts
-          );
-          
           return res.json({
-            reply: finalResponse.reply,
-            products: matchedProducts,
-            options: finalResponse.options,
+            reply: imageResult.reply,
+            products: matchedProducts.length > 0 ? matchedProducts : undefined,
+            options: imageResult.options,
             state: {
               ...state,
-              step: finalResponse.step,
+              step: "product_consultation",
               hasImage: true
             }
           });
@@ -498,7 +494,7 @@ app.post("/api/chat", async (req, res) => {
         }
       }
 
-      // 2. Regular text message
+      // 2. Regular text message (1-step Gemini call: local intent + RAG + Gemini synthesis)
       try {
         const intentData = await analyzeUserIntent(message, history || []);
         
@@ -513,16 +509,22 @@ app.post("/api/chat", async (req, res) => {
           intentData,
           matchedProducts
         );
-        
+
+        const recommendedSet = new Set((aiResponse.recommendedProductIds || []).map(String));
+        const selectedProducts = recommendedSet.size > 0
+          ? matchedProducts.filter(p => recommendedSet.has(String(p.id)))
+          : matchedProducts;
+        const finalProducts = selectedProducts.length > 0 ? selectedProducts : matchedProducts;
+
         return res.json({
           reply: aiResponse.reply,
-          products: matchedProducts.length > 0 ? matchedProducts : undefined,
+          products: finalProducts.length > 0 ? finalProducts : undefined,
           options: aiResponse.options,
           state: {
             ...state,
             step: aiResponse.step,
-            skinType: intentData.skinType || state.skinType,
-            concern: intentData.concern || state.concern
+            skinType: intentData.skinType || state?.skinType,
+            concern: intentData.concern || state?.concern
           }
         });
       } catch (geminiError) {
@@ -593,7 +595,12 @@ app.post("/api/chat", async (req, res) => {
     );
 
     let matchedProducts: any[] = [];
-    if (shouldSearchProduct && productKeywords.length > 0) {
+    // Câu nêu loại sản phẩm ("kem chống nắng cho da dầu") -> tìm theo đúng loại, không tách từ lẻ
+    // (tách từ lẻ thì "Kem Nền ... Chống Nắng" khớp đủ "kem" + "chống" + "nắng" và bị gợi ý nhầm)
+    const typedProducts = await searchCatalogByProductType(message, history || []);
+    if (typedProducts.length > 0) {
+      matchedProducts = typedProducts.slice(0, 5);
+    } else if (shouldSearchProduct && productKeywords.length > 0) {
       const uniqueKws = productKeywords.filter((kw: string) => UNIQUE_PRODUCT_KEYWORDS.has(kw));
       let whereClause: any = {};
       
@@ -1060,7 +1067,7 @@ app.post("/api/chat", async (req, res) => {
         });
       }
       if (msgClean.includes("ship") || msgClean.includes("van chuyen") || msgClean.includes("giao hang")) {
-        return res.json({ reply: "🚚 **Chính sách vận chuyển:**\n\n• Miễn phí ship cho đơn từ **500K**\n• Dưới 500K: phí ship **30.000đ**\n• Thời gian: **2-5 ngày** làm việc\n• Hỗ trợ giao nhanh trong 24h (nội thành HCM & HN)", state });
+        return res.json({ reply: "🚚 **Chính sách vận chuyển:**\n\n• Miễn phí ship cho đơn từ **500K**\n• Dưới 500K: phí ship **50.000đ**\n• Thanh toán chuyển khoản: **miễn phí ship** mọi đơn\n• Thời gian: **2-5 ngày** làm việc\n• Hỗ trợ giao nhanh trong 24h (nội thành HCM & HN)", state });
       }
       if (msgClean.includes("doi tra") || msgClean.includes("hoan tien") || msgClean.includes("return")) {
         return res.json({ reply: "🔄 **Chính sách đổi trả:**\n\n• Đổi trả trong **7 ngày** nếu lỗi NSX\n• Hoàn tiền **100%** nếu hàng không đúng mô tả\n• Quy trình nhanh chóng, không rắc rối\n• Liên hệ hotline để được hỗ trợ ngay", state });
@@ -1889,6 +1896,19 @@ app.post("/api/chat", async (req, res) => {
     res.json({ reply: "Mình chưa hiểu ý bạn 😅 Bạn cần hỗ trợ gì ạ?", options:["✨ Tư vấn sản phẩm","📞 Liên hệ"], state });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/api/skin-analysis", async (req, res) => {
+  try {
+    const { images = {}, userNotes = "", quizAnswers } = req.body || {};
+    const report = await analyzeSkinMultiAngle(images, userNotes, quizAnswers);
+    return res.json(report);
+  } catch (error: any) {
+    // SkinAnalysisError mang mã 400 (ảnh không hợp lệ) / 503 (chưa phân tích được) và câu báo cho người dùng
+    const status = typeof error?.status === "number" ? error.status : 500;
+    if (status >= 500) console.error("Error in /api/skin-analysis route:", error);
+    return res.status(status).json({ error: error.message || "Lỗi xử lý soi da AI" });
   }
 });
 

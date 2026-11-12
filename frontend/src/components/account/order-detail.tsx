@@ -109,9 +109,6 @@ export function OrderDetailClient({ order }: { order: Order }) {
   // Only COD orders in "pending" can be cancelled by user
   const canCancel = order.status.toLowerCase() === "pending";
 
-  // VNPay awaiting payment instruction
-  const isAwaitingPayment = order.status.toLowerCase() === "awaiting_payment";
-  const isVnpay = order.paymentMethod === "vnpay" || (order.paymentMethodLabel ?? "").includes("VNPay");
 
   const currentStepIdx = STATUS_STEPS.findIndex((s) => s.key === order.status.toLowerCase());
 
@@ -330,14 +327,6 @@ export function OrderDetailClient({ order }: { order: Order }) {
             📄 Xem hóa đơn bán hàng
           </button>
 
-          {isAwaitingPayment && isVnpay && (
-            <div className="od-vnpay-notice">
-              <p>Vui lòng hoàn tất thanh toán qua VNPay để đơn hàng được xử lý.</p>
-              <p style={{ fontSize: "13px", color: "#888", marginTop: "8px" }}>
-                Nếu bạn đã thanh toán, đơn hàng sẽ tự động cập nhật trong vài phút.
-              </p>
-            </div>
-          )}
 
           {canCancel && (
             <>

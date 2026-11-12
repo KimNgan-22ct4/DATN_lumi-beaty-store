@@ -30,6 +30,7 @@ model User {
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
   couponUsages            CouponUsage[]
+  mediaAssets             MediaAsset[]
 
   @@index([role])
   @@index([legacyId])
@@ -51,6 +52,7 @@ model Category {
   parent       Category?         @relation("CategoryTree", fields: [parentId], references: [id])
   children     Category[]        @relation("CategoryTree")
   primaryFor   Product[]
+  mediaAssets  MediaAsset[]
   products     CategoryProduct[]
 
   @@index([isActive])
@@ -134,13 +136,41 @@ model ProductImage {
   legacyId         BigInt?    @map("legacy_id") 
   createdAt        DateTime?  @map("created_at")
   updatedAt        DateTime?  @map("updated_at")
+  mediaId          BigInt?    @map("media_id")
   product          Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
   variant          ProductVariant? @relation(fields: [productVariantId], references: [id], onDelete: SetNull)
+  media            MediaAsset? @relation(fields: [mediaId], references: [id], onDelete: SetNull)
 
   @@index([productVariantId])
   @@index([isPrimary])
   @@index([legacyId])
+  @@index([mediaId])
   @@map("product_images")
+}
+
+model MediaAsset {
+  id           BigInt         @id @default(autoincrement())
+  path         String         @unique
+  thumbPath    String?        @map("thumb_path")
+  fileName     String?        @map("file_name")
+  mimeType     String?        @map("mime_type") @db.VarChar(50)
+  sizeBytes    Int?           @map("size_bytes")
+  width        Int?
+  height       Int?
+  hash         String?        @db.VarChar(64)
+  alt          String?
+  uploadedById BigInt?        @map("uploaded_by")
+  categoryId   BigInt?        @map("category_id")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+  uploadedBy   User?          @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  category     Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  productImages ProductImage[]
+
+  @@index([hash])
+  @@index([categoryId])
+  @@index([createdAt])
+  @@map("media_assets")
 }
 
 model ProductVariant {

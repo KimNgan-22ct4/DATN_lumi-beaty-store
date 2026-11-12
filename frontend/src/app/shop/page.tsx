@@ -50,6 +50,20 @@ function buildShopQuery(
   return s ? `/shop?${s}` : "/shop";
 }
 
+/** Số trang hiển thị: 1 … 4 5 [6] 7 8 … 25 (null = dấu …) */
+function pageList(current: number, total: number): Array<number | null> {
+  const set = new Set([1, total, current - 1, current, current + 1]);
+  if (current <= 3) [2, 3, 4].forEach((n) => set.add(n));
+  if (current >= total - 2) [total - 3, total - 2, total - 1].forEach((n) => set.add(n));
+  const pages = [...set].filter((n) => n >= 1 && n <= total).sort((a, b) => a - b);
+  const out: Array<number | null> = [];
+  pages.forEach((n, i) => {
+    if (i > 0 && n - pages[i - 1] > 1) out.push(null);
+    out.push(n);
+  });
+  return out;
+}
+
 export default async function ShopPage({
   searchParams,
 }: {
@@ -171,15 +185,40 @@ export default async function ShopPage({
                 <div className="shop-plp-progress" role="progressbar" aria-valuenow={progressPct}>
                   <span style={{ width: `${progressPct}%` }} />
                 </div>
-                {data.currentPage < totalPages ? (
+                {totalPages > 1 ? (
                   <div className="shop-plp-load__btn-wrap">
-                    <Link
-                      href={buildShopQuery(queryBase, { page: data.currentPage + 1 })}
-                      className="shop-page__load-more-btn shop-page__load-more-btn--plp"
-                    >
-                      Xem thêm
-                    </Link>
+                    {data.currentPage > 1 ? (
+                      <Link
+                        href={buildShopQuery(queryBase, { page: data.currentPage - 1 })}
+                        className="shop-page__load-more-btn shop-page__load-more-btn--plp shop-page__load-more-btn--back"
+                      >
+                        ‹ Quay lại
+                      </Link>
+                    ) : null}
+                    {data.currentPage < totalPages ? (
+                      <Link
+                        href={buildShopQuery(queryBase, { page: data.currentPage + 1 })}
+                        className="shop-page__load-more-btn shop-page__load-more-btn--plp"
+                      >
+                        Xem thêm
+                      </Link>
+                    ) : null}
                   </div>
+                ) : null}
+                {totalPages > 1 ? (
+                  <nav className="shop-plp-pages" aria-label="Phân trang">
+                    {pageList(data.currentPage, totalPages).map((p, i) =>
+                      p === null ? (
+                        <span key={`gap-${i}`} className="shop-plp-pages__gap">…</span>
+                      ) : p === data.currentPage ? (
+                        <span key={p} className="shop-plp-pages__item is-active" aria-current="page">{p}</span>
+                      ) : (
+                        <Link key={p} href={buildShopQuery(queryBase, { page: p })} className="shop-plp-pages__item">
+                          {p}
+                        </Link>
+                      ),
+                    )}
+                  </nav>
                 ) : null}
               </div>
             </>

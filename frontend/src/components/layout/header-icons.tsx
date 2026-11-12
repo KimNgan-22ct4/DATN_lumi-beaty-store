@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { Heart, Search, ShoppingBag, User2 } from "lucide-react";
@@ -56,12 +56,12 @@ export function HeaderIcons({
       </Link>
       <button
         type="button"
-        className="cart-btn"
+        className="cart-btn whitespace-nowrap shrink-0 flex items-center gap-2"
         onClick={() => setMiniCartOpen(true)}
         aria-label={`Giỏ hàng — ${cartCount} sản phẩm`}
       >
-        <ShoppingBag size={16} />
-        <span className="hidden sm:inline">Giỏ hàng</span>
+        <ShoppingBag size={16} className="shrink-0" />
+        <span className="hidden sm:inline whitespace-nowrap font-bold">GIỎ HÀNG</span>
         {cartCount > 0 && (
           <span className="cart-count">{cartCount}</span>
         )}

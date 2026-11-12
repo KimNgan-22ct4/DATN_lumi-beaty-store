@@ -66,12 +66,8 @@ export function OrderInvoice({ order }: { order: InvoiceOrder }) {
 
   // Normalize payment method label
   const method = (order.paymentMethodLabel || order.paymentMethod || "cod").toLowerCase();
-  const isVNPayOrBank = method.includes("vnpay") || method.includes("bank") || method.includes("chuyen") || method.includes("khoan");
-  const pmLabel = method.includes("vnpay") 
-    ? "VNPay" 
-    : method.includes("bank") 
-      ? "Chuyển khoản ngân hàng" 
-      : "Thanh toán khi nhận hàng (COD)";
+  const isBankTransfer = method.includes("bank") || method.includes("chuyen") || method.includes("chuyển") || method.includes("khoan") || method.includes("khoản");
+  const pmLabel = isBankTransfer ? "Chuyển khoản ngân hàng" : "Thanh toán khi nhận hàng (COD)";
 
   const isPaid = (order.paymentStatus || "").toLowerCase() === "paid";
   const payStatusLabel = isPaid ? "Đã thanh toán" : "Chờ thanh toán";
@@ -230,7 +226,7 @@ export function OrderInvoice({ order }: { order: InvoiceOrder }) {
           {/* QR Code Container on bottom left (No text, larger size) */}
           <div style={{ border: "1px solid #be185d", borderRadius: "6px", padding: "4px", backgroundColor: "#ffffff", display: "flex", justifyContent: "center", alignItems: "center" }}>
             <Image 
-              src="/images/vnpay-qr-cropped.png" 
+              src="/images/bank-transfer-qr.png" 
               alt="Payment QR Code" 
               width={145} 
               height={145} 

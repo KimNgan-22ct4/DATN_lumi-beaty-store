@@ -4,7 +4,9 @@ import path from "path";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
-  allowedDevOrigins: ["192.168.196.1"],
+  // Cho phép mở trang dev từ điện thoại / máy khác trong mạng LAN (http://192.168.x.x:3000).
+  // Thiếu dòng này Next 16 chặn file JS của dev server -> trang không chạy được nút bấm nào (kể cả camera).
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
   turbopack: {
     root: path.resolve(__dirname, ".."),
   },

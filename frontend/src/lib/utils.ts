@@ -147,8 +147,10 @@ export function swatchColorsFromVariants(
 }
 
 /** Sản phẩm mới (theo ngày đăng) — dùng badge NEW */
-export function isProductNew(publishedAt?: Date | null, withinDays = 21) {
+// Dữ liệu từ API backend (JSON) trả ngày dạng chuỗi, từ Prisma trả Date -> nhận cả hai
+export function isProductNew(publishedAt?: Date | string | null, withinDays = 21) {
   if (!publishedAt) return false;
-  const t = publishedAt.getTime();
+  const t = new Date(publishedAt).getTime();
+  if (Number.isNaN(t)) return false;
   return Date.now() - t < withinDays * 86400000;
 }

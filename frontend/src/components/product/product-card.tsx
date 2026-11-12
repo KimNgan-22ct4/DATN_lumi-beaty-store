@@ -23,7 +23,7 @@ type ProductCardProps = {
     compareAtPriceMin?: bigint | null;
     compareAtPriceMax?: bigint | null;
     stockStatus: string;
-    publishedAt?: Date | null;
+    publishedAt?: Date | string | null;
     isFeatured?: boolean;
     primaryCategory?: { name: string } | null;
     images?: { path: string }[];

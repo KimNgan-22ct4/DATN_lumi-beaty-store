@@ -1,0 +1,45 @@
+{
+  "classes": [
+    "combination",
+    "dry",
+    "normal",
+    "oily"
+  ],
+  "arch": "convnext_tiny",
+  "img_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "face_crop": true,
+  "split": "folder",
+  "tta": true,
+  "oil_head": "skin_type_oil.pt",
+  "oil_scale": {
+    "0": "Da khô / khô nhạy cảm",
+    "1": "Hỗn hợp thiên khô",
+    "2": "Da thường",
+    "2.5": "Thường đến hỗn hợp thiên dầu nhẹ",
+    "3": "Hỗn hợp thiên dầu",
+    "4": "Da dầu / dầu nhạy cảm"
+  },
+  "version": "v3",
+  "dataset": "1.600 ảnh train cũ (dataset_skintype_vit_final_crop) + 141 ảnh người Việt (E:/TTTN/dulieu)",
+  "finetuned_from": "models/_backup_truoc_v3/skin_type.pt",
+  "test_images": 200,
+  "test_acc": 0.77,
+  "macro_f1": 0.762,
+  "previous_test_acc": 0.755,
+  "previous_macro_f1": 0.726,
+  "vn_cv_acc": 0.539,
+  "vn_cv_macro_f1": 0.5389,
+  "vn_cv_oil_mae": 0.804,
+  "vn_baseline_acc": 0.539,
+  "trained_at": "2026-11-07 03:07:42"
+}

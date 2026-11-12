@@ -1,0 +1,203 @@
+{
+ "cu": {
+  "test_cu": {
+   "images": 319,
+   "accuracy": 91.22,
+   "macro_f1": 91.06,
+   "recall": {
+    "acne": 85.5,
+    "dark_spots": 89.2,
+    "normal": 98.3,
+    "redness": 92.4,
+    "wrinkles": 90.2
+   },
+   "confusion": [
+    [
+     59,
+     1,
+     1,
+     4,
+     4
+    ],
+    [
+     2,
+     33,
+     1,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     59,
+     0,
+     1
+    ],
+    [
+     7,
+     0,
+     0,
+     85,
+     0
+    ],
+    [
+     2,
+     2,
+     2,
+     0,
+     55
+    ]
+   ]
+  },
+  "holdout": {
+   "images": 164,
+   "persons": 68,
+   "per_level": {
+    "0": {
+     "n": 58,
+     "any_top_pct": 48.3,
+     "p50_pct": 36.2
+    },
+    "1": {
+     "n": 55,
+     "any_top_pct": 81.8,
+     "p50_pct": 72.7
+    },
+    "2": {
+     "n": 18,
+     "any_top_pct": 83.3,
+     "p50_pct": 83.3
+    },
+    "3": {
+     "n": 33,
+     "any_top_pct": 87.9,
+     "p50_pct": 84.8
+    }
+   },
+   "any_top_pct": 71.3,
+   "p50_pct": 63.4,
+   "clean_regions": 137,
+   "clean_false_top_pct": 46.0,
+   "clean_false_p50_pct": 27.0
+  },
+  "da_thuong": {
+   "images": 60,
+   "false_top_pct": 75.0,
+   "false_p50_pct": 51.7
+  },
+  "selfie_acne": {
+   "dadau__da dầu": 0.742,
+   "dadau__dadau_ lo_chan_long_to_va_tinhtrangdoimoi": 0.833,
+   "dakho__dakho_mattham_co_tinh_trang_munviemtham": 0.666,
+   "dakho__dakho_nam_nhe_nep_nhan_lao_hoa_va_doi_moi": 0.638,
+   "dathuong__da_thuong": 0.471,
+   "dathuong__da_thuong1": 0.711,
+   "daumunnhaycam__da_dau_mun_nhaycam": 0.802,
+   "daumunnhaycam__da_dau_mun_nhaycam2": 0.84
+  }
+ },
+ "moi": {
+  "test_cu": {
+   "images": 319,
+   "accuracy": 89.66,
+   "macro_f1": 89.3,
+   "recall": {
+    "acne": 82.6,
+    "dark_spots": 83.8,
+    "normal": 95.0,
+    "redness": 94.6,
+    "wrinkles": 88.5
+   },
+   "confusion": [
+    [
+     57,
+     0,
+     5,
+     4,
+     3
+    ],
+    [
+     1,
+     31,
+     4,
+     0,
+     1
+    ],
+    [
+     2,
+     0,
+     57,
+     0,
+     1
+    ],
+    [
+     4,
+     0,
+     1,
+     87,
+     0
+    ],
+    [
+     1,
+     1,
+     4,
+     1,
+     54
+    ]
+   ]
+  },
+  "holdout": {
+   "images": 164,
+   "persons": 68,
+   "per_level": {
+    "0": {
+     "n": 58,
+     "any_top_pct": 86.2,
+     "p50_pct": 82.8
+    },
+    "1": {
+     "n": 55,
+     "any_top_pct": 83.6,
+     "p50_pct": 78.2
+    },
+    "2": {
+     "n": 18,
+     "any_top_pct": 83.3,
+     "p50_pct": 72.2
+    },
+    "3": {
+     "n": 33,
+     "any_top_pct": 87.9,
+     "p50_pct": 78.8
+    }
+   },
+   "any_top_pct": 85.4,
+   "p50_pct": 79.3,
+   "clean_regions": 137,
+   "clean_false_top_pct": 24.8,
+   "clean_false_p50_pct": 19.0
+  },
+  "da_thuong": {
+   "images": 60,
+   "false_top_pct": 15.0,
+   "false_p50_pct": 5.0
+  },
+  "selfie_acne": {
+   "dadau__da dầu": 0.535,
+   "dadau__dadau_ lo_chan_long_to_va_tinhtrangdoimoi": 0.337,
+   "dakho__dakho_mattham_co_tinh_trang_munviemtham": 0.405,
+   "dakho__dakho_nam_nhe_nep_nhan_lao_hoa_va_doi_moi": 0.167,
+   "dathuong__da_thuong": 0.192,
+   "dathuong__da_thuong1": 0.181,
+   "daumunnhaycam__da_dau_mun_nhaycam": 0.173,
+   "daumunnhaycam__da_dau_mun_nhaycam2": 0.3
+  }
+ },
+ "dieu_kien": {
+  "1_do_nhay_tang": true,
+  "2_f1_test_cu_khong_giam_qua_1": false,
+  "3a_bao_nham_vung_sach": true,
+  "3b_bao_nham_da_thuong": true
+ },
+ "dat": false
+}

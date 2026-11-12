@@ -1,0 +1,37 @@
+{
+  "_note": "Kết quả đo trên ảnh selfie thật, KHÔNG dùng để train. real_vn = 8 ảnh người Việt do người dùng cung cấp (nhãn từ tên file, 32 ô có/không cho mụn, đốm nâu, đỏ da, nếp nhăn). nexdata = 5 ảnh mẫu Nexdata (15 ô: mụn, đốm sắc tố, nếp nhăn). Ngưỡng phát hiện 0.5. Đo ngày 24/10/2026 bằng test_real_vn.py, test_selfies.py, compare_input_modes.py.",
+  "real_vn_conditions": [
+    {"label": "v1 + cắt vùng cũ (Haar, tỉ lệ cố định)", "ok": 20, "total": 32},
+    {"label": "v1 + cắt vùng mới (YuNet, điểm mốc)", "ok": 24, "total": 32},
+    {"label": "v2 + cắt vùng mới", "ok": 24, "total": 32},
+    {"label": "Mốc: luôn trả lời \"không có\"", "ok": 24, "total": 32, "baseline": true}
+  ],
+  "real_vn_skin_type": [
+    {"label": "Model loại da v2, cắt mặt bằng Haar", "ok": 1, "total": 8},
+    {"label": "Model loại da v2, cắt mặt bằng YuNet", "ok": 3, "total": 8}
+  ],
+  "nexdata_conditions": [
+    {"label": "v1 + cắt vùng cũ (Haar)", "ok": 5, "total": 15},
+    {"label": "v1 + cắt vùng mới (YuNet)", "ok": 6, "total": 15},
+    {"label": "v2 + cắt vùng mới (YuNet)", "ok": 3, "total": 15}
+  ],
+  "input_modes_47": {
+    "_note": "8 ảnh người Việt + 5 Nexdata = 47 ô có/không; 22 ô 'có thật', 25 ô 'không có'",
+    "cond_v1": {
+      "Cả khuôn mặt": {"ok": 26, "tp": 1, "fp": 0},
+      "Nguyên ảnh": {"ok": 25, "tp": 0, "fp": 0},
+      "Cắt vùng (YuNet)": {"ok": 29, "tp": 10, "fp": 6},
+      "Cả mặt + các vùng": {"ok": 30, "tp": 11, "fp": 6}
+    },
+    "cond_v2": {
+      "Cả khuôn mặt": {"ok": 28, "tp": 3, "fp": 0},
+      "Nguyên ảnh": {"ok": 26, "tp": 1, "fp": 0},
+      "Cắt vùng (YuNet)": {"ok": 27, "tp": 2, "fp": 0},
+      "Cả mặt + các vùng": {"ok": 30, "tp": 5, "fp": 0}
+    },
+    "baseline_ok": 25,
+    "total": 47,
+    "positives": 22,
+    "negatives": 25
+  }
+}

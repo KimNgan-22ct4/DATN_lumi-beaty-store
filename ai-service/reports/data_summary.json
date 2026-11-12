@@ -1,0 +1,122 @@
+{
+ "skin_type": {
+  "label": "Loại da (đang dùng)",
+  "counts": {
+   "train": 1600,
+   "valid": 200,
+   "test": 200
+  },
+  "total": 2000,
+  "per_class": {
+   "train": {
+    "combination": 400,
+    "dry": 400,
+    "normal": 400,
+    "oily": 400
+   },
+   "valid": {
+    "combination": 50,
+    "dry": 50,
+    "normal": 50,
+    "oily": 50
+   },
+   "test": {
+    "combination": 50,
+    "dry": 50,
+    "normal": 50,
+    "oily": 50
+   }
+  },
+  "dup_in_train": 56,
+  "dup_in_train_pct": 3.5,
+  "leak": {
+   "valid": 21,
+   "test": 15
+  },
+  "leak_pct": {
+   "valid": 10.5,
+   "test": 7.5
+  }
+ },
+ "conditions": {
+  "label": "Tình trạng da v1 (đang dùng)",
+  "counts": {
+   "train": 1483,
+   "valid": 319,
+   "test": 319
+  },
+  "total": 2121,
+  "per_class": {
+   "train": {
+    "acne": 319,
+    "dark_spots": 174,
+    "normal": 280,
+    "redness": 427,
+    "wrinkles": 283
+   },
+   "valid": {
+    "acne": 69,
+    "dark_spots": 37,
+    "normal": 60,
+    "redness": 92,
+    "wrinkles": 61
+   },
+   "test": {
+    "acne": 69,
+    "dark_spots": 37,
+    "normal": 60,
+    "redness": 92,
+    "wrinkles": 61
+   }
+  },
+  "dup_in_train": 26,
+  "dup_in_train_pct": 1.8,
+  "leak": {
+   "valid": 10,
+   "test": 13
+  },
+  "leak_pct": {
+   "valid": 3.1,
+   "test": 4.1
+  }
+ },
+ "skin_type_combined": {
+  "label": "Loại da gộp Roboflow (thí nghiệm)",
+  "counts": {
+   "train": 2660,
+   "valid": 200,
+   "test": 200
+  },
+  "total": 3060,
+  "per_class": {
+   "train": {
+    "combination": 435,
+    "dry": 741,
+    "normal": 677,
+    "oily": 807
+   },
+   "valid": {
+    "combination": 50,
+    "dry": 50,
+    "normal": 50,
+    "oily": 50
+   },
+   "test": {
+    "combination": 50,
+    "dry": 50,
+    "normal": 50,
+    "oily": 50
+   }
+  },
+  "dup_in_train": 80,
+  "dup_in_train_pct": 3.0,
+  "leak": {
+   "valid": 21,
+   "test": 15
+  },
+  "leak_pct": {
+   "valid": 10.5,
+   "test": 7.5
+  }
+ }
+}

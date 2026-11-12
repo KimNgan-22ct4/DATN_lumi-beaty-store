@@ -45,9 +45,6 @@ type CheckoutFormProps = {
     grandTotal: bigint;
     couponCode: string | null;
   };
-  paymentStatus?: string | null;
-  paymentErrorCode?: string | null;
-  paidOrder?: any | null;
 };
 
 type Step = "info" | "confirm" | "success";
@@ -55,10 +52,11 @@ type CapturedData = Record<string, string>;
 
 const SHIPPING_THRESHOLD = 500_000n;
 
-function getOrderTotals(cart: CheckoutFormProps["cart"]) {
+// Phải khớp shippingFee() trong lib/orders.ts: chuyển khoản hoặc đơn từ 500k -> miễn phí, còn lại 50.000đ
+function getOrderTotals(cart: CheckoutFormProps["cart"], paymentMethod = "cod") {
   const subTotal = BigInt(cart.subTotal);
   const discountTotal = BigInt(cart.discountTotal);
-  const freeShipping = subTotal >= SHIPPING_THRESHOLD;
+  const freeShipping = paymentMethod === "bank" || subTotal >= SHIPPING_THRESHOLD;
   const shipping = freeShipping ? 0n : 50_000n;
   const total = subTotal - discountTotal + shipping;
 
@@ -66,13 +64,12 @@ function getOrderTotals(cart: CheckoutFormProps["cart"]) {
 }
 
 function paymentMethodLabel(method: string) {
-  if (method === "vnpay") return "VNPay";
   if (method === "bank") return "Chuyển khoản ngân hàng";
   return "Thanh toán khi nhận hàng (COD)";
 }
 
-function SummaryPanel({ cart }: { cart: CheckoutFormProps["cart"] }) {
-  const { subTotal, discountTotal, shipping, total } = getOrderTotals(cart);
+function SummaryPanel({ cart, paymentMethod }: { cart: CheckoutFormProps["cart"]; paymentMethod?: string }) {
+  const { subTotal, discountTotal, shipping, total } = getOrderTotals(cart, paymentMethod);
   const freeShipping = shipping === 0n;
 
   return (
@@ -144,13 +141,11 @@ function normalizeOldCity(city: string | null): string {
   return clean;
 }
 
-export function CheckoutForm({ user, defaultAddress, cart, paymentStatus, paymentErrorCode, paidOrder }: CheckoutFormProps) {
+export function CheckoutForm({ user, defaultAddress, cart }: CheckoutFormProps) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("info");
   const [orderResult, formAction, isPending] = useActionState(placeOrderAction, null);
   const [paymentMethod, setPaymentMethod] = useState("cod");
-  const [paymentRedirecting, setPaymentRedirecting] = useState(false);
-  const [paymentError, setPaymentError] = useState<string | null>(null);
   const [capturedData, setCapturedData] = useState<CapturedData | null>(null);
 
   const [selectedCity, setSelectedCity] = useState<string>(() => {
@@ -173,102 +168,15 @@ export function CheckoutForm({ user, defaultAddress, cart, paymentStatus, paymen
 
   useEffect(() => {
     if (!orderResult?.ok) return;
-    if (paymentMethod === "vnpay") {
-      void (async () => {
-        await Promise.resolve();
-        setPaymentRedirecting(true);
-        setPaymentError(null);
-        try {
-          const res = await fetch("/api/payment/vnpay/create", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ orderId: String(orderResult.orderId) }),
-          });
-          const data = await res.json();
-          if (data.paymentUrl) {
-            window.location.href = data.paymentUrl;
-            return;
-          }
-          setPaymentRedirecting(false);
-          setPaymentError(data.error ?? "Không thể khởi tạo thanh toán VNPay.");
-        } catch {
-          setPaymentRedirecting(false);
-          setPaymentError("Lỗi kết nối. Vui lòng thử lại.");
-        }
-      })();
-    } else {
-      void (async () => {
-        await Promise.resolve();
-        setStep("success");
-        router.prefetch("/account");
-      })();
-    }
-  }, [orderResult, paymentMethod, router]);
-
-  if (step === "info" && paymentStatus) {
-    const isSuccess = paymentStatus === "success";
-    
-    const invoiceOrder = paidOrder ? {
-      orderNumber: paidOrder.orderNumber,
-      placedAt: paidOrder.placedAt || paidOrder.createdAt,
-      customerEmail: paidOrder.customerEmail,
-      customerPhone: paidOrder.customerPhone,
-      shippingAddress: paidOrder.shippingAddress,
-      billingAddress: paidOrder.billingAddress,
-      paymentMethod: paidOrder.paymentMethod,
-      paymentMethodLabel: paidOrder.paymentMethodLabel,
-      paymentStatus: paidOrder.paymentStatus,
-      subTotal: paidOrder.subTotal,
-      discountTotal: paidOrder.discountTotal,
-      shippingTotal: paidOrder.shippingTotal,
-      grandTotal: paidOrder.grandTotal,
-      couponCode: paidOrder.couponCode,
-      items: (paidOrder.items || []).map((item: any) => ({
-        productName: item.productName,
-        variantName: item.variantName,
-        sku: item.sku,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice,
-        lineTotal: item.lineTotal,
-      })),
-    } : null;
-
-    return (
-      <div className="co-success">
-        <div className="co-success__icon">
-          <CheckCircle size={56} style={{ color: isSuccess ? undefined : "#dc2626" }} />
-        </div>
-        <h1 className="co-success__title">
-          {isSuccess ? "Thanh toán thành công!" : paymentStatus === "failed" ? "Thanh toán thất bại" : "Lỗi thanh toán"}
-        </h1>
-        <p className="co-success__msg">
-          {isSuccess
-            ? "Cảm ơn bạn! Đơn hàng đã được xác nhận và đang chờ xử lý."
-            : paymentStatus === "failed"
-              ? `Thanh toán không thành công. Mã lỗi: ${paymentErrorCode ?? "unknown"}. Vui lòng thử lại hoặc chọn phương thức khác.`
-              : "Đã xảy ra lỗi trong quá trình thanh toán. Vui lòng thử lại."}
-        </p>
-
-        {isSuccess && invoiceOrder ? (
-          <div style={{ marginTop: "30px", marginBottom: "30px" }}>
-            <OrderInvoice order={invoiceOrder} />
-          </div>
-        ) : null}
-
-        <div className="co-success__actions">
-          {paidOrder ? (
-            <button className="btn-primary" onClick={() => router.push(`/account?highlight=${paidOrder.orderNumber}`)}>Xem đơn hàng</button>
-          ) : (
-            <button className="btn-primary" onClick={() => router.push("/account")}>Xem đơn hàng</button>
-          )}
-          <button className="btn-secondary" onClick={() => router.push("/shop")}>Tiếp tục mua sắm</button>
-        </div>
-      </div>
-    );
-  }
+    void (async () => {
+      await Promise.resolve();
+      setStep("success");
+      router.prefetch("/account");
+    })();
+  }, [orderResult, router]);
 
   if (step === "success" && orderResult?.ok) {
-    const shippingTotalValue = paymentMethod === "bank" || paymentMethod === "vnpay" ? 0n : freeShipping ? 0n : 50_000n;
+    const shippingTotalValue = paymentMethod === "bank" ? 0n : freeShipping ? 0n : 50_000n;
     const grandTotalValue = BigInt(cart.subTotal) - BigInt(cart.discountTotal) + shippingTotalValue;
     const invoiceOrder: InvoiceOrder = {
       orderNumber: orderResult.orderNumber,
@@ -287,8 +195,8 @@ export function CheckoutForm({ user, defaultAddress, cart, paymentStatus, paymen
         state: capturedData?.state || "",
       },
       paymentMethod: paymentMethod,
-      paymentMethodLabel: paymentMethod === "cod" ? "Thanh toán khi nhận hàng (COD)" : paymentMethod === "bank" ? "Chuyển khoản ngân hàng" : "VNPay",
-      paymentStatus: paymentMethod === "cod" ? "pending" : "paid",
+      paymentMethodLabel: paymentMethodLabel(paymentMethod),
+      paymentStatus: "pending",
       subTotal: cart.subTotal,
       discountTotal: cart.discountTotal,
       shippingTotal: shippingTotalValue,
@@ -307,21 +215,14 @@ export function CheckoutForm({ user, defaultAddress, cart, paymentStatus, paymen
     return (
       <div className="co-success">
         <div className="co-success__icon"><CheckCircle size={56} /></div>
-        <h1 className="co-success__title">
-          {paymentMethod === "vnpay" ? "Đơn hàng đang chờ thanh toán..." : "Đặt hàng thành công!"}
-        </h1>
+        <h1 className="co-success__title">Đặt hàng thành công!</h1>
         <p className="co-success__order">Mã đơn hàng: <strong>{orderResult.orderNumber}</strong></p>
         <p className="co-success__msg">
-          {paymentMethod === "vnpay"
-            ? paymentError || "Bạn sẽ được chuyển hướng đến cổng thanh toán VNPay để hoàn tất. Không đóng trình duyệt."
-            : "Cảm ơn bạn đã đặt hàng tại Lumi Beauty. Đơn hàng sẽ được xử lý và giao trong 2-5 ngày làm việc."}
+          Cảm ơn bạn đã đặt hàng tại Lumi Beauty. Đơn hàng sẽ được xử lý và giao trong 2-5 ngày làm việc.
         </p>
-        {paymentMethod === "vnpay" && paymentRedirecting ? <p className="co-success__msg">Đang chuyển hướng đến VNPay...</p> : null}
-        {paymentMethod !== "vnpay" ? (
-          <div style={{ marginTop: "30px", marginBottom: "30px" }}>
-            <OrderInvoice order={invoiceOrder} />
-          </div>
-        ) : null}
+        <div style={{ marginTop: "30px", marginBottom: "30px" }}>
+          <OrderInvoice order={invoiceOrder} />
+        </div>
         <div className="co-success__actions">
           {user ? <button className="btn-primary" onClick={() => router.push(`/account?highlight=${orderResult.orderNumber}`)}>Xem đơn hàng</button> : null}
           <button className="btn-secondary" onClick={() => router.push("/shop")}>Tiếp tục mua sắm</button>
@@ -348,17 +249,11 @@ export function CheckoutForm({ user, defaultAddress, cart, paymentStatus, paymen
             </div>
             <div className="co-confirm-section">
               <h3 className="co-confirm-section__title"><Truck size={16} aria-hidden /> Vận chuyển</h3>
-              <p className="co-confirm-val">{freeShipping ? "Miễn phí vận chuyển" : "Giao hàng tiêu chuẩn - 50.000đ"}</p>
+              <p className="co-confirm-val">{freeShipping || paymentMethod === "bank" ? "Miễn phí vận chuyển" : "Giao hàng tiêu chuẩn - 50.000đ"}</p>
             </div>
             <div className="co-confirm-section">
               <h3 className="co-confirm-section__title"><CreditCard size={16} /> Thanh toán</h3>
-              <p className="co-confirm-val">
-                {paymentMethod === "cod"
-                  ? "Thanh toán khi nhận hàng (COD)"
-                  : paymentMethod === "vnpay"
-                    ? "VNPay - thanh toán trực tuyến"
-                    : "Chuyển khoản ngân hàng"}
-              </p>
+              <p className="co-confirm-val">{paymentMethodLabel(paymentMethod)}</p>
             </div>
           </div>
 
@@ -373,7 +268,7 @@ export function CheckoutForm({ user, defaultAddress, cart, paymentStatus, paymen
             </button>
           </form>
         </div>
-        <aside className="co-sidebar"><SummaryPanel cart={cart} /></aside>
+        <aside className="co-sidebar"><SummaryPanel cart={cart} paymentMethod={paymentMethod} /></aside>
       </div>
     );
   }
@@ -499,15 +394,6 @@ export function CheckoutForm({ user, defaultAddress, cart, paymentStatus, paymen
               </div>
             </label>
 
-            <label className={`co-payment-opt ${paymentMethod === "vnpay" ? "is-selected" : ""}`}>
-              <input type="radio" name="paymentMethodSel" value="vnpay" checked={paymentMethod === "vnpay"} onChange={() => setPaymentMethod("vnpay")} />
-              <div className="co-payment-opt__icon"><CreditCard size={22} /></div>
-              <div className="co-payment-opt__info">
-                <strong>VNPay</strong>
-                <span>Thanh toán trực tuyến qua ATM, Visa, Mastercard, QR</span>
-              </div>
-            </label>
-
             <label className={`co-payment-opt ${paymentMethod === "bank" ? "is-selected" : ""}`}>
               <input type="radio" name="paymentMethodSel" value="bank" checked={paymentMethod === "bank"} onChange={() => setPaymentMethod("bank")} />
               <div className="co-payment-opt__icon"><CreditCard size={22} /></div>
@@ -522,7 +408,7 @@ export function CheckoutForm({ user, defaultAddress, cart, paymentStatus, paymen
         </form>
       </div>
 
-      <aside className="co-sidebar"><SummaryPanel cart={cart} /></aside>
+      <aside className="co-sidebar"><SummaryPanel cart={cart} paymentMethod={paymentMethod} /></aside>
     </div>
   );
 }
