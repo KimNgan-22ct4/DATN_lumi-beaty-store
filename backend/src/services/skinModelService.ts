@@ -240,6 +240,7 @@ export function estimateSkinAge(
 ) {
   const p = aiConditions?.probabilities;
   const factors: string[] = [];
+  const names: string[] = []; // tên dấu hiệu (không kèm số) để hiển thị gọn cho khách
   let adj = 0;
 
   // Chỉ phần xác suất vượt 25% (có dấu hiệu thật) mới cộng tuổi; dưới mức đó model đánh giá "Tốt"
@@ -247,18 +248,18 @@ export function estimateSkinAge(
   if (p) {
     const w = excess(p.wrinkles) * WRINKLE_MAX_YEARS;
     adj += w;
-    if (w >= 0.2) factors.push(`nếp nhăn (+${w.toFixed(1)} năm)`);
+    if (w >= 0.2) { factors.push(`nếp nhăn (+${w.toFixed(1)} năm)`); names.push("nếp nhăn"); }
     if (apparentAge >= 30) {
       const d = excess(p.dark_spots) * SPOTS_MAX_YEARS;
       adj += d;
-      if (d >= 0.2) factors.push(`đốm nâu / sắc tố (+${d.toFixed(1)} năm)`);
+      if (d >= 0.2) { factors.push(`đốm nâu / sắc tố (+${d.toFixed(1)} năm)`); names.push("đốm nâu / sắc tố"); }
     }
   }
   if (measured && measured.roughness > 75) {
     // roughness là phân vị 0-100 so với dataset; chỉ tính khi thuộc 25% ảnh sần nhất
     const r = ((measured.roughness - 75) / 25) * 1;
     adj += r;
-    if (r >= 0.2) factors.push(`bề mặt da sần rõ (+${r.toFixed(1)} năm)`);
+    if (r >= 0.2) { factors.push(`bề mặt da sần rõ (+${r.toFixed(1)} năm)`); names.push("bề mặt da sần"); }
   }
 
   adj = Math.min(12, adj);
@@ -270,7 +271,9 @@ export function estimateSkinAge(
     (diff === 0
       ? "Không thấy dấu hiệu lão hóa sớm nên tuổi da tương đương."
       : `Da già hơn ${diff} năm do ${factors.join(", ")}.`);
-  return { skinAge, apparentAge: base, diff, detail };
+  // Câu ngắn cho khách: chỉ khi tuổi da thật sự bị cộng (sau làm tròn), số năm khớp đúng phần chênh đã hiển thị
+  const reason = diff > 0 && names.length ? `+${diff} năm do có dấu hiệu ${names.join(", ")}` : null;
+  return { skinAge, apparentAge: base, diff, detail, reason };
 }
 
 export const SKIN_CLASS_LABEL: Record<SkinClass, string> = {

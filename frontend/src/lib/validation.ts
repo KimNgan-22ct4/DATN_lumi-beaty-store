@@ -104,7 +104,7 @@ export const contactSchema = z.object({
     .trim()
     .min(1, "Vui lòng nhập số điện thoại.")
     .regex(/^[0-9+\s().-]{7,20}$/, "Số điện thoại không hợp lệ."),
-  message: z.string().trim().optional().default(""),
+  message: z.string().trim().max(2000, "Nội dung tối đa 2000 ký tự.").optional().default(""),
 });
 
 export type ContactInput = z.infer<typeof contactSchema>;

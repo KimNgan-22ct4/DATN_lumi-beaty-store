@@ -28,7 +28,9 @@ import {
   searchCatalogByProductType,
   analyzeUploadedImage,
   generateChatResponse,
-  analyzeSkinMultiAngle
+  analyzeSkinMultiAngle,
+  skinTypeFromProfile,
+  concernFromProfile
 } from "./services/geminiService";
 
 dotenv.config();
@@ -456,7 +458,7 @@ function stripAccents(str: string): string {
 
 app.post("/api/chat", async (req, res) => {
   try {
-    const { message = "", state = {}, imageType, history } = req.body || {};
+    const { message = "", state = {}, imageType, history, skinProfile } = req.body || {};
 
     // Check if Gemini is configured.
     // If YES, run the intelligent AI chatbot flow.
@@ -497,7 +499,13 @@ app.post("/api/chat", async (req, res) => {
       // 2. Regular text message (1-step Gemini call: local intent + RAG + Gemini synthesis)
       try {
         const intentData = await analyzeUserIntent(message, history || []);
-        
+        // Khách đã gửi kết quả phân tích tình trạng da sang chat: câu hỏi không nói loại da / vấn đề da
+        // thì lấy từ kết quả đó để lọc sản phẩm, khách không phải mô tả lại làn da
+        if (skinProfile && typeof skinProfile === "object") {
+          if (!intentData.skinType) intentData.skinType = skinTypeFromProfile(skinProfile);
+          if (!intentData.concern) intentData.concern = concernFromProfile(skinProfile);
+        }
+
         let matchedProducts: any[] = [];
         if (intentData.intent === "product_recommendation") {
           matchedProducts = await searchProductsForRAG(intentData);
@@ -507,7 +515,8 @@ app.post("/api/chat", async (req, res) => {
           message,
           history || [],
           intentData,
-          matchedProducts
+          matchedProducts,
+          skinProfile && typeof skinProfile === "object" ? skinProfile : null
         );
 
         const recommendedSet = new Set((aiResponse.recommendedProductIds || []).map(String));

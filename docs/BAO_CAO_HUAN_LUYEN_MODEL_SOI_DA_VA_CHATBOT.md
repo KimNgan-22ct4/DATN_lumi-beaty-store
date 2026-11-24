@@ -1,7 +1,7 @@
 # BÁO CÁO HUẤN LUYỆN MODEL
 ## Phân tích loại da, tình trạng da và chatbot gợi ý sản phẩm — Lumi Beauty
 
-*Cập nhật: 07/11/2026. Mọi con số trong báo cáo lấy từ log và file kết quả của các lần chạy thật trong thư mục `ai-service/` (`models/*.json`, `runs/*/skin_type.json`, `reports/*.json`). Hình minh họa nằm ở `ai-service/reports/`.*
+*Cập nhật: 12/11/2026 (thêm mục 6: so sánh ConvNeXt-Tiny với EfficientNet-B0). Mọi con số trong báo cáo lấy từ log và file kết quả của các lần chạy thật trong thư mục `ai-service/` (`models/*.json`, `runs/*/skin_type.json`, `reports/*.json`). Hình minh họa nằm ở `ai-service/reports/`.*
 
 ---
 
@@ -11,10 +11,11 @@
 3. Môi trường và phương pháp huấn luyện chung
 4. Model phân loại loại da
 5. Model nhận diện tình trạng da
-6. Chỉ số đo trực tiếp, điểm da và tuổi da
-7. Chatbot gợi ý sản phẩm
-8. Hạn chế và hướng phát triển
-9. Phụ lục: chạy lại và vị trí file
+6. So sánh kiến trúc: ConvNeXt-Tiny và EfficientNet-B0
+7. Chỉ số đo trực tiếp, điểm da và tuổi da
+8. Chatbot gợi ý sản phẩm
+9. Hạn chế và hướng phát triển
+10. Phụ lục: chạy lại và vị trí file
 
 ---
 
@@ -27,6 +28,14 @@ Hai model đang chạy trên web đều là **ConvNeXt-Tiny** học chuyển gia
 | Loại da (4 lớp + mức dầu 0–4) | v3 (07/11/2026) | 1.600 ảnh + 141 ảnh người Việt | **77,0%**, macro F1 0,762 (200 ảnh) | 53,9% (kiểm tra chéo 5 phần), sai số mức dầu 0,80 |
 | Tình trạng da (5 lớp) | vn1 (07/11/2026) | 1.483 ảnh vùng da + 139 ảnh người Việt | **90,6%** (319 ảnh; bản trước 91,2%, macro F1 0,911) | AUC mụn 0,82 · nếp nhăn 0,76 · đốm nâu 0,65 · đỏ da 0,54 |
 | Chatbot gợi ý sản phẩm | Gemini Flash-Lite + RAG trên PostgreSQL | không train | chưa có bộ đánh giá định lượng | — |
+
+**So sánh 2 kiến trúc (mục 6).** Train thêm **EfficientNet-B0** trên đúng dữ liệu, tập test và cấu hình của ConvNeXt-Tiny:
+
+| Bài toán | ConvNeXt-Tiny (acc / macro F1) | EfficientNet-B0 (acc / macro F1) |
+|---|---|---|
+| Loại da (195 ảnh test) | 74,9% / 0,726 | 75,9% / 0,754 |
+| Tình trạng da (318 ảnh test) | **91,2% / 0,910** | 89,3% / 0,885 |
+| Số tham số · dung lượng · CPU 1 ảnh | 28,6 triệu · 111 MB · 74 ms | **5,3 triệu · 16 MB · 26 ms** |
 
 Ba kết luận chính:
 - **Loại da khó hơn tình trạng da.** Trên ảnh lâm sàng/ảnh mặt đã cắt, model đạt 77%; trên selfie người Việt chỉ 53,9% (đoán bừa 4 lớp là 25%). Vì vậy web kết hợp ảnh (75%) với bảng câu hỏi (25%).
@@ -131,7 +140,7 @@ Tiêu chí gắn nhãn ảnh người Việt dùng 8 nhãn chi tiết, gom về 
 |---|---|---|
 | Roboflow Universe "Skin Type" (CC BY 4.0) | 4.093 ảnh (1.693 ảnh gốc) | phiên bản 1, thí nghiệm gộp |
 | `dataset_skintype_vit_final_crop` (mặt đã cắt, cân bằng 4 lớp) | 2.000 ảnh: train 1.600 · valid 200 · test 200 (mỗi lớp 400/50/50) | phiên bản 2, 3 |
-| Ảnh selfie người Việt do nhóm tự gắn nhãn | 141 ảnh | bổ sung cho phiên bản 3 |
+| Ảnh selfie người Việt do tác giả tự gắn nhãn | 141 ảnh | bổ sung cho phiên bản 3 |
 
 #### 4.3. Quá trình qua các phiên bản
 
@@ -267,19 +276,79 @@ Model cũ được sao lưu ở `ai-service/models/_backup_truoc_cond_vn1/` đ�
 
 ---
 
-### 6. CHỈ SỐ ĐO TRỰC TIẾP, ĐIỂM DA VÀ TUỔI DA
+### 6. SO SÁNH KIẾN TRÚC: CONVNEXT-TINY VÀ EFFICIENTNET-B0
 
-#### 6.1. Năm chỉ số đo trên ảnh (`skin_metrics.py`)
+#### 6.1. Mục đích và cách làm
+Để kiểm tra lựa chọn ConvNeXt-Tiny có hợp lý không, đề tài train thêm **EfficientNet-B0** (Google, 2019) — kiến trúc CNN nhẹ, thiết kế cân bằng giữa độ chính xác và tốc độ — rồi so sánh với ConvNeXt-Tiny (Meta, 2022).
+
+Hai model được so sánh **công bằng**: cùng ảnh train / valid / test, cùng tăng cường dữ liệu, cùng optimizer AdamW, learning rate 1e-4, OneCycleLR, label smoothing 0,1, batch 24, cùng TTA khi chấm. Mốc ConvNeXt là các lần train trên đúng bộ dữ liệu này: **loại da v2** (`runs/v2_convnext`) và **tình trạng da v1** (`runs/cond_v1_convnext`). Không so với bản đang chạy trên web (v3, vn1) vì hai bản đó có thêm ảnh người Việt.
+
+| | Loại da | Tình trạng da |
+|---|---|---|
+| Dữ liệu | `dataset_skintype_vit_final_crop` | `data/conditions_v1` |
+| Train / valid / test | 1.600 / 200 / 195 ảnh | 1.483 / 319 / 318 ảnh |
+| Số epoch | 12 | 8 |
+
+Khác biệt duy nhất: ConvNeXt train bằng float16 (AMP), EfficientNet-B0 train bằng float32 (`--no-amp`) vì GPU GTX 1650 cho kết quả NaN với float16 (mục 3.2). Mỗi model train 1 lần (seed 42).
+
+#### 6.2. Độ chính xác
+
+**Loại da (4 lớp, 195 ảnh test)**
+
+| Model | Test acc | Macro F1 | Val acc tốt nhất | Epoch tốt nhất | Train acc cuối |
+|---|---|---|---|---|---|
+| ConvNeXt-Tiny | 74,9% | 0,726 | **72,5%** | 2 | 98,5% |
+| EfficientNet-B0 | **75,9%** | **0,754** | 70,5% | 8 | 94,1% |
+
+| Lớp — recall (F1) | Hỗn hợp | Khô | Thường | Dầu |
+|---|---|---|---|---|
+| ConvNeXt-Tiny | **84%** (0,77) | **94%** (0,85) | 36% (0,52) | 84% (0,77) |
+| EfficientNet-B0 | 74% (0,76) | 82% (0,84) | **55% (0,64)** | **92%** (0,77) |
+
+**Tình trạng da (5 lớp, 318 ảnh test)**
+
+| Model | Test acc | Macro F1 | Val acc tốt nhất | Epoch tốt nhất | Train acc cuối |
+|---|---|---|---|---|---|
+| ConvNeXt-Tiny | **91,2%** | **0,910** | **91,8%** | 4 | 99,7% |
+| EfficientNet-B0 | 89,3% | 0,885 | 91,5% | 5 | 96,0% |
+
+| Lớp — recall (F1) | Mụn | Đốm nâu | Bình thường | Đỏ da | Nếp nhăn |
+|---|---|---|---|---|---|
+| ConvNeXt-Tiny | 86% (0,85) | **89% (0,90)** | 98% (0,96) | 92% (0,94) | 90% (0,90) |
+| EfficientNet-B0 | 84% (0,83) | 81% (0,82) | 97% (0,95) | 91% (0,94) | 90% (0,89) |
+
+#### 6.3. Độ nặng và tốc độ
+Đo bằng `compare_archs.py`: ảnh 224×224, batch 1, trung bình 30 lần chạy; CPU 4 luồng, GPU GTX 1650.
+
+| Model | Số tham số | Dung lượng file | Thời gian 1 ảnh (CPU) | Thời gian 1 ảnh (GPU) |
+|---|---|---|---|---|
+| ConvNeXt-Tiny | 28,6 triệu | 111 MB | 74 ms | 13 ms |
+| EfficientNet-B0 | **5,3 triệu** | **16 MB** | **26 ms** | **9 ms** |
+
+EfficientNet-B0 nhẹ hơn 5,4 lần, file nhỏ hơn 7 lần và chạy trên CPU nhanh hơn khoảng 2,5–3 lần. Thời gian đo dao động vài ms giữa các lần chạy (một lần đo khác: CPU 69 / 29 ms); số trong bảng là lần đo ghi trong `reports/arch_compare.json`.
+
+#### 6.4. Nhận xét và lựa chọn
+- **Loại da: hai model ngang nhau.** EfficientNet-B0 hơn 1 điểm trên test (≈ 2 ảnh / 195) nhưng thua 2 điểm trên valid, nên chênh lệch nằm trong mức dao động ngẫu nhiên. Hai model có điểm mạnh khác nhau: ConvNeXt nhận khô, hỗn hợp tốt hơn; EfficientNet nhận da thường (lớp khó nhất) và da dầu tốt hơn.
+- **Tình trạng da: ConvNeXt-Tiny tốt hơn** khoảng 2 điểm accuracy và 0,025 macro F1, rõ nhất ở đốm nâu (recall 89% so với 81%).
+- **ConvNeXt học thuộc nhanh hơn:** train acc gần 99–100% và đạt valid tốt nhất từ epoch 2–4; EfficientNet-B0 ít học thuộc hơn (train acc 94–96%) nhưng không vì thế mà tổng thể chính xác hơn.
+- **Lựa chọn: giữ ConvNeXt-Tiny trên web**, vì ưu tiên độ chính xác ở bài toán tình trạng da và ở loại da không thua. Về tốc độ, trên GPU hai model gần như bằng nhau (13 ms so với 9 ms); trên CPU ConvNeXt mất khoảng 70 ms/ảnh, vẫn đủ nhanh vì mỗi lần soi da chỉ xử lý 1–3 ảnh, mỗi ảnh vài vùng da. EfficientNet-B0 là lựa chọn tốt nếu sau này cần chạy trên máy không có GPU hoặc trên điện thoại.
+- Hạn chế của phép so sánh: mỗi model chỉ train 1 lần với 1 seed; muốn kết luận chắc hơn cần lặp lại 3–5 seed và lấy trung bình ± độ lệch chuẩn.
+
+---
+
+### 7. CHỈ SỐ ĐO TRỰC TIẾP, ĐIỂM DA VÀ TUỔI DA
+
+#### 7.1. Năm chỉ số đo trên ảnh (`skin_metrics.py`)
 Đo bằng thị giác máy tính trên vùng da (mặt nạ màu YCrCb): **độ bóng** (điểm phản sáng), **độ đỏ** (kênh a* của Lab), **độ sần** (Laplacian), **độ không đều màu**, **mật độ đốm tối**. Mỗi chỉ số quy về phân vị 0–100 so với 4.019 ảnh tham chiếu (`models/metric_calibration.json`). Cùng một ảnh luôn cho cùng một điểm.
 
-#### 6.2. Điểm tình trạng và chỉ số hiển thị (`assessFromMeasurements`)
+#### 7.2. Điểm tình trạng và chỉ số hiển thị (`assessFromMeasurements`)
 - Điểm tình trạng (cao = tốt) từ xác suất model: `điểm = 100 − 85 × p` (p = 0 → 100, p = 1 → 15).
 - Độ mịn = 100 − (50% độ sần + 50 × max(p mụn, p nếp nhăn)).
 - Sắc tố = 70 × p đốm nâu + 30% trung bình (không đều màu, đốm tối).
 - Độ ẩm suy ra từ phân phối loại da; độ dầu lấy từ mức dầu model v3.
 - Gemini chỉ viết nhận xét và chu trình chăm sóc, được yêu cầu nhất quán với các điểm đo này; điểm số không do Gemini quyết định.
 
-#### 6.3. Tuổi da (`estimateSkinAge`)
+#### 7.3. Tuổi da (`estimateSkinAge`)
 Tuổi da = tuổi nhìn từ ảnh (Gemini đoán trên vùng mặt đã cắt, temperature 0) + phần cộng do dấu hiệu lão hóa, không bao giờ trừ, tối đa +12 năm:
 - Nếp nhăn: tối đa +2,25 năm; đốm nâu (từ 30 tuổi): tối đa +1 năm — chỉ tính phần xác suất vượt 25%.
 - Bề mặt sần (thuộc 25% ảnh sần nhất): tối đa +1 năm.
@@ -294,13 +363,25 @@ Tuổi da = tuổi nhìn từ ảnh (Gemini đoán trên vùng mặt đã cắt,
 
 Gemini kéo tuổi về mức giữa: 18–24 tuổi bị đoán cao +4,0 năm; 40–49 tuổi bị đoán thấp −7,7; từ 50 tuổi thấp −10. Thử bù tuyến tính chỉ giảm sai số còn 4,95 năm nên chưa áp dụng. **Tuổi da là phần yếu nhất của hệ thống.**
 
+**Cập nhật 23/11/2026: đổi model đoán tuổi và trừ 3 năm.** Khách trẻ phản ánh bị đoán già (23–24 tuổi được báo 28–29). Đo lại trên 141 ảnh người Việt có tuổi thật, đúng quy trình web (`ai-service/eval_age.py`, kết quả `reports/age_eval.json`):
+
+| Cách tính tuổi nhìn từ ảnh | Sai số TB | Lệch TB | 18–24 | 25–34 | 35–49 | 50+ | Bị đoán già hơn tuổi thật |
+|---|---|---|---|---|---|---|---|
+| `gemini-flash-lite-latest` (bản cũ, lúc đo = 3.5-flash-lite) | 5,4 năm | −1,3 | +4,1 | −1,4 | −5,2 | −10,1 | 62/141 |
+| `gemini-3.1-flash-lite` | 5,1 năm | −2,2 | +3,0 | −2,8 | −6,5 | −8,4 | 50/141 |
+| **`gemini-3.1-flash-lite` − 3 năm, không dưới 18 (đang dùng)** | 6,3 năm | −5,2 | **+0,1** | −5,7 | −9,5 | −11,4 | **26/141** |
+
+- Đã thử hiệu chỉnh theo trung bình (hồi quy đơn điệu), đảo ngược, khớp phân vị và tối ưu theo nhóm tuổi (`ai-service/calibrate_age.py`, kiểm tra chéo 5 phần). Không cách nào làm mọi nhóm tuổi lệch đều, vì Gemini đoán người 20 và 30 tuổi gần như cùng mức (26–28); hai cách đầu còn đẩy người được đoán 28 lên 29–31.
+- Theo yêu cầu "tuổi hiển thị phải thấp, không đoán già khách", chọn trừ cố định 3 năm: người trẻ gần đúng tuổi, người lớn tuổi được hiển thị trẻ hơn. Nếu Gemini đoán dưới 18 thì giữ nguyên, không nâng lên.
+- Đánh đổi: sai số trung bình tăng từ 5,1 lên 6,3 năm (do cố ý lệch thấp).
+
 ---
 
-### 7. CHATBOT GỢI Ý SẢN PHẨM
+### 8. CHATBOT GỢI Ý SẢN PHẨM
 
 Chatbot không train model riêng. Thay vào đó là kiến trúc **RAG (Retrieval-Augmented Generation)**: Gemini hiểu câu hỏi → truy vấn sản phẩm thật trong PostgreSQL → Gemini viết câu trả lời chỉ dựa trên các sản phẩm tìm được. Cách này giúp chatbot không bịa ra sản phẩm không có trong kho, và kho cập nhật thì chatbot cập nhật theo mà không cần train lại.
 
-#### 7.1. Luồng xử lý `/api/chat` (`backend/src/index.ts`, `geminiService.ts`)
+#### 8.1. Luồng xử lý `/api/chat` (`backend/src/index.ts`, `geminiService.ts`)
 ```
 Tin nhắn khách + 6–8 lượt chat gần nhất
    │
@@ -331,29 +412,31 @@ Frontend (chat-box.tsx): hiển thị câu trả lời markdown + thẻ sản ph
 Trạng thái hội thoại giữ lại skinType, concern cho các lượt sau
 ```
 
-#### 7.2. Cấu hình model và độ ổn định
+#### 8.2. Cấu hình model và độ ổn định
 | Thông số | Giá trị | Lý do |
 |---|---|---|
-| Model chính | `gemini-flash-lite-latest` (biến `GEMINI_MODEL`) | |
-| Model dự phòng | `gemini-2.5-flash-lite` | đo 23/10/2026: ổn định ~1 giây/lần gọi |
-| Giới hạn thời gian | 8 giây (văn bản), 25 giây (ảnh) | `gemini-3.1-flash-lite` dao động 1,6 giây đến hơn 40 giây và hay trả lỗi 503, làm chat chậm hơn 1 phút |
-| Chuyển model | model chính lỗi/quá hạn → chuyển ngay sang dự phòng | trường hợp xấu nhất 2 bước × 2 model × 8 giây = 32 giây |
+| Model chính | `gemini-3.1-flash-lite` (biến `GEMINI_MODEL`) | đo 18/11/2026 (10 câu chat trả JSON): trung vị 1,3 giây, trả lời ngang hoặc nhỉnh hơn 2.5-flash-lite; 2/10 lần báo 503 quá tải |
+| Model dự phòng (theo thứ tự) | `gemini-2.5-flash-lite` → `gemini-2.5-flash` → `gemini-2.0-flash-lite` | 2.5-flash-lite: 10/10 lần thành công, trung vị 1,2 giây, không lỗi |
+| Không dùng | `gemini-flash-lite-latest` (bản cũ trước 18/11/2026) | tên tự cập nhật, lúc đo trỏ tới `gemini-3.5-flash-lite`: trung vị 8,6 giây, chậm nhất 27 giây, 2/10 lần 503. Ghim tên phiên bản cụ thể để Google không tự đổi model |
+| Không dùng được (gói miễn phí) | Pro (`gemini-pro-latest`, `gemini-3.1-pro-preview`), Gemini 4 | bị chặn ngay (429 hết hạn mức), cần bật thanh toán |
+| Giới hạn thời gian | 7,5 giây (văn bản), 22 giây (ảnh) | tránh để khách chờ lâu khi model quá tải |
+| Chuyển model | model lỗi/quá hạn → chuyển ngay sang model kế tiếp; model lỗi bị tạm ngưng 15 giây (hết hạn mức ngày: 30 phút) | các câu sau đi thẳng sang dự phòng, không phải chờ model đang quá tải |
 | Đầu ra | `responseMimeType: application/json` | parse được trực tiếp, không phải tách văn bản |
 
 **Chatbot dự phòng theo luật.** Khi chưa cấu hình `GEMINI_API_KEY` hoặc Gemini lỗi, backend dùng chatbot theo luật: bỏ dấu, lọc từ dừng ("cho", "mua", "tư vấn"...), nhận diện từ khóa thương hiệu/loại sản phẩm (skin1004, cocoon, kem chống nắng, tẩy trang, cushion...) rồi truy vấn Prisma. Chatbot vì vậy luôn trả lời được, chỉ kém tự nhiên hơn.
 
-#### 7.3. Gợi ý sản phẩm trong báo cáo soi da
+#### 8.3. Gợi ý sản phẩm trong báo cáo soi da
 Trong `analyzeSkinMultiAngle`, sản phẩm được tìm bằng cùng hàm `searchProductsForRAG`, thử lần lượt 3 bộ từ khóa cho tới khi có kết quả:
 1. Từ khóa Gemini đề xuất từ ảnh và kết quả đo (ví dụ "serum", "kem chống nắng").
 2. Từ khóa theo hồ sơ loại da (`SKIN_TYPE_PROFILE`).
 3. Bộ mặc định: "serum", "chống nắng", "dưỡng ẩm".
 
-#### 7.4. Đánh giá
-Chưa có bộ câu hỏi chuẩn để đo định lượng chatbot. Những gì đã kiểm tra thủ công: thời gian trả lời (~1 giây/lần gọi với model dự phòng), cơ chế chuyển model khi quá tải, và việc chatbot chỉ trả ID sản phẩm có trong danh sách truy vấn.
+#### 8.4. Đánh giá
+Chưa có bộ câu hỏi chuẩn để đo định lượng chatbot. Những gì đã kiểm tra thủ công: thời gian trả lời (đo 18/11/2026: trung vị 1,3 giây/lần gọi với `gemini-3.1-flash-lite`, 1,2 giây với `gemini-2.5-flash-lite`), cơ chế chuyển model khi quá tải, và việc chatbot chỉ trả ID sản phẩm có trong danh sách truy vấn.
 
 ---
 
-### 8. HẠN CHẾ VÀ HƯỚNG PHÁT TRIỂN
+### 9. HẠN CHẾ VÀ HƯỚNG PHÁT TRIỂN
 
 **Hạn chế**
 1. **Khoảng cách ảnh lâm sàng – selfie.** Ảnh train tình trạng da phần lớn là ảnh lâm sàng chụp cận; trên selfie điện thoại, độ chính xác giảm rõ. Ảnh người Việt có nhãn mới có 139–141 ảnh.
@@ -372,7 +455,7 @@ Chưa có bộ câu hỏi chuẩn để đo định lượng chatbot. Những g�
 
 ---
 
-### 9. PHỤ LỤC: CHẠY LẠI VÀ VỊ TRÍ FILE
+### 10. PHỤ LỤC: CHẠY LẠI VÀ VỊ TRÍ FILE
 
 **Vị trí file**
 | Nội dung | Đường dẫn |
@@ -383,6 +466,7 @@ Chưa có bộ câu hỏi chuẩn để đo định lượng chatbot. Những g�
 | Kết quả đánh giá, hình | `ai-service/reports/*.json`, `*.png`; báo cáo chi tiết v1–v2: `ai-service/reports/index.html`, `Bao_cao_huan_luyen_model.pdf` |
 | Service AI | `ai-service/server.py`, `faces.py`, `skin_metrics.py` |
 | Kết hợp kết quả, chatbot | `backend/src/services/skinModelService.ts`, `skinQuiz.ts`, `geminiService.ts`; `backend/src/index.ts` (`/api/chat`, `/api/skin-analysis`) |
+| So sánh ConvNeXt-Tiny / EfficientNet-B0 (mục 6) | `ai-service/compare_archs.py`, kết quả `ai-service/reports/arch_compare.json`; model `ai-service/runs/v2_effb0/`, `runs/cond_v1_effb0/` |
 
 **Lệnh chạy lại (trong thư mục `ai-service/`)**
 ```bash
@@ -398,6 +482,11 @@ Chưa có bộ câu hỏi chuẩn để đo định lượng chatbot. Những g�
 .venv/Scripts/python train.py --data data/conditions_v3 --format folder --classes acne,dark_spots,normal,redness,wrinkles --arch convnext_tiny --per-class 0 --epochs 8 --batch 12 --no-amp --out runs/cond_v3_convnext
 .venv/Scripts/python eval_conditions_v3.py --new runs/cond_v3_convnext
 
+# So sánh kiến trúc (mục 6): train EfficientNet-B0 trên cùng dữ liệu rồi lập bảng so sánh
+.venv/Scripts/python train.py --format folder --data "<dataset_skintype_vit_final_crop>" --per-class 0 --arch efficientnet_b0 --epochs 12 --lr 1e-4 --batch 24 --no-amp --out runs/v2_effb0
+.venv/Scripts/python train.py --format folder --data data/conditions_v1 --classes acne,dark_spots,normal,redness,wrinkles --per-class 0 --arch efficientnet_b0 --epochs 8 --lr 1e-4 --batch 24 --no-amp --out runs/cond_v1_effb0
+.venv/Scripts/python compare_archs.py
+
 # Kiểm tra số liệu, rò rỉ, đường tắt, selfie thật
 .venv/Scripts/python data_summary.py
 .venv/Scripts/python verify_leakage.py
@@ -411,4 +500,4 @@ Chưa có bộ câu hỏi chuẩn để đo định lượng chatbot. Những g�
 
 Script train phiên bản v3 (loại da) và vn1 (tình trạng da) với ảnh người Việt được chạy trong phiên làm việc riêng và không nằm trong thư mục `ai-service/`; thông tin của hai lần train này được ghi trong `models/skin_type.json` và `models/conditions.json`.
 
-**Nguồn dữ liệu**: Roboflow Universe "Skin Type" (CC BY 4.0); `dataset_skintype_vit_final_crop`; `SKIN_PROJECT_CLEANED2` (nhiều ảnh nguồn DermNet); ACNE04 (chỉ dùng thí nghiệm và đánh giá ngoài); ảnh mẫu Nexdata (chỉ dùng để test); ảnh selfie người Việt do nhóm thu thập và gắn nhãn (không đưa ảnh người thật vào báo cáo, chỉ dùng số liệu tổng hợp).
+**Nguồn dữ liệu**: Roboflow Universe "Skin Type" (CC BY 4.0); `dataset_skintype_vit_final_crop`; `SKIN_PROJECT_CLEANED2` (nhiều ảnh nguồn DermNet); ACNE04 (chỉ dùng thí nghiệm và đánh giá ngoài); ảnh mẫu Nexdata (chỉ dùng để test); ảnh selfie người Việt do tác giả thu thập và gắn nhãn (không đưa ảnh người thật vào báo cáo, chỉ dùng số liệu tổng hợp).

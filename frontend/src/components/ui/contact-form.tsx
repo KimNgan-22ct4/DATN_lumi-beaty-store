@@ -1,37 +1,31 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { contactAction, type ContactResult } from "@/app/actions/contact";
 
 export function ContactForm() {
+  const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, isPending] = useActionState(
     (prev: ContactResult | null, formData: FormData) => contactAction(prev, formData),
     null,
   );
 
-  // Successful submission — redirect
+  // Gửi thành công: xóa nội dung form, giữ lời cảm ơn phía trên
   useEffect(() => {
-    if (state?.ok && state.redirectTo) {
-      window.location.href = state.redirectTo;
-    }
+    if (state?.ok) formRef.current?.reset();
   }, [state]);
-
-  if (state?.ok && state.redirectTo) {
-    return (
-      <p className="contact-page__alert contact-page__alert--ok">
-        Đang chuyển hướng…
-      </p>
-    );
-  }
 
   return (
     <>
-      {state && !state.ok ? (
-        <p className="contact-page__alert contact-page__alert--err" role="alert">
+      {state ? (
+        <p
+          className={`contact-page__alert ${state.ok ? "contact-page__alert--ok" : "contact-page__alert--err"}`}
+          role={state.ok ? "status" : "alert"}
+        >
           {state.message}
         </p>
       ) : null}
-      <form action={formAction} className="contact-page__form">
+      <form ref={formRef} action={formAction} className="contact-page__form">
         <div className="contact-page__field">
           <label htmlFor="contact-phone">
             Số điện thoại <span className="contact-page__req">*</span>

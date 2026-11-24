@@ -2,6 +2,8 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
+import { OrderInvoice, type InvoiceOrder } from "@/components/order/order-invoice";
 import {
   MessageCircle, X, Send, Bot, User,
   ShoppingBag, ImagePlus, ExternalLink, Tag, Sparkles,
@@ -10,6 +12,9 @@ import {
 import type { ChatState, ProductResult } from "@/app/api/chat/route";
 import type { ChatCart, ChatCartResult, VariantChoice } from "@/lib/chat-cart";
 import type { CheckoutInfo, CheckoutStart, CheckoutResult, OrderSummary, PlacedOrder } from "@/lib/chat-checkout";
+import {
+  SKIN_CHAT_EVENT, loadSkinChatProfile, saveSkinChatProfile, skinProfileGreeting, type SkinChatProfile,
+} from "@/lib/skin-chat";
 
 type Message = {
   id: number;
@@ -355,7 +360,7 @@ function CheckoutFormCard({ form, busy, onSubmit }: {
 
       <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "#7a1f4a", marginTop: 2 }}>Thanh toán</div>
       {([
-        ["cod", "💵 Thanh toán khi nhận hàng (COD)", "Trả tiền khi nhận hàng"],
+        ["cod", "💵 Tiền mặt khi nhận hàng (COD)", "Trả tiền mặt cho shipper khi nhận hàng"],
         ["bank", "🏦 Chuyển khoản (quét QR)", "Miễn phí vận chuyển · có mã QR sau khi đặt"],
       ] as const).map(([value, label, hint]) => (
         <label key={value} style={{ display: "flex", gap: 6, alignItems: "flex-start", padding: "6px 8px", borderRadius: 8, cursor: disabled ? "default" : "pointer",
@@ -375,7 +380,7 @@ function CheckoutFormCard({ form, busy, onSubmit }: {
         <button type="submit" disabled={busy} style={{ marginTop: 2, padding: "9px 0", borderRadius: 10, border: "none",
           background: "linear-gradient(135deg,#b03070,#d04070)", color: "#fff", fontSize: "0.78rem", fontWeight: 800,
           cursor: busy ? "wait" : "pointer" }}>
-          {busy ? "Đang đặt hàng..." : `✅ Đặt hàng · ${formatPrice(total)}`}
+          {busy ? "Đang kiểm tra..." : "Tiếp tục · xem lại đơn hàng →"}
         </button>
       )}
     </form>
@@ -391,7 +396,56 @@ function SummaryRow({ label, value, strong }: { label: string; value: string; st
   );
 }
 
-/** Tóm tắt đơn: đơn chỉ được tạo khi khách bấm "Đặt hàng" tại đây */
+/** Bảng sản phẩm: tên (phân loại), số lượng × đơn giá, thành tiền — dùng chung cho thẻ xác nhận và hóa đơn */
+function ItemsTable({ items }: { items: ChatCart["items"] }) {
+  return (
+    <div style={{ display: "grid", gap: 6 }}>
+      {items.map((it, i) => (
+        <div key={it.id} style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: "0.7rem", lineHeight: 1.35 }}>
+          <span style={{ color: "#8a6a7a", minWidth: 14 }}>{i + 1}.</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 700, color: "#1a0a12" }}>
+              {it.name}{it.variantName ? <span style={{ color: "#8a6a7a", fontWeight: 500 }}> · {it.variantName}</span> : null}
+            </div>
+            <div style={{ color: "#5a4450" }}>SL: <strong>{it.quantity}</strong> × {formatPrice(it.unitPrice)}</div>
+          </div>
+          <span style={{ fontWeight: 800, color: "#1a0a12", whiteSpace: "nowrap" }}>{formatPrice(it.lineTotal)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TotalsBlock({ subTotal, discountTotal, shippingTotal, grandTotal, itemCount }: {
+  subTotal: number; discountTotal: number; shippingTotal: number; grandTotal: number; itemCount: number;
+}) {
+  return (
+    <div style={{ display: "grid", gap: 1 }}>
+      <SummaryRow label={`Tạm tính (${itemCount} sản phẩm)`} value={formatPrice(subTotal)} />
+      {discountTotal > 0 && <SummaryRow label="Giảm giá" value={`−${formatPrice(discountTotal)}`} />}
+      <SummaryRow label="Phí vận chuyển" value={shippingTotal ? formatPrice(shippingTotal) : "Miễn phí"} />
+      <SummaryRow label="Tổng tiền" value={formatPrice(grandTotal)} strong />
+    </div>
+  );
+}
+
+function CustomerBlock({ info }: { info: CheckoutInfo }) {
+  const address = [info.addressLine1, info.addressLine2, info.state, info.city].filter(Boolean).join(", ");
+  return (
+    <div style={{ fontSize: "0.68rem", color: "#3a2430", lineHeight: 1.55 }}>
+      <div><span style={{ color: "#8a6a7a" }}>Người nhận:</span> <strong>{[info.firstName, info.lastName].filter(Boolean).join(" ")}</strong></div>
+      <div><span style={{ color: "#8a6a7a" }}>Điện thoại:</span> {info.phone}</div>
+      {info.email && <div><span style={{ color: "#8a6a7a" }}>Email:</span> {info.email}</div>}
+      <div><span style={{ color: "#8a6a7a" }}>Địa chỉ:</span> {address}</div>
+      {info.customerNote && <div><span style={{ color: "#8a6a7a" }}>Ghi chú:</span> {info.customerNote}</div>}
+    </div>
+  );
+}
+
+const sectionTitle: React.CSSProperties = { fontSize: "0.68rem", fontWeight: 800, color: "#7a1f4a", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 };
+const divider = <div style={{ borderTop: "1px dashed #f0d0df", margin: "8px 0" }} />;
+
+/** Xác nhận đơn hàng: sản phẩm, số lượng, giá, tổng tiền, người nhận, thanh toán. Đơn chỉ được tạo khi khách bấm xác nhận tại đây */
 function OrderSummaryCard({ s, busy, onConfirm, onEdit }: {
   s: NonNullable<Message["orderSummary"]>;
   busy: boolean;
@@ -399,58 +453,153 @@ function OrderSummaryCard({ s, busy, onConfirm, onEdit }: {
   onEdit: () => void;
 }) {
   const open = !s.status || s.status === "open";
+  const itemCount = s.items.reduce((n, it) => n + it.quantity, 0);
   return (
     <div style={{ marginTop: 8, borderRadius: 12, border: `1.5px solid ${open ? BRAND : "#f0d0df"}`, background: "#fff", overflow: "hidden",
       opacity: open ? 1 : 0.7 }}>
-      <div style={{ padding: "8px 10px", background: "#fdf2f7", fontSize: "0.74rem", fontWeight: 800, color: "#7a1f4a" }}>
+      <div style={{ padding: "8px 10px", background: "#fdf2f7", fontSize: "0.76rem", fontWeight: 800, color: "#7a1f4a" }}>
         🧾 Xác nhận đơn hàng
       </div>
-      <div style={{ padding: "8px 10px", display: "grid", gap: 2 }}>
-        {s.items.map((it) => (
-          <SummaryRow key={it.id} label={`${it.quantity} × ${it.name.length > 34 ? it.name.slice(0, 33) + "…" : it.name}${it.variantName ? ` (${it.variantName})` : ""}`} value={formatPrice(it.lineTotal)} />
-        ))}
-        <div style={{ borderTop: "1px dashed #f0d0df", margin: "4px 0" }} />
-        <SummaryRow label="Tạm tính" value={formatPrice(s.subTotal)} />
-        {s.discountTotal > 0 && <SummaryRow label="Giảm giá" value={`−${formatPrice(s.discountTotal)}`} />}
-        <SummaryRow label="Vận chuyển" value={s.shippingTotal ? formatPrice(s.shippingTotal) : "Miễn phí"} />
-        <SummaryRow label="Tổng thanh toán" value={formatPrice(s.grandTotal)} strong />
-        <div style={{ fontSize: "0.68rem", color: "#5a4450", whiteSpace: "pre-line", marginTop: 4, lineHeight: 1.45 }}>
-          📍 {s.addressText}{"\n"}💳 {s.paymentLabel}
+      <div style={{ padding: "8px 10px" }}>
+        <div style={sectionTitle}>Sản phẩm</div>
+        <ItemsTable items={s.items} />
+        {divider}
+        <TotalsBlock subTotal={s.subTotal} discountTotal={s.discountTotal} shippingTotal={s.shippingTotal} grandTotal={s.grandTotal} itemCount={itemCount} />
+        {divider}
+        <div style={sectionTitle}>Giao đến</div>
+        <CustomerBlock info={s.info} />
+        {divider}
+        <div style={{ fontSize: "0.7rem", color: "#3a2430" }}>
+          <span style={{ color: "#8a6a7a" }}>Thanh toán:</span> <strong>{s.paymentMethod === "bank" ? "🏦 " : "💵 "}{s.paymentLabel}</strong>
         </div>
       </div>
       {open ? (
         <div style={{ display: "flex", gap: 6, padding: "0 10px 10px" }}>
-          <button type="button" disabled={busy} onClick={onEdit} style={{ flex: 1, padding: "7px 0", borderRadius: 8,
+          <button type="button" disabled={busy} onClick={onEdit} style={{ flex: 1, padding: "8px 0", borderRadius: 8,
             border: `1.5px solid ${BRAND}`, background: "#fff", color: BRAND, fontSize: "0.72rem", fontWeight: 700, cursor: "pointer" }}>
             ✏️ Sửa
           </button>
-          <button type="button" disabled={busy} onClick={onConfirm} style={{ flex: 2, padding: "7px 0", borderRadius: 8, border: "none",
+          <button type="button" disabled={busy} onClick={onConfirm} style={{ flex: 2.2, padding: "8px 0", borderRadius: 8, border: "none",
             background: "linear-gradient(135deg,#b03070,#d04070)", color: "#fff", fontSize: "0.74rem", fontWeight: 800,
             cursor: busy ? "wait" : "pointer" }}>
-            {busy ? "Đang đặt hàng..." : "✅ Đặt hàng"}
+            {busy ? "Đang đặt hàng..." : `✅ Xác nhận đặt hàng`}
           </button>
         </div>
       ) : (
-        <div style={{ padding: "0 10px 8px", fontSize: "0.68rem", color: "#8a6a7a" }}>
-          {s.status === "placed" ? "Đã đặt hàng." : "Tóm tắt này không còn dùng được."}
+        <div style={{ padding: "0 10px 8px", fontSize: "0.68rem", color: s.status === "placed" ? "#15803d" : "#8a6a7a", fontWeight: 600 }}>
+          {s.status === "placed" ? "✓ Đã đặt hàng" : "Thông tin đơn đã thay đổi, xem bản xác nhận mới bên dưới."}
         </div>
       )}
     </div>
   );
 }
 
+/** Đổi dữ liệu đơn trong chat sang mẫu hóa đơn in được (cùng mẫu với trang thanh toán / admin) */
+function toInvoiceOrder(o: PlacedOrder): InvoiceOrder | null {
+  if (!o.items?.length || !o.info || o.subTotal == null) return null;
+  const address = {
+    firstName: o.info.firstName, lastName: o.info.lastName, phone: o.info.phone, email: o.info.email,
+    addressLine1: o.info.addressLine1, addressLine2: o.info.addressLine2, city: o.info.city, state: o.info.state,
+  };
+  return {
+    orderNumber: o.orderNumber,
+    placedAt: o.placedAt ?? null,
+    customerName: [o.info.firstName, o.info.lastName].filter(Boolean).join(" "),
+    customerPhone: o.info.phone,
+    customerEmail: o.info.email,
+    shippingAddress: address,
+    billingAddress: address,
+    paymentMethod: o.paymentMethod,
+    paymentMethodLabel: o.paymentLabel,
+    paymentStatus: "unpaid",
+    subTotal: o.subTotal,
+    discountTotal: o.discountTotal ?? 0,
+    shippingTotal: o.shippingTotal ?? 0,
+    grandTotal: o.grandTotal,
+    items: o.items.map((it) => ({
+      id: it.id, productName: it.name, variantName: it.variantName ?? null,
+      quantity: it.quantity, unitPrice: it.unitPrice, lineTotal: it.lineTotal,
+    })),
+  };
+}
+
+/** Cửa sổ hóa đơn (gắn thẳng vào body để không bị khung chat cắt), có nút "In hóa đơn" -> in / lưu PDF */
+function InvoiceModal({ order, onClose }: { order: InvoiceOrder; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return createPortal(
+    <div className="chat-invoice-overlay" role="dialog" aria-modal="true" aria-label={`Hóa đơn ${order.orderNumber}`} onClick={onClose}
+      style={{ position: "fixed", inset: 0, zIndex: 2000, background: "rgba(0,0,0,0.5)", overflowY: "auto", padding: "20px 12px",
+        display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
+      {/* Khi in: bỏ khung cửa sổ để hóa đơn nằm đầu trang, không bị cắt */}
+      <style>{`@media print { .chat-invoice-overlay, .chat-invoice-box { position: static !important; overflow: visible !important;
+        background: none !important; padding: 0 !important; max-height: none !important; box-shadow: none !important; } }`}</style>
+      <div className="chat-invoice-box" onClick={(e) => e.stopPropagation()}
+        style={{ background: "#fff", borderRadius: 10, width: "100%", maxWidth: 640, position: "relative", padding: "44px 16px 16px",
+          boxShadow: "0 16px 48px rgba(0,0,0,0.25)" }}>
+        <button type="button" className="invoice-no-print" aria-label="Đóng hóa đơn" onClick={onClose}
+          style={{ position: "absolute", top: 8, right: 12, border: "none", background: "none", fontSize: 28, lineHeight: 1,
+            cursor: "pointer", color: "#be185d", fontWeight: 700 }}>&times;</button>
+        <OrderInvoice order={order} />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** Hóa đơn sau khi đặt hàng thành công */
 function PlacedOrderCard({ o }: { o: PlacedOrder }) {
+  const [showInvoice, setShowInvoice] = useState(false);
+  const invoiceOrder = toInvoiceOrder(o);
   const [copied, setCopied] = useState<string | null>(null);
   const copy = (label: string, text: string) => {
     navigator.clipboard?.writeText(text).then(() => { setCopied(label); setTimeout(() => setCopied(null), 1500); }).catch(() => {});
   };
+  const placedAt = o.placedAt ? new Date(o.placedAt) : null;
+  const itemCount = o.items?.reduce((n, it) => n + it.quantity, 0) ?? 0;
   return (
-    <div style={{ marginTop: 8, borderRadius: 12, border: "1.5px solid #86efac", background: "#f0fdf4", padding: 10 }}>
-      <div style={{ fontSize: "0.8rem", fontWeight: 800, color: "#15803d" }}>🎉 Đặt hàng thành công!</div>
-      <div style={{ fontSize: "0.74rem", color: "#14532d", marginTop: 4, lineHeight: 1.5 }}>
-        Mã đơn: <strong>{o.orderNumber}</strong><br />
-        Tổng: <strong>{formatPrice(o.grandTotal)}</strong> · {o.paymentLabel}
+    <div style={{ marginTop: 8, borderRadius: 12, border: "1.5px solid #86efac", background: "#fff", overflow: "hidden" }}>
+      <div style={{ padding: "10px", background: "linear-gradient(135deg,#f0fdf4,#dcfce7)", textAlign: "center" }}>
+        <div style={{ fontSize: "0.86rem", fontWeight: 900, color: "#15803d", letterSpacing: "0.06em" }}>HÓA ĐƠN BÁN HÀNG</div>
+        <div style={{ fontSize: "0.66rem", color: "#166534", marginTop: 2 }}>Lumi Beauty · Đặt hàng thành công 🎉</div>
       </div>
+      <div style={{ padding: "8px 10px" }}>
+        <div style={{ fontSize: "0.7rem", color: "#3a2430", lineHeight: 1.6 }}>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span style={{ color: "#8a6a7a" }}>Mã đơn</span><strong>{o.orderNumber}</strong>
+          </div>
+          {placedAt && (
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span style={{ color: "#8a6a7a" }}>Ngày đặt</span>
+              <span>{placedAt.toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" })}</span>
+            </div>
+          )}
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span style={{ color: "#8a6a7a" }}>Thanh toán</span><span>{o.paymentLabel}</span>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span style={{ color: "#8a6a7a" }}>Trạng thái</span>
+            <span style={{ fontWeight: 700, color: o.transfer ? "#b45309" : "#15803d" }}>{o.transfer ? "Chờ chuyển khoản" : "Thanh toán khi nhận hàng"}</span>
+          </div>
+        </div>
+        {o.info && (<>{divider}<div style={sectionTitle}>Khách hàng</div><CustomerBlock info={o.info} /></>)}
+        {o.items?.length ? (<>{divider}<div style={sectionTitle}>Sản phẩm</div><ItemsTable items={o.items} /></>) : null}
+        {divider}
+        {o.subTotal != null
+          ? <TotalsBlock subTotal={o.subTotal} discountTotal={o.discountTotal ?? 0} shippingTotal={o.shippingTotal ?? 0} grandTotal={o.grandTotal} itemCount={itemCount} />
+          : <SummaryRow label="Tổng tiền" value={formatPrice(o.grandTotal)} strong />}
+      </div>
+      <div style={{ padding: "0 10px 10px" }}>
+      {invoiceOrder && (
+        <button type="button" onClick={() => setShowInvoice(true)} style={{ width: "100%", marginBottom: 8, padding: "8px 0", borderRadius: 8,
+          border: "none", background: "linear-gradient(135deg,#b03070,#d04070)", color: "#fff", fontSize: "0.74rem", fontWeight: 800, cursor: "pointer" }}>
+          🖨️ Xem &amp; in hóa đơn
+        </button>
+      )}
+      {showInvoice && invoiceOrder && <InvoiceModal order={invoiceOrder} onClose={() => setShowInvoice(false)} />}
       {o.transfer && (
         <div style={{ marginTop: 8, background: "#fff", borderRadius: 10, padding: 8, border: "1px solid #bbf7d0", textAlign: "center" }}>
           <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "#1a0a12", marginBottom: 4 }}>Quét mã bằng app ngân hàng để thanh toán</div>
@@ -482,6 +631,8 @@ function PlacedOrderCard({ o }: { o: PlacedOrder }) {
         )}
         <a href="/shop" style={{ flex: 1, textAlign: "center", padding: "6px 0", borderRadius: 8, border: "1.5px solid #15803d",
           color: "#15803d", fontSize: "0.72rem", fontWeight: 700, textDecoration: "none" }}>Mua tiếp</a>
+      </div>
+      <div style={{ fontSize: "0.62rem", color: "#8a6a7a", textAlign: "center", marginTop: 6 }}>Cảm ơn bạn đã mua sắm tại Lumi Beauty 💖</div>
       </div>
     </div>
   );
@@ -635,6 +786,8 @@ export function ChatBox() {
   const [isReturning, setIsReturning] = useState(false);
   const [sessionId, setSessionId] = useState("");
   const [cartBusy, setCartBusy] = useState(false);
+  // Kết quả phân tích tình trạng da gần nhất (gửi từ trang /skin-analysis), gửi kèm mỗi câu hỏi
+  const [skinProfile, setSkinProfile] = useState<SkinChatProfile | null>(null);
   const router = useRouter();
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -646,11 +799,30 @@ export function ChatBox() {
     const savedState = loadState();
     const savedUnread = parseInt(localStorage.getItem(UNREAD_KEY) ?? "0", 10);
     setSessionId(loadSessionId());
+    setSkinProfile(loadSkinChatProfile());
     setMessages(msgs);
     setChatState(savedState);
     setUnread(returning ? (isNaN(savedUnread) ? 0 : savedUnread) : 1);
     setIsReturning(returning);
     setHydrated(true);
+  }, []);
+
+  // Trang phân tích tình trạng da bấm "Hỏi Lumi AI về kết quả này" -> nhận kết quả, mở khung chat
+  useEffect(() => {
+    const onSkinResult = (e: Event) => {
+      const profile = (e as CustomEvent<SkinChatProfile>).detail;
+      if (!profile) return;
+      saveSkinChatProfile(profile);
+      setSkinProfile(profile);
+      const greeting = skinProfileGreeting(profile);
+      setMessages(prev => [...prev, {
+        id: Date.now(), from: "bot", text: greeting.text, time: getTime(), options: greeting.options,
+      }]);
+      setChatState(s => ({ ...s, step: "free" }));
+      setOpen(true);
+    };
+    window.addEventListener(SKIN_CHAT_EVENT, onSkinResult);
+    return () => window.removeEventListener(SKIN_CHAT_EVENT, onSkinResult);
   }, []);
 
   // Lưu messages vào localStorage mỗi khi thay đổi
@@ -692,8 +864,16 @@ export function ChatBox() {
   }, [open]);
 
   useEffect(() => {
-    // Đợi thẻ sản phẩm / giỏ hàng render xong (ảnh làm thay đổi chiều cao) rồi mới cuộn xuống cuối
-    const t = setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), 120);
+    // Đợi thẻ sản phẩm / giỏ hàng render xong (ảnh làm thay đổi chiều cao) rồi mới cuộn xuống cuối.
+    // Thẻ dài (xác nhận đơn, hóa đơn) thì cuộn tới đầu tin nhắn để khách đọc từ trên xuống.
+    const t = setTimeout(() => {
+      const last = messages[messages.length - 1];
+      if (!typing && last && (last.placedOrder || last.orderSummary)) {
+        document.querySelector(`[data-chat-msg="${last.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      }
+    }, 120);
     return () => clearTimeout(t);
   }, [messages, typing]);
 
@@ -708,6 +888,7 @@ export function ChatBox() {
           state: chatState,
           imageType,
           sessionId,
+          skinProfile: skinProfile ?? undefined,
           history: nextHistory.map((item, i) => ({
             from: item.from,
             text: item.text,
@@ -747,7 +928,7 @@ export function ChatBox() {
     } finally {
       setTyping(false);
     }
-  }, [chatState, sessionId, open, router]);
+  }, [chatState, sessionId, skinProfile, open, router]);
 
   /** Gọi API giỏ hàng của chat (nút trên thẻ sản phẩm / giỏ mini). */
   const runCartAction = useCallback(async (payload: CartPayload): Promise<ChatCartResult | null> => {
@@ -839,10 +1020,10 @@ export function ChatBox() {
     const compact = review.loggedIn && infoComplete(review.prefill);
     pushBot({
       text: compact
-        ? "Mình sẽ giao tới thông tin trong tài khoản của bạn. Bạn chọn cách thanh toán rồi bấm **Đặt hàng** nhé 📦"
+        ? "Mình sẽ giao tới thông tin trong tài khoản của bạn. Bạn chọn **tiền mặt** hoặc **chuyển khoản** rồi bấm **Tiếp tục** nhé 📦"
         : review.loggedIn
-          ? "Bạn bổ sung thông tin giao hàng, chọn cách thanh toán rồi bấm **Đặt hàng** nhé 📦"
-          : "Bạn đang mua với tư cách khách. Bạn điền thông tin giao hàng, chọn cách thanh toán rồi bấm **Đặt hàng** nhé 📦",
+          ? "Tài khoản của bạn chưa đủ thông tin giao hàng. Bạn bổ sung, chọn **tiền mặt** hoặc **chuyển khoản** rồi bấm **Tiếp tục** nhé 📦"
+          : "Bạn đang mua với tư cách khách. Bạn điền thông tin người nhận, chọn **tiền mặt** hoặc **chuyển khoản** rồi bấm **Tiếp tục** nhé 📦",
       checkoutForm: {
         prefill: review.prefill,
         subTotal: review.cart.subTotal,
@@ -853,8 +1034,8 @@ export function ChatBox() {
   }, [patchMessage, pushBot]);
 
   /**
-   * Bấm "Đặt hàng" trên form: kiểm tra thông tin + tạo mã xác nhận, rồi tạo đơn ngay.
-   * Nếu tổng tiền phía server khác số khách đang thấy (giỏ vừa đổi) -> không đặt, hiện tóm tắt mới để xác nhận lại.
+   * Bấm "Tiếp tục" trên form: kiểm tra thông tin + tính phí ship / tổng tiền, rồi hiện thẻ "Xác nhận đơn hàng"
+   * (danh sách sản phẩm, số lượng, giá, tổng tiền, người nhận, thanh toán). Đơn chỉ được tạo khi khách bấm xác nhận ở thẻ đó.
    */
   const placeFromForm = useCallback(async (msgId: number, info: CheckoutInfo, method: "cod" | "bank", expectedTotal: number) => {
     setCartBusy(true);
@@ -862,30 +1043,17 @@ export function ChatBox() {
       const prep = await postCheckout<OrderSummary>({ action: "prepare", info, paymentMethod: method });
       if (!prep.ok) return prep.message;
       patchMessage(msgId, m => ({ ...m, checkoutForm: m.checkoutForm && { ...m.checkoutForm, prefill: info, paymentMethod: method, done: true } }));
-      if (prep.data.grandTotal !== expectedTotal) {
-        pushBot({ text: "Giỏ hàng vừa thay đổi, bạn kiểm tra lại đơn rồi bấm **Đặt hàng** nhé:", orderSummary: { ...prep.data, status: "open" } });
-        return null;
-      }
-      const r = await postCheckout<PlacedOrder>({ action: "confirm", info, paymentMethod: method, token: prep.data.token });
-      if (r.ok) {
-        pushBot({
-          text: r.data.transfer
-            ? "Cảm ơn bạn đã đặt hàng tại Lumi Beauty 💖 Bạn quét mã QR bên dưới để chuyển khoản nhé, email xác nhận đã được gửi tới bạn."
-            : "Cảm ơn bạn đã đặt hàng tại Lumi Beauty 💖 Đơn sẽ được giao trong 2–5 ngày, bạn thanh toán khi nhận hàng nhé. Email xác nhận đã được gửi tới bạn.",
-          placedOrder: r.data,
-        });
-        router.refresh();
-      } else if (r.summary) {
-        pushBot({ text: r.message, orderSummary: { ...r.summary, status: "open" } });
-      } else {
-        patchMessage(msgId, m => ({ ...m, checkoutForm: m.checkoutForm && { ...m.checkoutForm, done: false } }));
-        return r.message;
-      }
+      pushBot({
+        text: prep.data.grandTotal !== expectedTotal
+          ? "Giỏ hàng vừa thay đổi nên tổng tiền đã được cập nhật. Bạn kiểm tra lại đơn rồi bấm **Xác nhận đặt hàng** nhé 🧾"
+          : "Bạn kiểm tra lại đơn hàng bên dưới, đúng rồi thì bấm **Xác nhận đặt hàng** nhé 🧾",
+        orderSummary: { ...prep.data, status: "open" },
+      });
       return null;
     } finally {
       setCartBusy(false);
     }
-  }, [patchMessage, pushBot, router]);
+  }, [patchMessage, pushBot]);
 
   /** Chỉ tại đây đơn hàng mới được tạo (khách bấm nút "Đặt hàng") */
   const confirmSummary = useCallback(async (msgId: number, s: OrderSummary) => {
@@ -896,8 +1064,8 @@ export function ChatBox() {
         patchMessage(msgId, m => ({ ...m, orderSummary: m.orderSummary && { ...m.orderSummary, status: "placed" } }));
         pushBot({
           text: r.data.transfer
-            ? "Cảm ơn bạn đã đặt hàng tại Lumi Beauty 💖 Bạn quét mã QR bên dưới để chuyển khoản nhé, email xác nhận đã được gửi tới bạn."
-            : "Cảm ơn bạn đã đặt hàng tại Lumi Beauty 💖 Đơn sẽ được giao trong 2–5 ngày, bạn thanh toán khi nhận hàng nhé. Email xác nhận đã được gửi tới bạn.",
+            ? "Đặt hàng thành công 💖 Đây là hóa đơn của bạn. Bạn quét mã QR trong hóa đơn để chuyển khoản nhé, email xác nhận đã được gửi tới bạn."
+            : "Đặt hàng thành công 💖 Đây là hóa đơn của bạn. Đơn sẽ được giao trong 2–5 ngày, bạn thanh toán tiền mặt khi nhận hàng nhé. Email xác nhận đã được gửi tới bạn.",
           placedOrder: r.data,
         });
         router.refresh();
@@ -918,7 +1086,7 @@ export function ChatBox() {
   const editSummary = useCallback((msgId: number, s: OrderSummary) => {
     patchMessage(msgId, m => ({ ...m, orderSummary: m.orderSummary && { ...m.orderSummary, status: "stale" } }));
     pushBot({
-      text: "Bạn sửa lại thông tin bên dưới nhé:",
+      text: "Bạn sửa lại thông tin bên dưới rồi bấm **Tiếp tục** nhé:",
       checkoutForm: { prefill: s.info, paymentMethod: s.paymentMethod, subTotal: s.subTotal, discountTotal: s.discountTotal },
     });
   }, [patchMessage, pushBot]);
@@ -1072,7 +1240,7 @@ export function ChatBox() {
               </div>
             )}
             {messages.map(msg => (
-              <div key={msg.id} style={{ display:"flex", flexDirection:"column",
+              <div key={msg.id} data-chat-msg={msg.id} style={{ display:"flex", flexDirection:"column", scrollMarginTop: 8,
                 alignItems:msg.from==="user"?"flex-end":"flex-start" }}>
                 <div style={{ display:"flex", alignItems:"flex-start", gap:7,
                   flexDirection:msg.from==="user"?"row-reverse":"row" }}>
@@ -1083,7 +1251,8 @@ export function ChatBox() {
                     {msg.from==="bot" ? <Bot size={13} color="#b03070"/> : <User size={13} color="#fff"/>}
                   </div>
 
-                  <div style={{ maxWidth:250 }}>
+                  <div style={{ maxWidth: msg.orderSummary || msg.placedOrder || msg.orderReview || msg.checkoutForm ? 285 : 250,
+                    width: msg.orderSummary || msg.placedOrder ? 285 : undefined }}>
                     {/* Image bubble */}
                     {msg.image && (
                       <div style={{ borderRadius:14, overflow:"hidden", marginBottom:4,

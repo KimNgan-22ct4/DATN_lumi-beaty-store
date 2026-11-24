@@ -116,7 +116,7 @@ footer { color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--lin
 <header>
   <div class="eyebrow">Lumi Beauty · Phân tích da AI · Báo cáo huấn luyện model</div>
   <h1>Huấn luyện model phân tích da và chatbot gợi ý sản phẩm</h1>
-  <p class="lede">Chức năng soi da dùng 2 model AI tự train: nhận diện <b>loại da</b> (hỗn hợp, khô, thường, dầu) và <b>tình trạng da</b> (mụn, đốm nâu, đỏ da, nếp nhăn, bình thường). Chatbot dùng Gemini kết hợp tìm sản phẩm thật trong kho. Mọi con số lấy từ kết quả các lần chạy thật (07/11/2026).</p>
+  <p class="lede">Chức năng soi da dùng 2 model AI tự train: nhận diện <b>loại da</b> (hỗn hợp, khô, thường, dầu) và <b>tình trạng da</b> (mụn, đốm nâu, đỏ da, nếp nhăn, bình thường). Chatbot dùng Gemini kết hợp tìm sản phẩm thật trong kho. Mọi con số lấy từ kết quả các lần chạy thật (07/11/2026; phần so sánh kiến trúc ở Mục 7 chạy ngày 12/11/2026).</p>
   <div class="stats">
     <div class="stat"><div class="v">4.262</div><div class="k">tổng số ảnh dùng để train và kiểm tra 2 model (đã gồm 141 ảnh người Việt)</div></div>
     <div class="stat acc"><div class="v">77,0%</div><div class="k">độ chính xác model loại da trên 200 ảnh test chưa từng thấy</div></div>
@@ -274,7 +274,52 @@ Epoch 10/10  loss=0.3935  val_acc=71.00%  (162.0s)
 </section>
 
 <section class="pb">
-  <div class="sec-head"><div class="sec-num">Mục 7</div><h2>Pipeline chatbot gợi ý sản phẩm</h2></div>
+  <div class="sec-head"><div class="sec-num">Mục 7</div><h2>So sánh 2 kiến trúc: ConvNeXt-Tiny và EfficientNet-B0</h2></div>
+  <p>Để kiểm tra lựa chọn ConvNeXt-Tiny (Meta, 2022), đề tài train thêm <b>EfficientNet-B0</b> (Google, 2019), một kiến trúc nhẹ hơn, trên <b>cùng ảnh train / valid / test</b>, cùng tăng cường ảnh, AdamW lr 1e-4, OneCycleLR, label smoothing 0,1, batch 24 và cùng số epoch (12 cho loại da, 8 cho tình trạng da). Mốc ConvNeXt là 2 lần train ở Mục 6 (<code>runs/v2_convnext</code>, <code>runs/cond_v1_convnext</code>).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Bài toán</th><th>Model</th><th class="num">Test acc</th><th class="num">Macro F1</th><th class="num">Val acc</th><th class="num">Epoch tốt nhất</th></tr></thead>
+    <tbody>
+      <tr class="group"><td colspan="6">Loại da · 195 ảnh test</td></tr>
+      <tr><td>Loại da</td><td>ConvNeXt-Tiny</td><td class="num">74,9%</td><td class="num">0,726</td><td class="num"><b>72,5%</b></td><td class="num">2</td></tr>
+      <tr><td>Loại da</td><td>EfficientNet-B0</td><td class="num"><b>75,9%</b></td><td class="num"><b>0,754</b></td><td class="num">70,5%</td><td class="num">8</td></tr>
+      <tr class="group"><td colspan="6">Tình trạng da · 318 ảnh test</td></tr>
+      <tr><td>Tình trạng da</td><td>ConvNeXt-Tiny</td><td class="num"><b>91,2%</b></td><td class="num"><b>0,910</b></td><td class="num"><b>91,8%</b></td><td class="num">4</td></tr>
+      <tr><td>Tình trạng da</td><td>EfficientNet-B0</td><td class="num">89,3%</td><td class="num">0,885</td><td class="num">91,5%</td><td class="num">5</td></tr>
+    </tbody>
+  </table></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th class="num">Số tham số</th><th class="num">Dung lượng file</th><th class="num">1 ảnh trên CPU</th><th class="num">1 ảnh trên GPU</th></tr></thead>
+    <tbody>
+      <tr><td>ConvNeXt-Tiny</td><td class="num">28,6 triệu</td><td class="num">111 MB</td><td class="num">74 ms</td><td class="num">13 ms</td></tr>
+      <tr><td>EfficientNet-B0</td><td class="num"><b>5,3 triệu</b></td><td class="num"><b>16 MB</b></td><td class="num"><b>26 ms</b></td><td class="num"><b>9 ms</b></td></tr>
+    </tbody>
+  </table></div>
+  <figure>
+    <div class="plate"><img src="../ai-service/reports/08_so_sanh_kien_truc.png" alt="Biểu đồ so sánh ConvNeXt-Tiny và EfficientNet-B0: độ chính xác test, macro F1, số tham số và thời gian dự đoán trên CPU"></div>
+    <figcaption>Hình 8. Trên: độ chính xác và macro F1 trên tập test của 2 bài toán. Dưới: số tham số và thời gian dự đoán 1 ảnh 224×224 trên CPU (trung bình 30 lần; thời gian dao động vài ms giữa các lần đo). Vẽ bằng <code>compare_archs.py</code>.</figcaption>
+  </figure>
+  <div class="table-wrap"><table>
+    <thead><tr><th>F1 từng lớp</th><th class="num">ConvNeXt-Tiny</th><th class="num">EfficientNet-B0</th></tr></thead>
+    <tbody>
+      <tr class="group"><td colspan="3">Loại da</td></tr>
+      <tr><td>Hỗn hợp · Khô · Dầu</td><td class="num">0,77 · 0,85 · 0,77</td><td class="num">0,76 · 0,84 · 0,77</td></tr>
+      <tr><td>Thường (lớp khó nhất)</td><td class="num">0,52</td><td class="num"><b>0,64</b></td></tr>
+      <tr class="group"><td colspan="3">Tình trạng da</td></tr>
+      <tr><td>Mụn · Bình thường · Đỏ da · Nếp nhăn</td><td class="num">0,85 · 0,96 · 0,94 · 0,90</td><td class="num">0,83 · 0,95 · 0,94 · 0,89</td></tr>
+      <tr><td>Đốm nâu</td><td class="num"><b>0,90</b></td><td class="num">0,82</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="plain">
+    <li><b>Loại da: hai model ngang nhau.</b> EfficientNet-B0 hơn 1 điểm trên test (≈ 2/195 ảnh) nhưng thua 2 điểm trên valid; nó nhận da thường tốt hơn, ConvNeXt nhận da khô, hỗn hợp tốt hơn.</li>
+    <li><b>Tình trạng da: ConvNeXt-Tiny tốt hơn</b> khoảng 2 điểm, rõ nhất ở đốm nâu (F1 0,90 so với 0,82).</li>
+    <li><b>EfficientNet-B0 nhẹ hơn 5,4 lần, file nhỏ hơn 7 lần, chạy CPU nhanh hơn khoảng 2,5–3 lần.</b></li>
+    <li><b>Chọn ConvNeXt-Tiny cho web</b> vì ưu tiên độ chính xác; mỗi lần soi da chỉ xử lý 1–3 ảnh nên ~70 ms/ảnh trên CPU vẫn đủ nhanh. EfficientNet-B0 hợp khi cần chạy trên máy không có GPU hoặc điện thoại.</li>
+  </ul>
+  <p class="callout">Hai model khác nhau duy nhất ở kiểu số: ConvNeXt train float16, EfficientNet-B0 train float32 (GTX 1650 lỗi NaN với float16). Mỗi model train 1 lần (seed 42); muốn kết luận chắc hơn cần lặp lại 3–5 seed và lấy trung bình.</p>
+</section>
+
+<section class="pb">
+  <div class="sec-head"><div class="sec-num">Mục 8</div><h2>Pipeline chatbot gợi ý sản phẩm</h2></div>
   <p>Chatbot không train model riêng. Gemini hiểu câu hỏi, hệ thống lấy sản phẩm thật trong PostgreSQL, rồi Gemini trả lời chỉ dựa trên các sản phẩm đó, nên không bịa ra sản phẩm không có trong kho.</p>
   <div class="flow">
     <div class="step"><span class="n">01 · KHÁCH</span><span class="t">Nhắn tin hoặc gửi ảnh</span><span class="f">chat-box.tsx</span></div>
@@ -289,13 +334,13 @@ Epoch 10/10  loss=0.3935  val_acc=71.00%  (162.0s)
   </div>
   <div class="branches">
     <div class="branch"><b>Khách gửi ảnh:</b> Gemini nhận diện sản phẩm hoặc làn da trong ảnh, lấy từ khóa rồi tìm sản phẩm.</div>
-    <div class="branch"><b>Gemini chậm:</b> sau 8 giây tự chuyển sang model dự phòng (~1 giây/lần).</div>
+    <div class="branch"><b>Gemini chậm / quá tải:</b> model chính <code>gemini-3.1-flash-lite</code> (~1,3 giây/lần); quá 7,5 giây hoặc báo quá tải thì tự chuyển sang <code>gemini-2.5-flash-lite</code> (~1,2 giây/lần).</div>
     <div class="branch"><b>Gemini lỗi / chưa có key:</b> chatbot theo luật, tìm theo tên thương hiệu và loại sản phẩm.</div>
   </div>
 </section>
 
 <section class="long">
-  <div class="sec-head"><div class="sec-num">Mục 8</div><h2>Các file code chính</h2></div>
+  <div class="sec-head"><div class="sec-num">Mục 9</div><h2>Các file code chính</h2></div>
   <div class="table-wrap"><table>
     <thead><tr><th>File</th><th>Chú thích</th></tr></thead>
     <tbody>
@@ -304,6 +349,7 @@ Epoch 10/10  loss=0.3935  val_acc=71.00%  (162.0s)
       <tr><td><code>prepare_conditions.py</code></td><td>Lọc ảnh tình trạng da: bỏ ảnh trùng, ảnh không phải mặt; chia train/valid/test</td></tr>
       <tr><td><code>data_summary.py</code></td><td>Đếm ảnh và tìm ảnh trùng giữa các tập</td></tr>
       <tr><td><code>make_report_gon.py</code></td><td>Vẽ lại 7 hình trong báo cáo từ kết quả train</td></tr>
+      <tr><td><code>compare_archs.py</code></td><td>So sánh ConvNeXt-Tiny và EfficientNet-B0 (độ chính xác, F1, số tham số, tốc độ); vẽ Hình 8</td></tr>
       <tr class="group"><td colspan="2">Chạy model · ai-service/</td></tr>
       <tr><td><code>server.py</code></td><td>Service Python cổng 8000: nhận ảnh, trả loại da, tình trạng da, chỉ số da</td></tr>
       <tr><td><code>faces.py</code></td><td>Tìm khuôn mặt (YuNet), cắt mặt và vùng trán, má, cằm</td></tr>
@@ -323,7 +369,7 @@ Epoch 10/10  loss=0.3935  val_acc=71.00%  (162.0s)
 </section>
 
 <section class="pb">
-  <div class="sec-head"><div class="sec-num">Mục 9</div><h2>Hướng dẫn train model</h2></div>
+  <div class="sec-head"><div class="sec-num">Mục 10</div><h2>Hướng dẫn train model</h2></div>
   <p>Mọi lệnh chạy trong thư mục <code>ai-service</code>, bằng PowerShell hoặc Terminal của VS Code.</p>
   <div class="guide">
     <div class="gstep"><div class="gnum">1</div><div class="gbody">
@@ -376,16 +422,17 @@ Copy-Item runs/tinh_trang_da/skin_type.json models/conditions.json
 </section>
 
 <section class="keep">
-  <div class="sec-head"><div class="sec-num">Mục 10</div><h2>Kết luận</h2></div>
+  <div class="sec-head"><div class="sec-num">Mục 11</div><h2>Kết luận</h2></div>
   <ul class="plain">
     <li><b>Tình trạng da</b> đạt 90,6% trên ảnh test, nhận mụn và nếp nhăn tốt nhất trên selfie người Việt.</li>
     <li><b>Loại da</b> đạt 77% trên ảnh test, 53,9% trên selfie, nên web kết hợp ảnh với bảng câu hỏi.</li>
+    <li><b>So sánh kiến trúc:</b> ConvNeXt-Tiny ngang EfficientNet-B0 ở loại da và hơn khoảng 2 điểm ở tình trạng da; EfficientNet-B0 nhẹ hơn 5 lần. Chọn ConvNeXt-Tiny vì ưu tiên độ chính xác.</li>
     <li><b>Chatbot</b> dùng Gemini + kho sản phẩm thật, có model dự phòng và chatbot theo luật nên luôn trả lời được.</li>
     <li><b>Hướng phát triển:</b> thu thêm 200–300 selfie người Việt có nhãn để tăng độ chính xác đỏ da và loại da trên ảnh điện thoại.</li>
   </ul>
 </section>
 
-<footer>Dữ liệu: Roboflow “Skin Type” (CC BY 4.0), dataset_skintype_vit_final_crop, SKIN_PROJECT_CLEANED2 (nhiều ảnh nguồn DermNet), ảnh người Việt do nhóm thu thập và gắn nhãn. Phần cứng: NVIDIA GTX 1650 Max-Q 4 GB, PyTorch 2.5.1 + CUDA 12.1.</footer>
+<footer>Dữ liệu: Roboflow “Skin Type” (CC BY 4.0), dataset_skintype_vit_final_crop, SKIN_PROJECT_CLEANED2 (nhiều ảnh nguồn DermNet), ảnh người Việt do tác giả thu thập và gắn nhãn. Phần cứng: NVIDIA GTX 1650 Max-Q 4 GB, PyTorch 2.5.1 + CUDA 12.1.</footer>
 
 </main>
 </body>

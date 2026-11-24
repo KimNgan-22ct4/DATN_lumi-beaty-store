@@ -40,6 +40,13 @@ export type PlacedOrder = {
   paymentLabel: string;
   accountUrl?: string;
   transfer?: { dataUrl: string; content: string; amount: number; bankName: string; accountNo: string; accountName: string };
+  // Dữ liệu in hóa đơn trong chat (tùy chọn: tin nhắn cũ lưu ở trình duyệt có thể chưa có)
+  placedAt?: string;
+  info?: CheckoutInfo;
+  items?: ChatCart["items"];
+  subTotal?: number;
+  discountTotal?: number;
+  shippingTotal?: number;
 };
 
 export type CheckoutResult<T> = { ok: true; data: T } | { ok: false; message: string; summary?: OrderSummary };
@@ -161,6 +168,12 @@ export async function confirmOrder(rawInfo: unknown, rawMethod: unknown, token: 
     paymentMethod: v.method,
     paymentLabel: paymentMethodLabelOf(v.method),
     accountUrl: user ? `/account?highlight=${encodeURIComponent(result.orderNumber)}` : undefined,
+    placedAt: new Date().toISOString(),
+    info: v.info,
+    items: fresh.items,
+    subTotal: fresh.subTotal,
+    discountTotal: fresh.discountTotal,
+    shippingTotal: fresh.shippingTotal,
   };
   if (v.method === "bank") {
     const qr = await orderTransferQr(fresh.grandTotal, result.orderNumber);

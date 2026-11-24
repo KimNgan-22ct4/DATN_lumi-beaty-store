@@ -62,8 +62,9 @@ function ReviewItem({ review }: { review: ReviewWithUser }) {
             ))}
           </div>
           <span className="review-item__author">{review.user.name}</span>
+          {/* Dữ liệu đi qua API backend (JSON) nên createdAt là chuỗi, không phải Date */}
           {review.createdAt ? (
-            <time className="review-item__date" dateTime={review.createdAt.toISOString()}>
+            <time className="review-item__date" dateTime={new Date(review.createdAt).toISOString()}>
               {formatCompactDate(review.createdAt)}
             </time>
           ) : null}

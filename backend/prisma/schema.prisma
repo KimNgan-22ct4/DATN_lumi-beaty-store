@@ -575,3 +575,16 @@ model OrderMeta {
   @@index([orderId])
   @@map("order_meta")
 }
+
+// Lời nhắn khách gửi từ form trang Liên hệ; quản trị viên xem và đánh dấu đã xử lý trong trang quản trị
+model ContactMessage {
+  id        BigInt    @id @default(autoincrement())
+  phone     String    @db.VarChar(30)
+  message   String    @default("") @db.Text
+  status    String    @default("new") @db.VarChar(20)
+  createdAt DateTime  @default(now()) @map("created_at")
+  handledAt DateTime? @map("handled_at")
+
+  @@index([status, createdAt])
+  @@map("contact_messages")
+}

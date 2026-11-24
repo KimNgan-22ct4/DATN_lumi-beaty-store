@@ -22,15 +22,20 @@ import { isQuizComplete, scoreQuiz, quizProbabilities, type QuizAnswers } from "
 const apiKey = process.env.GEMINI_API_KEY || "";
 const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
 
-// gemini-2.5-flash-lite: đo ngày 23/10/2026 ổn định ~1s/lần gọi, trong khi gemini-3.1-flash-lite
-// dao động 1.6s -> >40s và hay trả 503 "high demand" (làm chatbox chậm hơn 1 phút).
-// Chuỗi model dự phòng: mỗi model có hạn mức (quota) riêng trên Google AI Studio.
+// Chọn model (đo 18/11/2026, gói miễn phí, 10 câu chat trả JSON mỗi model):
+//   gemini-3.1-flash-lite   8/10 thành công, trung vị 1,3 s (2 lần 503 quá tải) — trả lời ngang/nhỉnh hơn 2.5
+//   gemini-2.5-flash-lite  10/10 thành công, trung vị 1,2 s, không lỗi — NHƯNG gói miễn phí chỉ 20 lần/ngày
+//                          (429 "GenerateRequestsPerDayPerProjectPerModel-FreeTier", đo 23/11/2026) -> để cuối
+//   gemini-flash-lite-latest (lúc đó = gemini-3.5-flash-lite) 8/10, trung vị 8,6 s, chậm nhất 27 s — dự phòng
+// gemini-3.1-flash-lite chạy hết 141 ảnh đo tuổi (23/11/2026) không chạm hạn mức ngày.
+// Các bản Pro / Gemini 4 bị chặn ở gói miễn phí (429); các bản Flash 3.x hay 503 vì khách miễn phí bị xếp sau.
+// Ghim tên phiên bản cụ thể thay vì "-latest" để Google không tự đổi model phía sau.
 // Khi model chính bị 503 "high demand" hoặc chạm trần 429, hệ thống tự động cách ly tạm thời (cooldown)
-// và chuyển ngay sang các model dự phòng bên dưới.
-const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+// và chuyển ngay sang các model dự phòng bên dưới (mỗi model có hạn mức riêng trên Google AI Studio).
+const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
 const FALLBACK_MODELS = (
   process.env.GEMINI_FALLBACK_MODEL ||
-  "gemini-2.5-flash,gemini-2.5-flash-lite,gemini-2.0-flash-lite"
+  "gemini-2.5-flash,gemini-flash-lite-latest,gemini-2.0-flash-lite,gemini-2.5-flash-lite"
 )
   .split(",")
   .map(s => s.trim())
@@ -676,6 +681,39 @@ Chú ý: Trả về ĐÚNG cấu trúc JSON, không kèm thêm giải thích ngo
   }
 }
 
+/** Kết quả phân tích tình trạng da khách gửi từ trang /skin-analysis sang khung chat */
+export interface SkinChatProfile {
+  skinType?: string;
+  score?: number | null;
+  concerns?: string[];
+  summary?: string;
+}
+
+/** "Da hỗn hợp thiên dầu" -> "da hỗn hợp"; dùng khi khách không tự nói loại da trong câu hỏi */
+export function skinTypeFromProfile(profile?: SkinChatProfile | null): IntentAnalysis["skinType"] {
+  const s = (profile?.skinType || "").toLowerCase();
+  if (!s) return null;
+  if (s.includes("hỗn hợp")) return "da hỗn hợp";
+  if (s.includes("dầu")) return "da dầu";
+  if (s.includes("khô")) return "da khô";
+  if (s.includes("nhạy cảm")) return "da nhạy cảm";
+  if (s.includes("thường")) return "da thường";
+  return null;
+}
+
+/** Tình trạng nặng nhất trong kết quả phân tích -> nhóm vấn đề da của bộ tìm sản phẩm */
+export function concernFromProfile(profile?: SkinChatProfile | null): IntentAnalysis["concern"] {
+  for (const c of profile?.concerns || []) {
+    const s = c.toLowerCase();
+    if (s.includes("mụn")) return "mụn";
+    if (s.includes("nám") || s.includes("thâm") || s.includes("đốm") || s.includes("sắc tố")) return "nám thâm";
+    if (s.includes("nhăn") || s.includes("lão hóa")) return "lão hóa";
+    if (s.includes("lỗ chân lông")) return "lỗ chân lông";
+    if (s.includes("khô")) return "khô ráp";
+  }
+  return null;
+}
+
 /**
  * Synthesizes a beautiful and expert final response using context (policies, matched products, and chat history)
  */
@@ -683,7 +721,8 @@ export async function generateChatResponse(
   message: string,
   history: any[],
   intentData: IntentAnalysis,
-  matchedProducts: any[]
+  matchedProducts: any[],
+  skinProfile?: SkinChatProfile | null
 ): Promise<{
   reply: string;
   recommendedProductIds: string[];
@@ -729,13 +768,20 @@ ${productsContext}
 
 5. Chính sách cửa hàng (sử dụng khi khách hỏi về giao hàng, ship, đổi trả, bảo hành, khuyến mãi, liên hệ):
 ${STORE_POLICIES}
-
+${skinProfile?.skinType ? `
+6. Kết quả phân tích tình trạng da gần nhất của khách (khách đã gửi từ trang phân tích da; dùng kết quả này khi tư vấn, KHÔNG hỏi lại loại da):
+- Loại da: ${skinProfile.skinType}
+- Điểm da: ${skinProfile.score ?? "chưa có"}/100
+- Tình trạng cần chú ý: ${(skinProfile.concerns || []).join(", ") || "không có tình trạng đáng lo"}
+${skinProfile.summary ? `- Nhận xét: ${skinProfile.summary}` : ""}
+` : ""}
 HƯỚNG DẪN TRẢ LỜI:
 - Trả lời bằng tiếng Việt, giọng điệu ngọt ngào, chuyên nghiệp, chu đáo như nhân viên tư vấn spa.
 - Nếu khách cần tư vấn hoặc giới thiệu sản phẩm (intent "product_recommendation"):
   + Hãy giải thích tại sao sản phẩm đó phù hợp với tình trạng da hoặc nhu cầu của họ.
   + Gợi ý tối đa 3-4 sản phẩm phù hợp nhất có trong danh sách trên. Nêu tên sản phẩm và đặc điểm nổi bật ngắn gọn.
-  + Thêm ID của các sản phẩm được chọn vào mảng "recommendedProductIds" trong kết quả JSON để hiển thị thẻ sản phẩm.
+  + Thêm ID của các sản phẩm được chọn vào mảng "recommendedProductIds" trong kết quả JSON để hiển thị thẻ sản phẩm. Không ghi ID trong "reply".
+  + Nếu có kết quả phân tích tình trạng da (mục 6), giải thích sản phẩm hợp với loại da và tình trạng da trong kết quả đó.
 - Nếu khách hỏi về chính sách cửa hàng (vận chuyển, đổi trả, sale, liên hệ): Hãy trích xuất thông tin chính xác từ Chính sách cửa hàng đã cung cấp ở trên để trả lời rõ ràng.
 - Tạo ra 3-4 câu gợi ý hành động tiếp theo (options) thật tự nhiên, liên quan trực tiếp đến câu trả lời (ví dụ: ["Routine dùng sản phẩm này thế nào?", "Sản phẩm có làm bí da không?", "Xem thêm kem chống nắng"]).
 
@@ -762,14 +808,18 @@ Chú ý: Trả về ĐÚNG cấu trúc JSON, không kèm thêm giải thích ngo
   };
 }
 
-// Đoán tuổi bằng gemini-flash-lite-latest trên VÙNG MẶT đã cắt (YuNet). Đo ngày 24/10/2026 trên 6 ảnh có tuổi
-// thật (20-26 tuổi): sai lệch -4, +1, +2, -1, 0, +1 -> sai TB 1,5 năm, không lệch về một phía nên KHÔNG cộng bù.
-// (Bản trước dùng gemini-2.5-flash-lite + cộng 3 năm: người 20 tuổi bị đoán 25.) Mẫu đo còn ít, cần đo thêm.
-// Đo lại 07/11/2026 trên 139 ảnh người Việt có tuổi thật: sai TB 5,1 năm, lệch TB -1,4; Gemini kéo về tuổi giữa:
-// 18-24 tuổi bị đoán cao +4,0, 40-49 tuổi thấp -7,7, từ 50 tuổi thấp -10. Bù tuyến tính (1,18 x tuổi - 4,4) chỉ
-// giảm sai TB còn 4,95 và làm ít ảnh trong ±3 năm hơn, nên chưa áp dụng.
-const AGE_MODEL = process.env.GEMINI_AGE_MODEL || "gemini-flash-lite-latest";
-const APPARENT_AGE_BIAS = 0;
+// Đoán tuổi trên VÙNG MẶT đã cắt (YuNet). Đo 23/11/2026 trên 141 ảnh người Việt có tuổi thật
+// (ai-service/eval_age.py -> reports/age_eval.json), đúng câu lệnh + temperature 0 như dưới đây:
+//   gemini-flash-lite-latest (lúc đo = 3.5-flash-lite): sai TB 5,4 năm; 18-24 tuổi bị đoán GIÀ +4,1; 50+ trẻ -10,1
+//   gemini-3.1-flash-lite:                              sai TB 5,1 năm; 18-24 tuổi +3,0; 25-34 -2,8; 35-49 -6,5; 50+ -8,4
+// Gemini đoán người 20 và 30 tuổi gần như cùng mức (26-28) nên không hiệu chỉnh nào làm mọi nhóm tuổi lệch đều;
+// các cách theo trung bình / phân vị còn đẩy người được đoán 28 lên 29 (calibrate_age.py).
+// Theo yêu cầu "tuổi hiển thị phải thấp, không đoán già khách": TRỪ 3 NĂM, không xuống dưới 18 (nếu Gemini đoán
+// dưới 18 thì giữ nguyên). Kết quả trên 141 ảnh: 18-24 tuổi ≈ đúng tuổi (+0,1), 25-34 thấp hơn 5,7, 35-49 thấp hơn
+// 9,5, 50+ thấp hơn 11,4; số người bị đoán già hơn tuổi thật giảm từ 62 (bản cũ) xuống 26/141.
+const AGE_MODEL = process.env.GEMINI_AGE_MODEL || "gemini-3.1-flash-lite";
+const APPARENT_AGE_OFFSET = -3;
+const MIN_DISPLAY_AGE = 18;
 
 /** Tuổi nhìn từ ảnh (năm), đã hiệu chỉnh độ lệch; null nếu không gọi được Gemini. */
 export async function estimateApparentAge(imagePart: any): Promise<number | null> {
@@ -779,9 +829,14 @@ export async function estimateApparentAge(imagePart: any): Promise<number | null
     const result = await generateContentWithRetry(model, [
       'Estimate the age in years of the person in this photo. Answer JSON {"age": number}.',
       imagePart,
-    ], TEXT_TIMEOUT_MS, [AGE_MODEL, ...FALLBACK_MODELS]);
+      // chạy song song với phân tích chính (giới hạn IMAGE_TIMEOUT_MS) nên chờ lâu hơn không làm báo cáo chậm,
+      // mà giảm số lần phải chuyển sang model dự phòng (mức trừ 3 năm được đo cho gemini-3.1-flash-lite)
+    ], IMAGE_TIMEOUT_MS, [AGE_MODEL, ...FALLBACK_MODELS]);
     const age = Number(JSON.parse(result.response.text()).age);
-    return Number.isFinite(age) && age > 5 && age < 100 ? age + APPARENT_AGE_BIAS : null;
+    if (!Number.isFinite(age) || age <= 5 || age >= 100) return null;
+    const adjusted = age + APPARENT_AGE_OFFSET;
+    // Không hạ xuống dưới 18; nhưng nếu Gemini vốn đoán dưới 18 thì giữ nguyên, không nâng tuổi lên
+    return adjusted >= MIN_DISPLAY_AGE ? adjusted : Math.min(age, MIN_DISPLAY_AGE);
   } catch (err) {
     logGeminiError("estimateApparentAge", err);
     return null;
@@ -816,6 +871,7 @@ export interface MultiAngleSkinReport {
   recommendedProducts: any[];
   skinTypeSource?: "quiz" | "model" | "gemini";
   skinAgeDetail?: string;
+  skinAgeReason?: string | null; // "+1 năm do có dấu hiệu nếp nhăn"; null khi tuổi da không bị cộng
   aiAvailable?: boolean;
   aiModel?: {
     skinType: SkinClass;
@@ -995,6 +1051,7 @@ Chú ý: Trả về ĐÚNG cấu trúc JSON chuẩn, không kèm văn bản ngo�
       : geminiReport?.skinAge != null
         ? "Ước lượng nhanh từ ảnh."
         : "Chưa ước tính được tuổi da lúc này.",
+    skinAgeReason: skinAgeCalc?.reason ?? null,
     warning,
     aiAvailable: prediction != null,
     skinType: skinTypeLabel || geminiReport?.skinType || "Chưa xác định",

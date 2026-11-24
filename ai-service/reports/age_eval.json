@@ -1,0 +1,1275 @@
+{
+ "_note": "Tuổi Gemini đoán trên vùng mặt cắt bằng YuNet, câu lệnh và temperature giống web (estimateApparentAge).",
+ "measured_at": "2026-11-23 16:21",
+ "items": [
+  {
+   "stem": "P001",
+   "true_age": 60.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 62.0,
+   "gemini-3.1-flash-lite": 68.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P002",
+   "true_age": 33.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P003",
+   "true_age": 25.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 21.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P004",
+   "true_age": 24.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P005",
+   "true_age": 34.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 32.0,
+   "gemini-3.1-flash-lite": 38.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P006",
+   "true_age": 29.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P007",
+   "true_age": 18.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 18.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P008",
+   "true_age": 31.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P009",
+   "true_age": 31.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P010",
+   "true_age": 25.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 20.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P011",
+   "true_age": 32.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 24.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P012",
+   "true_age": 24.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P013",
+   "true_age": 22.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P014",
+   "true_age": 23.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 24.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P015",
+   "true_age": 27.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 35.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P016",
+   "true_age": 26.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P017",
+   "true_age": 38.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P018",
+   "true_age": 60.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 52.0,
+   "gemini-3.1-flash-lite": 52.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P019",
+   "true_age": 28.0,
+   "face_found": false,
+   "gemini-flash-lite-latest": 24.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P020",
+   "true_age": 35.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 30.0,
+   "gemini-3.1-flash-lite": 32.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P021",
+   "true_age": 20.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P022",
+   "true_age": 37.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 42.0,
+   "gemini-3.1-flash-lite": 42.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P023",
+   "true_age": 65.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 52.0,
+   "gemini-3.1-flash-lite": 58.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P024",
+   "true_age": 33.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 32.0,
+   "gemini-3.1-flash-lite": 32.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P025",
+   "true_age": 27.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P026",
+   "true_age": 28.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 31.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P027",
+   "true_age": 23.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P028",
+   "true_age": 25.0,
+   "face_found": false,
+   "gemini-flash-lite-latest": 19.0,
+   "gemini-3.1-flash-lite": 18.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P029",
+   "true_age": 50.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 35.0,
+   "gemini-3.1-flash-lite": 38.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P030",
+   "true_age": 30.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P031",
+   "true_age": 40.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 45.0,
+   "gemini-3.1-flash-lite": 42.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P032",
+   "true_age": 38.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 36.0,
+   "gemini-3.1-flash-lite": 35.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P033",
+   "true_age": 22.0,
+   "face_found": false,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P034",
+   "true_age": 21.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 19.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P035",
+   "true_age": 29.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P036",
+   "true_age": 18.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P037",
+   "true_age": 28.0,
+   "face_found": false,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P038",
+   "true_age": 30.0,
+   "face_found": false,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P039",
+   "true_age": 32.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 27.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P040",
+   "true_age": 22.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P041",
+   "true_age": 46.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 30.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P042",
+   "true_age": 35.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P043",
+   "true_age": 32.0,
+   "face_found": false,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P044",
+   "true_age": 26.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P045",
+   "true_age": 56.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 36.0,
+   "gemini-3.1-flash-lite": 38.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P046",
+   "true_age": 22.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P047",
+   "true_age": 48.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 30.0,
+   "gemini-3.1-flash-lite": 30.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P048",
+   "true_age": 32.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 36.0,
+   "gemini-3.1-flash-lite": 32.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P049",
+   "true_age": 29.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 30.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P050",
+   "true_age": 31.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 31.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P051",
+   "true_age": 50.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 42.0,
+   "gemini-3.1-flash-lite": 38.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P052",
+   "true_age": 23.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P053",
+   "true_age": 34.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 32.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P054",
+   "true_age": 41.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 42.0,
+   "gemini-3.1-flash-lite": 42.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P055",
+   "true_age": 33.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 31.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P056",
+   "true_age": 22.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P057",
+   "true_age": 36.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 42.0,
+   "gemini-3.1-flash-lite": 38.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P058",
+   "true_age": 44.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 35.0,
+   "gemini-3.1-flash-lite": 32.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P059",
+   "true_age": 48.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 30.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P060",
+   "true_age": 46.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 35.0,
+   "gemini-3.1-flash-lite": 38.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P061",
+   "true_age": 27.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P062",
+   "true_age": 30.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 32.0,
+   "gemini-3.1-flash-lite": 32.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P063",
+   "true_age": 21.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 27.0,
+   "gemini-3.1-flash-lite": 27.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P064",
+   "true_age": 34.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 31.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P065",
+   "true_age": 40.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 38.0,
+   "gemini-3.1-flash-lite": 38.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P066",
+   "true_age": 35.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 31.0,
+   "gemini-3.1-flash-lite": 32.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P067",
+   "true_age": 22.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P068",
+   "true_age": 23.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P069",
+   "true_age": 37.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 32.0,
+   "gemini-3.1-flash-lite": 32.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P070",
+   "true_age": 24.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P071",
+   "true_age": 23.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 30.0,
+   "gemini-3.1-flash-lite": 35.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P072",
+   "true_age": 21.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 26.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P073",
+   "true_age": 49.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 42.0,
+   "gemini-3.1-flash-lite": 45.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P074",
+   "true_age": 89.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 69.0,
+   "gemini-3.1-flash-lite": 69.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P075",
+   "true_age": 61.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 52.0,
+   "gemini-3.1-flash-lite": 48.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P076",
+   "true_age": 34.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 52.0,
+   "gemini-3.1-flash-lite": 48.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P077",
+   "true_age": 68.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 57.0,
+   "gemini-3.1-flash-lite": 62.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P078",
+   "true_age": 69.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 63.0,
+   "gemini-3.1-flash-lite": 62.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P079",
+   "true_age": 55.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 52.0,
+   "gemini-3.1-flash-lite": 55.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P080",
+   "true_age": 65.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 45.0,
+   "gemini-3.1-flash-lite": 52.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P081",
+   "true_age": 45.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 42.0,
+   "gemini-3.1-flash-lite": 38.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P082",
+   "true_age": 38.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 35.0,
+   "gemini-3.1-flash-lite": 32.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P083",
+   "true_age": 67.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 57.0,
+   "gemini-3.1-flash-lite": 62.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P084",
+   "true_age": 57.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 52.0,
+   "gemini-3.1-flash-lite": 52.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P085",
+   "true_age": 38.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 44.0,
+   "gemini-3.1-flash-lite": 38.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P086",
+   "true_age": 39.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 44.0,
+   "gemini-3.1-flash-lite": 38.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P087",
+   "true_age": 63.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 52.0,
+   "gemini-3.1-flash-lite": 52.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P088",
+   "true_age": 48.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 42.0,
+   "gemini-3.1-flash-lite": 42.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P089",
+   "true_age": 58.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 44.0,
+   "gemini-3.1-flash-lite": 42.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P090",
+   "true_age": 56.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 55.0,
+   "gemini-3.1-flash-lite": 58.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P091",
+   "true_age": 23.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 27.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P092",
+   "true_age": 22.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 18.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P093",
+   "true_age": 19.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 27.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P094",
+   "true_age": 18.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 18.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P095",
+   "true_age": 38.0,
+   "face_found": false,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P096",
+   "true_age": 19.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P097",
+   "true_age": 18.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P098",
+   "true_age": 27.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 30.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P099",
+   "true_age": 26.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P100",
+   "true_age": 23.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 32.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P101",
+   "true_age": 20.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P102",
+   "true_age": 25.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P103",
+   "true_age": 27.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P104",
+   "true_age": 22.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P105",
+   "true_age": 22.0,
+   "face_found": false,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P106",
+   "true_age": 28.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P107",
+   "true_age": 22.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P108",
+   "true_age": 30.0,
+   "face_found": false,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P109",
+   "true_age": 29.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P110",
+   "true_age": 24.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P111",
+   "true_age": 35.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 35.0,
+   "gemini-3.1-flash-lite": 32.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P112",
+   "true_age": 34.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P113",
+   "true_age": 37.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P114",
+   "true_age": 23.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P115",
+   "true_age": 24.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P116",
+   "true_age": 37.0,
+   "face_found": false,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P117",
+   "true_age": 23.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P118",
+   "true_age": 22.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 32.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P119",
+   "true_age": 24.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P120",
+   "true_age": 30.0,
+   "face_found": false,
+   "gemini-flash-lite-latest": 34.0,
+   "gemini-3.1-flash-lite": 32.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P121",
+   "true_age": 29.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 31.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P122",
+   "true_age": 42.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 35.0,
+   "gemini-3.1-flash-lite": 30.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P123",
+   "true_age": 20.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 24.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P124",
+   "true_age": 25.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P125",
+   "true_age": 26.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P126",
+   "true_age": 22.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 27.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P127",
+   "true_age": 31.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P128",
+   "true_age": 22.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P129",
+   "true_age": 20.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P130",
+   "true_age": 19.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P131",
+   "true_age": 22.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 22.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P132",
+   "true_age": 21.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 32.0,
+   "gemini-3.1-flash-lite": 32.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P133",
+   "true_age": 22.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 22.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P134",
+   "true_age": 24.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P135",
+   "true_age": 27.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 28.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P136",
+   "true_age": 19.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 31.0,
+   "gemini-3.1-flash-lite": 32.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P137",
+   "true_age": 20.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P138",
+   "true_age": 25.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 24.0,
+   "gemini-3.1-flash-lite": 26.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P139",
+   "true_age": 28.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 25.0,
+   "gemini-3.1-flash-lite": 24.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P140",
+   "true_age": 33.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 30.0,
+   "gemini-3.1-flash-lite": 28.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  },
+  {
+   "stem": "P141",
+   "true_age": 38.0,
+   "face_found": true,
+   "gemini-flash-lite-latest": 32.0,
+   "gemini-3.1-flash-lite": 38.0,
+   "gemini-flash-lite-latest_version": "gemini-3.5-flash-lite",
+   "gemini-3.1-flash-lite_version": "gemini-3.1-flash-lite"
+  }
+ ]
+}

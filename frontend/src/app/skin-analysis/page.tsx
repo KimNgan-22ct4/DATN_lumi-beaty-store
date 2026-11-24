@@ -26,6 +26,7 @@ import {
   Smartphone,
   Loader2
 } from "lucide-react";
+import { buildSkinChatProfile, sendSkinProfileToChat } from "@/lib/skin-chat";
 
 interface DiagnosticCondition {
   name: string;
@@ -53,6 +54,7 @@ interface SkinReport {
   skinType: string;
   skinTypeSource?: "quiz" | "model" | "gemini";
   skinAgeDetail?: string;
+  skinAgeReason?: string | null;
   aiAvailable?: boolean;
   skinTypeDetail: string;
   concerns: string[];
@@ -837,8 +839,9 @@ export default function SkinAnalysisPage() {
                 <div>
                   <h3 className="font-bold text-lg text-slate-800 dark:text-slate-100">Điểm Sức Khỏe Làn Da</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">Ước tính tuổi da: <strong className="text-rose-600 dark:text-rose-400">{report.skinAge != null ? `${report.skinAge} tuổi` : "chưa có"}</strong></p>
-                  {report.skinAgeDetail && (
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-[16rem] mx-auto">{report.skinAgeDetail}</p>
+                  {/* Chỉ hiện khi tuổi da bị cộng thêm do dấu hiệu lão hóa, để khách biết vấn đề cần chăm sóc */}
+                  {report.skinAge != null && report.skinAgeReason && (
+                    <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">({report.skinAgeReason})</p>
                   )}
                 </div>
               </div>
@@ -860,12 +863,13 @@ export default function SkinAnalysisPage() {
                   {report.skinTypeDetail}
                 </p>
 
-                <p className="text-xs text-slate-500 dark:text-slate-400 flex items-start gap-2">
-                  <Info className="w-4 h-4 shrink-0 text-rose-400" />
-                  {report.skinTypeSource === "quiz"
-                    ? "Dịch vụ AI xử lý ảnh tạm ngưng nên loại da đang tạm tính từ câu trả lời của bạn."
-                    : "Loại da và các chỉ số được xác định chủ yếu từ phân tích hình ảnh AI đa góc mặt (độ bóng dầu, lỗ chân lông, sắc tố, độ sần, độ đỏ), kết hợp một phần nhỏ thông tin bổ trợ từ câu trả lời của bạn."}
-                </p>
+                {/* Chỉ báo khi dịch vụ AI ảnh tạm ngưng (loại da tạm tính từ câu hỏi); bình thường không cần ghi chú */}
+                {report.skinTypeSource === "quiz" && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 flex items-start gap-2">
+                    <Info className="w-4 h-4 shrink-0 text-rose-400" />
+                    Dịch vụ AI xử lý ảnh tạm ngưng nên loại da đang tạm tính từ câu trả lời của bạn.
+                  </p>
+                )}
 
                 <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-900/50 text-xs sm:text-sm text-amber-900 dark:text-amber-200 flex items-start gap-3">
                   <UserCheck className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
@@ -1053,11 +1057,17 @@ export default function SkinAnalysisPage() {
                   <MessageSquare className="w-6 h-6" /> Bạn cần giải đáp thêm về kết quả phân tích?
                 </h3>
                 <p className="text-xs sm:text-sm opacity-90">
-                  Lumi AI Chatbot sẵn sàng đóng vai trò Bác sĩ da liễu để trả lời mọi thắc mắc 24/7 của bạn!
+                  Gửi kết quả này cho Lumi AI để được tư vấn sản phẩm theo đúng làn da của bạn, không cần mô tả lại.
                 </p>
               </div>
 
               <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+                <button
+                  onClick={() => sendSkinProfileToChat(buildSkinChatProfile(report))}
+                  className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-white text-pink-700 font-bold text-sm hover:bg-pink-50 transition shadow-lg shadow-pink-900/30 flex items-center justify-center gap-2"
+                >
+                  <MessageSquare className="w-4 h-4" /> Hỏi Lumi AI về kết quả này
+                </button>
                 <button
                   onClick={handleReset}
                   className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-white/10 backdrop-blur-md hover:bg-white/20 text-white font-bold text-xs flex items-center justify-center gap-2 border border-white/20 transition"

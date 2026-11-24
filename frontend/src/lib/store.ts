@@ -207,8 +207,8 @@ export type ReviewWithUser = {
   body: string | null;
   status: string;
   reply: string | null;
-  repliedAt: Date | null;
-  createdAt: Date | null;
+  repliedAt: Date | string | null; // qua JSON từ backend nên thực tế là chuỗi
+  createdAt: Date | string | null;
   user: { name: string };
 };
 
