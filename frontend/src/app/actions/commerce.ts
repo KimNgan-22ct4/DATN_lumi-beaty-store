@@ -251,15 +251,35 @@ export async function addToCartAction(formData: FormData): Promise<CommerceActio
   return { ok: true, redirectTo: returnTo };
 }
 
+/** Dòng giỏ hàng chỉ được sửa / xóa khi thuộc giỏ đang dùng của chính người này (tài khoản hoặc khách vãng lai) */
+async function findOwnedCartItem(itemIdRaw: string) {
+  if (!/^\d+$/.test(itemIdRaw)) return null;
+  const { userId, guestToken } = await ownerContext();
+  return prisma.cartItem.findFirst({
+    where: {
+      id: BigInt(itemIdRaw),
+      cart: userId ? { userId, status: "active" } : { guestToken: guestToken ?? "", status: "active" },
+    },
+  });
+}
+
 export async function updateCartItemAction(formData: FormData): Promise<CommerceActionResult> {
-  const itemIdRaw = String(formData.get("itemId"));
-  const quantity = Math.max(1, Number(formData.get("quantity") || 1));
+  const itemIdRaw = String(formData.get("itemId") ?? "");
+  const quantity = Math.floor(Number(formData.get("quantity") ?? 1));
 
-  if (!itemIdRaw) return { ok: false, message: "ID sản phẩm không hợp lệ." };
+  if (!itemIdRaw || !Number.isFinite(quantity)) return { ok: false, message: "ID sản phẩm không hợp lệ." };
 
-  const itemId = BigInt(itemIdRaw);
-  const item = await prisma.cartItem.findUnique({ where: { id: itemId } });
+  const item = await findOwnedCartItem(itemIdRaw);
   if (!item) return { ok: false, message: "Không tìm thấy sản phẩm trong giỏ hàng." };
+  const itemId = item.id;
+
+  // Giảm số lượng về 0 -> bỏ sản phẩm khỏi giỏ và báo cho khách
+  if (quantity <= 0) {
+    await prisma.cartItem.delete({ where: { id: itemId } });
+    await recalculateCart(item.cartId);
+    revalidatePath("/cart");
+    return { ok: true, message: `Đã xóa “${item.productName}” khỏi giỏ hàng.` };
+  }
 
   // Stock guard — verify requested quantity is available before updating
   if (item.productVariantId) {
@@ -282,17 +302,16 @@ export async function updateCartItemAction(formData: FormData): Promise<Commerce
 }
 
 export async function removeCartItemAction(formData: FormData): Promise<CommerceActionResult> {
-  const itemIdRaw = String(formData.get("itemId"));
+  const itemIdRaw = String(formData.get("itemId") ?? "");
   if (!itemIdRaw) return { ok: false, message: "ID sản phẩm không hợp lệ." };
 
-  const itemId = BigInt(itemIdRaw);
-  const item = await prisma.cartItem.findUnique({ where: { id: itemId } });
+  const item = await findOwnedCartItem(itemIdRaw);
   if (!item) return { ok: false, message: "Không tìm thấy sản phẩm trong giỏ hàng." };
 
-  await prisma.cartItem.delete({ where: { id: itemId } });
+  await prisma.cartItem.delete({ where: { id: item.id } });
   await recalculateCart(item.cartId);
   revalidatePath("/cart");
-  return { ok: true, redirectTo: "/cart" };
+  return { ok: true, message: `Đã xóa “${item.productName}” khỏi giỏ hàng.` };
 }
 
 export async function addToWishlistAction(formData: FormData): Promise<CommerceActionResult> {

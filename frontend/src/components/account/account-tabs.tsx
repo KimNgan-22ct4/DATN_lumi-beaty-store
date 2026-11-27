@@ -1,10 +1,11 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { Package, MapPin, User2 } from "lucide-react";
+import { Package, MapPin, User2, Sparkles } from "lucide-react";
 import { AccountOrders } from "@/components/account/account-orders";
 import { AccountAddresses } from "@/components/account/account-addresses";
 import { AccountProfile } from "@/components/account/account-profile";
+import { AccountSkinHistory, type SkinHistoryItem } from "@/components/account/account-skin-history";
 
 type User = {
   id: bigint;
@@ -42,15 +43,18 @@ export function AccountTabs({
   user,
   orders,
   addresses,
+  skinHistory,
   activeTab,
 }: {
   user: User;
   orders: Order[];
   addresses: Address[];
+  skinHistory: SkinHistoryItem[];
   activeTab: string;
 }) {
   const tabs = [
     { id: "orders", label: "Đơn hàng", icon: Package },
+    { id: "skin", label: "Phân tích da", icon: Sparkles },
     { id: "addresses", label: "Địa chỉ", icon: MapPin },
     { id: "profile", label: "Hồ sơ", icon: User2 },
   ];
@@ -79,6 +83,9 @@ export function AccountTabs({
       <div className="account-tabs__content">
         {current === "orders" && (
           <AccountOrders orders={orders} />
+        )}
+        {current === "skin" && (
+          <AccountSkinHistory items={skinHistory} />
         )}
         {current === "addresses" && (
           <AccountAddresses addresses={addresses} />

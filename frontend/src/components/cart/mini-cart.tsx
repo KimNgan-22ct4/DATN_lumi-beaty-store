@@ -1,10 +1,11 @@
 ﻿"use client";
 
-import { useActionState, useEffect, useLayoutEffect, useState } from "react";
+import { useActionState, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, Plus, Minus } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   updateCartItemAction,
   removeCartItemAction,
@@ -30,38 +31,22 @@ type MiniCartProps = {
 };
 
 function MiniCartItemRow({ item }: { item: CartItem }) {
-  const { error: toastError } = useToast();
+  const { success: toastSuccess, error: toastError } = useToast();
+  const router = useRouter();
 
-  const [updateState, updateAction, updatePending] = useActionState(
-    (_s: CommerceActionResult | null, formData: FormData) =>
-      updateCartItemAction(formData),
-    null,
-  );
+  // Báo kết quả ngay khi máy chủ trả về (hàng này có thể biến mất ngay sau đó), rồi tải lại dữ liệu giỏ;
+  // giỏ mini vẫn mở, không chuyển trang
+  const run = (action: (fd: FormData) => Promise<CommerceActionResult>) =>
+    async (_s: CommerceActionResult | null, formData: FormData) => {
+      const r = await action(formData);
+      if (!r.ok) toastError(r.message);
+      else if (r.message) toastSuccess(r.message);
+      if (r.ok) router.refresh();
+      return r;
+    };
 
-  const [removeState, removeAction, removePending] = useActionState(
-    (_s: CommerceActionResult | null, formData: FormData) =>
-      removeCartItemAction(formData),
-    null,
-  );
-
-  // Show error toast on failure / redirect on success
-  useEffect(() => {
-    if (!removeState) return;
-    if (removeState.ok && removeState.redirectTo) {
-      window.location.href = removeState.redirectTo;
-    } else if (!removeState.ok) {
-      toastError(removeState.message);
-    }
-  }, [removeState, toastError]);
-
-  useEffect(() => {
-    if (!updateState) return;
-    if (updateState.ok && updateState.redirectTo) {
-      window.location.href = updateState.redirectTo;
-    } else if (!updateState.ok) {
-      toastError(updateState.message);
-    }
-  }, [updateState, toastError]);
+  const [, updateAction, updatePending] = useActionState(run(updateCartItemAction), null);
+  const [, removeAction, removePending] = useActionState(run(removeCartItemAction), null);
 
   const img = imageUrl(item.product.images[0]?.path);
 
@@ -92,7 +77,8 @@ function MiniCartItemRow({ item }: { item: CartItem }) {
             <button
               type="submit"
               name="quantity"
-              value={Math.max(1, item.quantity - 1)}
+              value={item.quantity - 1}
+              aria-label={item.quantity <= 1 ? "Giảm về 0 và xóa khỏi giỏ" : "Giảm số lượng"}
               className="mini-cart__qty-btn"
               disabled={updatePending}
             >
@@ -119,9 +105,6 @@ function MiniCartItemRow({ item }: { item: CartItem }) {
       </div>
       <form action={removeAction} className="mini-cart__remove">
         <input type="hidden" name="itemId" value={item.id.toString()} />
-        {removeState && !removeState.ok ? (
-          <span className="text-xs text-red-500">{removeState.message}</span>
-        ) : null}
         <button
           type="submit"
           aria-label="Xóa"

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { getAuthContext } from "@/lib/auth";
+import { saveSkinAnalysis } from "@/lib/skin-analyses";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_API_URL || "http://localhost:5000";
 
@@ -22,6 +24,18 @@ export async function POST(req: Request) {
     }
 
     const data = await response.json();
+
+    // Lưu kết quả (không lưu ảnh) để khách xem lại trong tài khoản và cửa hàng thống kê ở trang quản trị
+    const { user, guestToken } = await getAuthContext();
+    const list = body?.images?.list;
+    await saveSkinAnalysis({
+      report: data,
+      userId: user?.id ?? null,
+      guestToken,
+      quizAnswers: body?.quizAnswers,
+      imageCount: Array.isArray(list) ? list.length : 0,
+    });
+
     return NextResponse.json(data);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Đã xảy ra lỗi không xác định";

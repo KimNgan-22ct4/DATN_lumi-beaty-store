@@ -166,11 +166,8 @@ def predict(req: PredictRequest):
 
     crops = [crop_face(img) for img in decoded]
     faces = [face for face, _ in crops]
-    # Model train trên ảnh đã cắt mặt (cắt lúc train, hoặc dataset cắt sẵn) -> ảnh selfie cũng phải cắt mặt
     model_inputs = faces if (FACE_CROP or meta.get("split") == "folder") else decoded
     probs, oil = run_skin_type(model_inputs, tta=TTA)
-
-    # Gộp nhiều góc mặt bằng trung bình xác suất
     mean = probs.mean(0)
     best = int(mean.argmax())
     return {
@@ -180,13 +177,32 @@ def predict(req: PredictRequest):
         "perImage": [
             {c: round(float(p), 4) for c, p in zip(CLASSES, row)} for row in probs
         ],
-        # Mức dầu 0 khô · 1 hỗn hợp thiên khô · 2 thường · 2.5 thường thiên dầu nhẹ · 3 hỗn hợp thiên dầu · 4 dầu
         "oilScore": round(float(oil.mean()), 2) if oil is not None else None,
         "faceDetected": [found for _, found in crops],
-        # Vùng mặt đã cắt của ảnh đầu tiên (JPEG nhỏ) để backend nhờ Gemini đoán tuổi trên đúng khuôn mặt
         "faceCrop": face_data_url(faces[0]) if crops[0][1] else None,
         "measured": measure(faces),
         "conditions": predict_conditions(decoded) if cond else None,
         "model": {"arch": meta["arch"], "test_acc": meta.get("test_acc"), "trained_at": meta.get("trained_at"),
                   "version": meta.get("version")},
     }
+
+
+def _warm_up():
+    """Chạy thử 1 lần lúc khởi động để nạp xong CUDA / YuNet, tránh lượt khách đầu tiên quá chậm
+    (backend chỉ chờ có giới hạn, quá hạn thì báo cáo mất phần đo của model AI)."""
+    import time
+    t0 = time.time()
+    try:
+        img = Image.new("RGB", (640, 640), (205, 160, 140))
+        crops = [crop_face(img)]
+        faces = [face for face, _ in crops]
+        run_skin_type(faces, tta=TTA)
+        measure(faces)
+        if cond:
+            predict_conditions([img])
+        print(f"[SkinAI] Đã khởi động xong model ({time.time() - t0:.1f}s)", flush=True)
+    except Exception as e:  # không để lỗi chạy thử làm dừng service
+        print(f"[SkinAI] Chạy thử lúc khởi động lỗi (bỏ qua): {e}", flush=True)
+
+
+_warm_up()

@@ -35,7 +35,8 @@ const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
 const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
 const FALLBACK_MODELS = (
   process.env.GEMINI_FALLBACK_MODEL ||
-  "gemini-2.5-flash,gemini-flash-lite-latest,gemini-2.0-flash-lite,gemini-2.5-flash-lite"
+  // gemini-2.0-flash-lite đã bỏ: Google trả 404 "không còn cấp cho người dùng mới" (log 23/11/2026)
+  "gemini-2.5-flash,gemini-flash-lite-latest,gemini-2.5-flash-lite"
 )
   .split(",")
   .map(s => s.trim())
@@ -950,7 +951,7 @@ export async function analyzeSkinMultiAngle(
       });
 
       const prompt = `
-Bạn là Bác sĩ Chuyên khoa Da liễu AI hàng đầu của Lumi Beauty Diagnostic Lab.
+Bạn là chuyên viên tư vấn chăm sóc da của cửa hàng mỹ phẩm Lumi Beauty. Nhận xét chỉ để gợi ý cách chăm sóc và chọn sản phẩm, không thay cho việc khám da liễu.
 Khách hàng đã cung cấp ${imageParts.length} ảnh soi da góc mặt (gồm trán, má trái, má phải) cùng ghi chú: "${userNotes || "Không có ghi chú thêm"}".
 ${skinTypeLabel ? `Loại da đã xác định ${prediction ? "chủ yếu từ phân tích hình ảnh AI đa góc mặt (kết hợp thông tin bổ trợ)" : "từ thông tin khách hàng cung cấp"}: "${skinTypeLabel}". Hãy dùng đúng loại da này cho trường "skinType" và phân tích các tình trạng khác cho phù hợp.\n` : ""}Không nêu con số tuổi trong "summary" và "skinTypeDetail" (tuổi da được tính riêng).\n${assessment ? `Kết quả đo trực tiếp trên ảnh (điểm tình trạng 0-100, cao = tốt): ${assessment.conditions.map((c) => `${c.name}: ${c.score} (${c.severity})`).join("; ")}. Nhận xét, "concerns" và chu trình chăm sóc phải nhất quán với các kết quả đo này.\n` : ""}
 Hãy phân tích các hình ảnh này và trả về JSON đúng cấu trúc dưới đây. Các giá trị trong <...> chỉ là mô tả cần điền:

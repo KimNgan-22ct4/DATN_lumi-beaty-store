@@ -46,7 +46,17 @@ export type InvoiceOrder = {
   items: InvoiceItem[];
 };
 
-export function OrderInvoice({ order }: { order: InvoiceOrder }) {
+/** Mã VietQR riêng của đơn (có sẵn số tiền và nội dung chuyển khoản) */
+export type InvoiceTransferQr = {
+  dataUrl: string;
+  content: string;
+  amount: number;
+  bankName: string;
+  accountNo: string;
+  accountName?: string;
+};
+
+export function OrderInvoice({ order, transferQr }: { order: InvoiceOrder; transferQr?: InvoiceTransferQr | null }) {
   const printRef = useRef<HTMLDivElement>(null);
 
   const placedDate = order.placedAt || order.createdAt || new Date();
@@ -221,18 +231,41 @@ export function OrderInvoice({ order }: { order: InvoiceOrder }) {
           </tbody>
         </table>
 
-        {/* Bottom Area: QR Code (Left) and Totals (Right) */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "15px", gap: "20px" }}>
-          {/* QR Code Container on bottom left (No text, larger size) */}
-          <div style={{ border: "1px solid #be185d", borderRadius: "6px", padding: "4px", backgroundColor: "#ffffff", display: "flex", justifyContent: "center", alignItems: "center" }}>
-            <Image 
-              src="/images/bank-transfer-qr.png" 
-              alt="Payment QR Code" 
-              width={145} 
-              height={145} 
-              style={{ display: "block", borderRadius: "4px" }} 
-            />
-          </div>
+        {/* Phần cuối: mã QR (chỉ đơn chuyển khoản) bên trái, tổng tiền bên phải. Đơn COD không có QR */}
+        <div style={{ display: "flex", justifyContent: isBankTransfer ? "space-between" : "flex-end", alignItems: "flex-start", marginBottom: "15px", gap: "20px" }}>
+          {isBankTransfer ? (
+            <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
+              <div style={{ border: "1px solid #be185d", borderRadius: "6px", padding: "4px", backgroundColor: "#ffffff", display: "flex", justifyContent: "center", alignItems: "center" }}>
+                {transferQr ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- ảnh QR là data URL tạo trên máy chủ
+                  <img
+                    src={transferQr.dataUrl}
+                    alt={`Mã QR chuyển khoản cho đơn ${order.orderNumber}`}
+                    width={145}
+                    height={145}
+                    style={{ display: "block", borderRadius: "4px" }}
+                  />
+                ) : (
+                  <Image
+                    src="/images/bank-transfer-qr.png"
+                    alt="Mã QR chuyển khoản của cửa hàng"
+                    width={145}
+                    height={145}
+                    style={{ display: "block", borderRadius: "4px" }}
+                  />
+                )}
+              </div>
+              {transferQr ? (
+                <div style={{ fontSize: "11px", lineHeight: 1.6, maxWidth: "150px", textAlign: "left" }}>
+                  <p style={{ margin: 0 }}><strong>Ngân hàng:</strong> {transferQr.bankName}</p>
+                  <p style={{ margin: 0 }}><strong>Số TK:</strong> {transferQr.accountNo}</p>
+                  {transferQr.accountName ? <p style={{ margin: 0 }}><strong>Chủ TK:</strong> {transferQr.accountName}</p> : null}
+                  <p style={{ margin: 0 }}><strong>Số tiền:</strong> {formatCurrency(transferQr.amount)}</p>
+                  <p style={{ margin: 0 }}><strong>Nội dung:</strong> {transferQr.content}</p>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           {/* Totals Section */}
           <div style={{ width: "260px", fontSize: "12px" }}>

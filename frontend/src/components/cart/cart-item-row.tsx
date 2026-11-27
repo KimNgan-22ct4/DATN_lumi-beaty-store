@@ -1,14 +1,16 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   updateCartItemAction,
   removeCartItemAction,
   type CommerceActionResult,
 } from "@/app/actions/commerce";
 import { formatCurrency, imageUrl } from "@/lib/utils";
+import { useToast } from "@/components/ui/toast-provider";
 
 type CartItemData = {
   id: bigint;
@@ -27,27 +29,22 @@ type CartItemData = {
 };
 
 export function CartItemRow({ item }: { item: CartItemData }) {
-  const [updateState, updateAction, updatePending] = useActionState(
-    (_s: CommerceActionResult | null, formData: FormData) => updateCartItemAction(formData),
-    null,
-  );
+  const router = useRouter();
+  const { success: toastSuccess, error: toastError } = useToast();
 
-  const [removeState, removeAction, removePending] = useActionState(
-    (_s: CommerceActionResult | null, formData: FormData) => removeCartItemAction(formData),
-    null,
-  );
+  // Báo kết quả ngay khi máy chủ trả về (vd. "Đã xóa ... khỏi giỏ hàng"): hàng này có thể biến mất ngay sau đó,
+  // nên không đợi effect của hàng; rồi tải lại dữ liệu giỏ mà không tải lại cả trang
+  const run = (action: (fd: FormData) => Promise<CommerceActionResult>) =>
+    async (_s: CommerceActionResult | null, formData: FormData) => {
+      const r = await action(formData);
+      if (!r.ok) toastError(r.message);
+      else if (r.message) toastSuccess(r.message);
+      if (r.ok) router.refresh();
+      return r;
+    };
 
-  useEffect(() => {
-    if (removeState?.ok && removeState.redirectTo) {
-      window.location.href = removeState.redirectTo;
-    }
-  }, [removeState]);
-
-  useEffect(() => {
-    if (updateState?.ok && updateState.redirectTo) {
-      window.location.href = updateState.redirectTo;
-    }
-  }, [updateState]);
+  const [, updateAction, updatePending] = useActionState(run(updateCartItemAction), null);
+  const [, removeAction, removePending] = useActionState(run(removeCartItemAction), null);
 
   const img = imageUrl(item.product.images[0]?.path);
   const outOfStock = item.variant
@@ -98,9 +95,9 @@ export function CartItemRow({ item }: { item: CartItemData }) {
           <button
             type="submit"
             name="quantity"
-            value={Math.max(1, item.quantity - 1)}
+            value={item.quantity - 1}
             className="cart-item__qty-btn"
-            aria-label="Giảm"
+            aria-label={item.quantity <= 1 ? "Giảm về 0 và xóa khỏi giỏ" : "Giảm"}
             disabled={updatePending}
           >
             −
@@ -122,9 +119,6 @@ export function CartItemRow({ item }: { item: CartItemData }) {
         </form>
         <form action={removeAction}>
           <input type="hidden" name="itemId" value={item.id.toString()} />
-          {removeState && !removeState.ok ? (
-            <span className="text-xs text-red-500">{removeState.message}</span>
-          ) : null}
           <button
             type="submit"
             className="cart-item__remove"

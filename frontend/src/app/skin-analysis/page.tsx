@@ -441,7 +441,7 @@ export default function SkinAnalysisPage() {
         {/* Hero Header */}
         <div className="text-center space-y-3 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 text-sm font-semibold border border-rose-200 dark:border-rose-900 shadow-sm animate-pulse">
-            <Sparkles className="w-4 h-4" /> Lumi AI Skin Diagnostic Lab 3.0
+            <Sparkles className="w-4 h-4" /> Lumi AI phân tích tình trạng da
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-rose-600 via-pink-600 to-purple-600 bg-clip-text text-transparent">
             Phân tích tình trạng da
@@ -874,7 +874,7 @@ export default function SkinAnalysisPage() {
                 <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-900/50 text-xs sm:text-sm text-amber-900 dark:text-amber-200 flex items-start gap-3">
                   <UserCheck className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   <div>
-                    <strong>Nhận xét từ Bác sĩ Da liễu AI:</strong> {report.summary}
+                    <strong>Nhận xét từ Lumi AI:</strong> {report.summary}
                   </div>
                 </div>
               </div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LayoutDashboard, Package, ShoppingCart, Users, Settings, LogOut, Tag, Star, Layout, TrendingUp, MessagesSquare, Images, Mail } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingCart, Users, Settings, LogOut, Tag, Star, Layout, TrendingUp, MessagesSquare, Images, Mail, ScanFace } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "@/components/layout/logo";
 import { requireAdmin } from "@/lib/auth";
@@ -14,6 +14,7 @@ const adminLinks = [
   { href: "/admin/coupons", label: "Mã giảm giá", icon: Tag },
   { href: "/admin/banners", label: "Banners", icon: Layout },
   { href: "/admin/reviews", label: "Đánh giá", icon: Star },
+  { href: "/admin/skin-analyses", label: "Phân tích da", icon: ScanFace },
   { href: "/admin/chats", label: "Lịch sử chat", icon: MessagesSquare },
   { href: "/admin/contacts", label: "Liên hệ", icon: Mail },
   { href: "/admin/reports", label: "Báo cáo", icon: TrendingUp },

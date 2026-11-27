@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getUserWithAddress } from "@/lib/auth";
 import { getCartData } from "@/lib/store";
@@ -16,9 +15,10 @@ export default async function CheckoutPage() {
 
   const defaultAddress = userData?.defaultAddr ?? null;
 
-  if (!cart || cart.items.length === 0) {
-    redirect("/cart");
-  }
+  // Không chuyển về /cart khi giỏ trống: ngay sau khi đặt hàng, giỏ đã chuyển thành đơn và trang này được tải lại;
+  // nếu chuyển trang thì khách không thấy màn hình "Đặt hàng thành công". Form tự hiện thông báo giỏ trống
+  // khi khách mở trang lúc chưa có sản phẩm.
+  const formCart = cart ?? { id: 0n, items: [], subTotal: 0n, discountTotal: 0n, grandTotal: 0n, couponCode: null };
 
   return (
     <div className="checkout-page">
@@ -39,7 +39,7 @@ export default async function CheckoutPage() {
         <CheckoutForm
           user={user ? { name: user.name, email: user.email, phone: user.phone } : null}
           defaultAddress={defaultAddress}
-          cart={cart}
+          cart={formCart}
         />
       </div>
     </div>

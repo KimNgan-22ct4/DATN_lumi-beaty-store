@@ -2,7 +2,9 @@
 
 import { useActionState, useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/toast-provider";
 import { CheckCircle, CreditCard, Package, Truck } from "lucide-react";
 import { placeOrderAction } from "@/app/actions/checkout";
 import { formatCurrency, imageUrl } from "@/lib/utils";
@@ -141,8 +143,11 @@ function normalizeOldCity(city: string | null): string {
   return clean;
 }
 
-export function CheckoutForm({ user, defaultAddress, cart }: CheckoutFormProps) {
+export function CheckoutForm({ user, defaultAddress, cart: cartAtOpen }: CheckoutFormProps) {
   const router = useRouter();
+  const { success: toastSuccess } = useToast();
+  // Giữ giỏ hàng lúc mở trang: đặt hàng xong giỏ trên máy chủ đã trống, nhưng hóa đơn vẫn cần danh sách sản phẩm
+  const [cart] = useState(cartAtOpen);
   const [step, setStep] = useState<Step>("info");
   const [orderResult, formAction, isPending] = useActionState(placeOrderAction, null);
   const [paymentMethod, setPaymentMethod] = useState("cod");
@@ -171,9 +176,15 @@ export function CheckoutForm({ user, defaultAddress, cart }: CheckoutFormProps) 
     void (async () => {
       await Promise.resolve();
       setStep("success");
-      router.prefetch("/account");
+      // Thông báo nổi như các sàn thương mại điện tử, khách ở lại trang và thấy ngay hóa đơn
+      toastSuccess(
+        orderResult.transferQr
+          ? `Đặt hàng thành công! Quét mã QR để chuyển khoản cho đơn ${orderResult.orderNumber}`
+          : `Đặt hàng thành công! Mã đơn ${orderResult.orderNumber}, bạn thanh toán khi nhận hàng`,
+      );
+      window.scrollTo({ top: 0, behavior: "smooth" });
     })();
-  }, [orderResult, router]);
+  }, [orderResult, toastSuccess]);
 
   if (step === "success" && orderResult?.ok) {
     const shippingTotalValue = paymentMethod === "bank" ? 0n : freeShipping ? 0n : 50_000n;
@@ -217,15 +228,36 @@ export function CheckoutForm({ user, defaultAddress, cart }: CheckoutFormProps) 
         <div className="co-success__icon"><CheckCircle size={56} /></div>
         <h1 className="co-success__title">Đặt hàng thành công!</h1>
         <p className="co-success__order">Mã đơn hàng: <strong>{orderResult.orderNumber}</strong></p>
-        <p className="co-success__msg">
-          Cảm ơn bạn đã đặt hàng tại Lumi Beauty. Đơn hàng sẽ được xử lý và giao trong 2-5 ngày làm việc.
-        </p>
+        {paymentMethod === "bank" ? (
+          <p className="co-success__msg">
+            Vui lòng quét mã QR trên hóa đơn bằng ứng dụng ngân hàng để chuyển khoản. Số tiền và nội dung chuyển khoản
+            đã có sẵn trong mã. Cửa hàng xác nhận đơn và giao hàng trong 2-5 ngày làm việc sau khi nhận được tiền.
+          </p>
+        ) : (
+          <p className="co-success__msg">
+            Cảm ơn bạn đã đặt hàng tại Lumi Beauty. Bạn thanh toán khi nhận hàng, đơn hàng sẽ được giao trong 2-5 ngày
+            làm việc.
+          </p>
+        )}
         <div style={{ marginTop: "30px", marginBottom: "30px" }}>
-          <OrderInvoice order={invoiceOrder} />
+          <OrderInvoice order={invoiceOrder} transferQr={orderResult.transferQr ?? null} />
         </div>
         <div className="co-success__actions">
           {user ? <button className="btn-primary" onClick={() => router.push(`/account?highlight=${orderResult.orderNumber}`)}>Xem đơn hàng</button> : null}
           <button className="btn-secondary" onClick={() => router.push("/shop")}>Tiếp tục mua sắm</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (cart.items.length === 0) {
+    return (
+      <div className="co-success">
+        <div className="co-success__icon"><Package size={56} /></div>
+        <h1 className="co-success__title">Giỏ hàng của bạn đang trống</h1>
+        <p className="co-success__msg">Bạn thêm sản phẩm vào giỏ rồi quay lại để thanh toán nhé.</p>
+        <div className="co-success__actions">
+          <Link className="btn-primary" href="/shop">Tiếp tục mua sắm</Link>
         </div>
       </div>
     );

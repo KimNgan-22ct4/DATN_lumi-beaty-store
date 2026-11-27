@@ -149,59 +149,59 @@ export function assessFromMeasurements(
 
   const conditions: MeasuredCondition[] = (p && where
     ? [
-        { name: "Mụn", score: fromProb(p.acne), detail: aiFinding("mụn", p.acne, where.acne) },
-        {
-          name: "Nám, Đốm Nâu & Sắc Tố",
-          score: fromProb(p.dark_spots),
-          detail: aiFinding("đốm nâu / sắc tố", p.dark_spots, where.dark_spots),
-        },
-        { name: "Nếp Nhăn & Lão Hóa", score: fromProb(p.wrinkles), detail: aiFinding("nếp nhăn", p.wrinkles, where.wrinkles) },
-        {
-          name: "Đỏ Da & Nhạy Cảm",
-          score: clamp(100 - sensitivity * 0.85),
-          detail: aiFinding("đỏ da", p.redness, where.redness) +
-            (selfSensitivity == null ? "" : " Đã kết hợp mức kích ứng bạn chia sẻ."),
-        },
-        {
-          name: "Dầu Thừa & Độ Bóng",
-          score: clamp(100 - oiliness * 0.8),
-          detail: oilDetail,
-        },
-        {
-          name: "Bề Mặt & Lỗ Chân Lông",
-          score: clamp(100 - m.roughness * 0.8),
-          detail: `Độ sần bề mặt cao hơn ${m.roughness}% ảnh tham chiếu.`,
-        },
-      ]
+      { name: "Mụn", score: fromProb(p.acne), detail: aiFinding("mụn", p.acne, where.acne) },
+      {
+        name: "Nám, Đốm Nâu & Sắc Tố",
+        score: fromProb(p.dark_spots),
+        detail: aiFinding("đốm nâu / sắc tố", p.dark_spots, where.dark_spots),
+      },
+      { name: "Nếp Nhăn & Lão Hóa", score: fromProb(p.wrinkles), detail: aiFinding("nếp nhăn", p.wrinkles, where.wrinkles) },
+      {
+        name: "Đỏ Da & Nhạy Cảm",
+        score: clamp(100 - sensitivity * 0.85),
+        detail: aiFinding("đỏ da", p.redness, where.redness) +
+          (selfSensitivity == null ? "" : " Đã kết hợp mức kích ứng bạn chia sẻ."),
+      },
+      {
+        name: "Dầu Thừa & Độ Bóng",
+        score: clamp(100 - oiliness * 0.8),
+        detail: oilDetail,
+      },
+      {
+        name: "Bề Mặt & Lỗ Chân Lông",
+        score: clamp(100 - m.roughness * 0.8),
+        detail: `Độ sần bề mặt cao hơn ${m.roughness}% ảnh tham chiếu.`,
+      },
+    ]
     : [
-        {
-          name: "Nám & Sắc Tố Da",
-          score: clamp(100 - m.unevenness * 0.8),
-          detail: `Độ không đều màu da cao hơn ${m.unevenness}% ảnh tham chiếu.`,
-        },
-        {
-          name: "Mụn & Đốm Thâm",
-          score: clamp(100 - m.spots * 0.8),
-          detail: `Mật độ điểm tối cục bộ (mụn, thâm, đốm nâu) cao hơn ${m.spots}% ảnh tham chiếu.`,
-        },
-        {
-          name: "Bề Mặt & Lỗ Chân Lông",
-          score: clamp(100 - m.roughness * 0.8),
-          detail: `Độ sần bề mặt cao hơn ${m.roughness}% ảnh tham chiếu.`,
-        },
-        {
-          name: "Dầu Thừa & Độ Bóng",
-          score: clamp(100 - oiliness * 0.8),
-          detail: oilDetail,
-        },
-        {
-          name: "Độ Đỏ & Nhạy Cảm",
-          score: clamp(100 - sensitivity * 0.8),
-          detail: selfSensitivity == null
-            ? `Sắc đỏ trên da cao hơn ${m.redness}% ảnh tham chiếu.`
-            : `Kết hợp mức kích ứng bạn chia sẻ và sắc đỏ trên ảnh (đỏ hơn ${m.redness}% ảnh tham chiếu).`,
-        },
-      ]
+      {
+        name: "Nám & Sắc Tố Da",
+        score: clamp(100 - m.unevenness * 0.8),
+        detail: `Độ không đều màu da cao hơn ${m.unevenness}% ảnh tham chiếu.`,
+      },
+      {
+        name: "Mụn & Đốm Thâm",
+        score: clamp(100 - m.spots * 0.8),
+        detail: `Mật độ điểm tối cục bộ (mụn, thâm, đốm nâu) cao hơn ${m.spots}% ảnh tham chiếu.`,
+      },
+      {
+        name: "Bề Mặt & Lỗ Chân Lông",
+        score: clamp(100 - m.roughness * 0.8),
+        detail: `Độ sần bề mặt cao hơn ${m.roughness}% ảnh tham chiếu.`,
+      },
+      {
+        name: "Dầu Thừa & Độ Bóng",
+        score: clamp(100 - oiliness * 0.8),
+        detail: oilDetail,
+      },
+      {
+        name: "Độ Đỏ & Nhạy Cảm",
+        score: clamp(100 - sensitivity * 0.8),
+        detail: selfSensitivity == null
+          ? `Sắc đỏ trên da cao hơn ${m.redness}% ảnh tham chiếu.`
+          : `Kết hợp mức kích ứng bạn chia sẻ và sắc đỏ trên ảnh (đỏ hơn ${m.redness}% ảnh tham chiếu).`,
+      },
+    ]
   ).map((c) => ({ ...c, severity: severityOf(c.score) }));
 
   // Điểm tổng = trung bình có trọng số: mục do model AI đánh giá nặng hơn mục chỉ đo bằng thuật toán
@@ -284,14 +284,27 @@ export const SKIN_CLASS_LABEL: Record<SkinClass, string> = {
 };
 
 // Gọi model; trả về null nếu service chưa chạy để luồng soi da vẫn hoạt động.
+// Service AI vừa khởi động (đang nạp model / CUDA) hay trả lời chậm ở lượt đầu: thử lại 1 lần, chờ lâu hơn,
+// thay vì trả null ngay (null -> báo cáo mất phần đo của model, chỉ còn phần Gemini tự nhận xét).
 export async function predictSkinType(images: string[]): Promise<SkinModelPrediction | null> {
   if (!images.length) return null;
+  const first = await predictOnce(images, 15000);
+  if (first !== RETRY) return first;
+  console.warn("[SkinAI] Chưa nhận được kết quả, thử lại sau 2 giây...");
+  await new Promise((r) => setTimeout(r, 2000));
+  const second = await predictOnce(images, 25000);
+  return second === RETRY ? null : second;
+}
+
+const RETRY = Symbol("retry");
+
+async function predictOnce(images: string[], timeoutMs: number): Promise<SkinModelPrediction | null | typeof RETRY> {
   try {
     const res = await fetch(`${SKIN_AI_URL}/predict`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ images: images.slice(0, 3) }),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
       const detail = await res.text();
@@ -304,13 +317,13 @@ export async function predictSkinType(images: string[]): Promise<SkinModelPredic
           "Không đọc được ảnh. Ảnh có thể bị hỏng hoặc ở định dạng chưa hỗ trợ (ví dụ HEIC của iPhone). Vui lòng dùng ảnh JPG hoặc PNG."
         );
       }
-      return null;
+      return res.status >= 500 ? RETRY : null;
     }
     return (await res.json()) as SkinModelPrediction;
   } catch (err: any) {
     if (err instanceof SkinAnalysisError) throw err;
     console.warn(`[SkinAI] Không kết nối được ${SKIN_AI_URL}: ${err?.message || err}`);
-    return null;
+    return RETRY; // chưa chạy / quá hạn -> thử lại
   }
 }
 

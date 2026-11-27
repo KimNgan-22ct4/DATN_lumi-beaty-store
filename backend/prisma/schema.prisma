@@ -31,6 +31,7 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   couponUsages            CouponUsage[]
   mediaAssets             MediaAsset[]
+  skinAnalyses            SkinAnalysis[]
 
   @@index([role])
   @@index([legacyId])
@@ -574,6 +575,32 @@ model OrderMeta {
   @@unique([orderId, key], name: "orderId_key")
   @@index([orderId])
   @@map("order_meta")
+}
+
+// Kết quả mỗi lần phân tích tình trạng da (không lưu ảnh khuôn mặt). Khách đã đăng nhập gắn userId,
+// khách vãng lai gắn guestToken. Dùng cho lịch sử trong trang tài khoản và thống kê ở trang quản trị.
+model SkinAnalysis {
+  id                    BigInt   @id @default(autoincrement())
+  userId                BigInt?  @map("user_id")
+  guestToken            String?  @map("guest_token") @db.VarChar(120)
+  skinType              String   @map("skin_type") @db.VarChar(120)
+  skinTypeSource        String?  @map("skin_type_source") @db.VarChar(20)
+  overallScore          Int?     @map("overall_score")
+  skinAge               Int?     @map("skin_age")
+  metrics               Json
+  conditions            Json
+  concerns              Json
+  summary               String?  @db.Text
+  quizAnswers           Json?    @map("quiz_answers")
+  recommendedProductIds Json?    @map("recommended_product_ids")
+  imageCount            Int      @default(0) @map("image_count")
+  aiAvailable           Boolean  @default(true) @map("ai_available")
+  createdAt             DateTime @default(now()) @map("created_at")
+  user                  User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("skin_analyses")
 }
 
 // Lời nhắn khách gửi từ form trang Liên hệ; quản trị viên xem và đánh dấu đã xử lý trong trang quản trị

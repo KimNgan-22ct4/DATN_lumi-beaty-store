@@ -41,6 +41,11 @@ type CartPayload =
   | { action: "update"; itemId: string; quantity: number }
   | { action: "remove"; itemId: string };
 
+/** Thao tác này bỏ sản phẩm khỏi giỏ (nút xóa, hoặc giảm số lượng về 0) */
+function isRemoval(p: CartPayload) {
+  return p.action === "remove" || (p.action === "update" && p.quantity <= 0);
+}
+
 async function postCheckout<T>(body: Record<string, unknown>): Promise<CheckoutResult<T>> {
   try {
     const res = await fetch("/api/chat/checkout", {
@@ -99,15 +104,20 @@ function RichText({ text }: { text: string }) {
   );
 }
 
-function QtyStepper({ value, onChange, disabled }: { value: number; onChange: (n: number) => void; disabled?: boolean }) {
+/** allowZero: cho giảm từ 1 về 0 (trong giỏ hàng: về 0 là bỏ sản phẩm khỏi giỏ) */
+function QtyStepper({ value, onChange, disabled, allowZero }: {
+  value: number; onChange: (n: number) => void; disabled?: boolean; allowZero?: boolean;
+}) {
   const btn = (enabled: boolean): React.CSSProperties => ({
     width: 22, height: 22, borderRadius: 6, border: "1px solid #f0d0df", background: "#fff",
     display: "flex", alignItems: "center", justifyContent: "center",
     cursor: enabled ? "pointer" : "not-allowed", opacity: enabled ? 1 : 0.4, padding: 0,
   });
+  const min = allowZero ? 0 : 1;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-      <button type="button" aria-label="Giảm số lượng" disabled={disabled || value <= 1} onClick={() => onChange(value - 1)} style={btn(!disabled && value > 1)}>
+      <button type="button" aria-label={allowZero && value <= 1 ? "Giảm về 0 và bỏ khỏi giỏ" : "Giảm số lượng"}
+        disabled={disabled || value <= min} onClick={() => onChange(value - 1)} style={btn(!disabled && value > min)}>
         <Minus size={11} color={BRAND} />
       </button>
       <span style={{ minWidth: 18, textAlign: "center", fontSize: "0.75rem", fontWeight: 700, color: "#1a0a12" }}>{value}</span>
@@ -240,7 +250,7 @@ function OrderReviewCard({ review, busy, onQty, onRemove, onConfirm }: {
             </div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
               {open
-                ? <QtyStepper value={it.quantity} disabled={busy} onChange={(n) => onQty(it.id, n)} />
+                ? <QtyStepper value={it.quantity} disabled={busy} allowZero={cart.items.length > 1} onChange={(n) => onQty(it.id, n)} />
                 : <span style={{ fontSize: "0.72rem", fontWeight: 700 }}>Số lượng: {it.quantity}</span>}
               <span style={{ fontSize: "0.74rem", fontWeight: 800, color: BRAND }}>{formatPrice(it.lineTotal)}</span>
             </div>
@@ -676,7 +686,7 @@ function CartCard({ cart, busy, onUpdate, onRemove, onCheckout }: {
             </div>
             {it.variantName && <div style={{ fontSize: "0.64rem", color: "#8a6a7a" }}>{it.variantName}</div>}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
-              <QtyStepper value={it.quantity} disabled={busy} onChange={(n) => onUpdate(it.id, n)} />
+              <QtyStepper value={it.quantity} disabled={busy} allowZero onChange={(n) => onUpdate(it.id, n)} />
               <span style={{ fontSize: "0.72rem", fontWeight: 800, color: BRAND }}>{formatPrice(it.lineTotal)}</span>
             </div>
           </div>
@@ -986,7 +996,8 @@ export function ChatBox() {
     if ("cart" in r && r.cart) {
       setMessages(prev => prev.map(m => m.id === msgId ? { ...m, cart: r.cart } : m));
     }
-    if (!r.ok) pushBot({ text: r.message });
+    // Báo lỗi, hoặc báo khi sản phẩm bị bỏ khỏi giỏ (bấm xóa / giảm số lượng về 0)
+    if (!r.ok || isRemoval(payload)) pushBot({ text: r.message });
   }, [runCartAction, pushBot]);
 
   /** Bấm "Thanh toán →" trên giỏ mini */
@@ -1011,7 +1022,7 @@ export function ChatBox() {
       const cart = r.cart;
       patchMessage(msgId, m => ({ ...m, orderReview: m.orderReview && { ...m.orderReview, cart } }));
     }
-    if (!r.ok) pushBot({ text: r.message });
+    if (!r.ok || isRemoval(payload)) pushBot({ text: r.message });
   }, [runCartAction, patchMessage, pushBot]);
 
   /** Bấm "Xác nhận đơn hàng" -> khách vãng lai: form điền thông tin; đã đăng nhập: thông tin tài khoản (gọn) */

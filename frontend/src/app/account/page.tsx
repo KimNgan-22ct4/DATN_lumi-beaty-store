@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { getAccountData } from "@/lib/store";
+import { prisma } from "@/lib/prisma";
 import { AccountTabs } from "@/components/account/account-tabs";
 import { Info } from "lucide-react";
 
@@ -42,7 +43,25 @@ export default async function AccountPage({
   const params = await searchParams;
   const tab = String(params.tab ?? "profile");
 
-  const data = await getAccountData(user.id);
+  const [data, skinRows] = await Promise.all([
+    getAccountData(user.id),
+    // 20 lần phân tích da gần nhất của khách (bảng skin_analyses, không có ảnh)
+    prisma.skinAnalysis.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: { id: true, createdAt: true, skinType: true, overallScore: true, skinAge: true, concerns: true, metrics: true },
+    }),
+  ]);
+  const skinHistory = skinRows.map((r) => ({
+    id: r.id.toString(),
+    createdAt: r.createdAt.toISOString(),
+    skinType: r.skinType,
+    overallScore: r.overallScore,
+    skinAge: r.skinAge,
+    concerns: Array.isArray(r.concerns) ? (r.concerns as string[]) : [],
+    metrics: r.metrics && typeof r.metrics === "object" ? (r.metrics as Record<string, number>) : {},
+  }));
 
   return (
     <div className="account-page">
@@ -67,6 +86,7 @@ export default async function AccountPage({
           user={user}
           orders={data.orders}
           addresses={data.addresses}
+          skinHistory={skinHistory}
           activeTab={tab}
         />
       </div>
