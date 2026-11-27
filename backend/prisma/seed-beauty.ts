@@ -6,9 +6,8 @@ import { loadEnvConfig } from "@next/env";
 
 loadEnvConfig(path.resolve(__dirname, ".."));
 
-const dbUrl =
-  process.env.DATABASE_URL ||
-  "postgresql://postgres:MAT_KHAU_CUA_BAN@127.0.0.1:5432/lumi_beauty";
+const dbUrl = process.env.DATABASE_URL;
+if (!dbUrl) throw new Error("Thiếu DATABASE_URL: đặt chuỗi kết nối PostgreSQL trong backend/.env (xem frontend/env.example)");
 
 const adapter = new PrismaPg(dbUrl);
 const prisma = new PrismaClient({ adapter });

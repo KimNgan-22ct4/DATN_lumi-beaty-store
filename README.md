@@ -34,7 +34,7 @@ npm install --ignore-scripts
 ### Bước 2: Tạo PostgreSQL database
 
 ```sql
--- Kết nối vào PostgreSQL (mật khẩu: MAT_KHAU_CUA_BAN)
+-- Kết nối vào PostgreSQL bằng mật khẩu bạn đặt khi cài PostgreSQL
 CREATE DATABASE lumi_beauty;
 ```
 

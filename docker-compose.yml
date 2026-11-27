@@ -7,7 +7,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-MAT_KHAU_CUA_BAN}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Cần đặt DB_PASSWORD trong file .env}
       POSTGRES_DB: lumi_beauty
     ports:
       - "5432:5432"
@@ -24,7 +24,7 @@ services:
       - "5000:5000"
     environment:
       PORT: 5000
-      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-MAT_KHAU_CUA_BAN}@postgres:5432/lumi_beauty?schema=public
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:?Cần đặt DB_PASSWORD trong file .env}@postgres:5432/lumi_beauty?schema=public
     depends_on:
       - postgres
 
@@ -33,7 +33,7 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
       args:
-        DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-MAT_KHAU_CUA_BAN}@postgres:5432/lumi_beauty?schema=public
+        DATABASE_URL: postgresql://postgres:${DB_PASSWORD:?Cần đặt DB_PASSWORD trong file .env}@postgres:5432/lumi_beauty?schema=public
         NEXT_PUBLIC_BASE_URL: http://localhost:3000
     container_name: lumi-frontend
     restart: always
@@ -42,7 +42,7 @@ services:
     environment:
       PORT: 3000
       NEXT_PUBLIC_BACKEND_API_URL: http://backend:5000
-      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-MAT_KHAU_CUA_BAN}@postgres:5432/lumi_beauty?schema=public
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:?Cần đặt DB_PASSWORD trong file .env}@postgres:5432/lumi_beauty?schema=public
       AUTH_SECRET: ${AUTH_SECRET:-super-secret-auth-key-lumi-beauty-2025}
     depends_on:
       - postgres
