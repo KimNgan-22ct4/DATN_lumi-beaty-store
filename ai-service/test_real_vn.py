@@ -1,13 +1,3 @@
-"""
-Kiểm tra model đang chạy (ai-service :8000) trên bộ ảnh thật người Việt (data/real_test_vn).
-Bộ này CHỈ dùng để test, không đưa vào dữ liệu train, để đo được độ chính xác thật trên selfie.
-
-    .venv/Scripts/python test_real_vn.py
-
-Nhãn trong data/real_test_vn/labels.json lấy từ tên file người dùng đặt.
-Tình trạng tính là "phát hiện" khi xác suất ở một vùng mặt bất kỳ >= 0.5.
-"""
-
 import base64
 import io
 import json
@@ -24,7 +14,6 @@ CONDS = ["acne", "dark_spots", "redness", "wrinkles"]
 
 
 def predict_http(im):
-    """Gọi ai-service đang chạy (giống web)."""
     buf = io.BytesIO()
     im.save(buf, "JPEG", quality=88)
     body = json.dumps({"images": ["data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()]}).encode()
@@ -35,7 +24,6 @@ def predict_http(im):
 
 
 def make_local_predictor(cond_dir):
-    """Chấm tình trạng da bằng model trong thư mục `cond_dir`, cắt vùng bằng faces.skin_regions (giống server)."""
     import torch
     from torchvision import transforms
 

@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getMediaCategories, listMedia, resolveCategoryIds } from "@/lib/media";
 
-/** Danh sách ảnh trong kho cho hộp "Chọn từ kho ảnh" ở form sản phẩm. */
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") {

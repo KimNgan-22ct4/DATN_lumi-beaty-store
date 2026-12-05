@@ -38,7 +38,6 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 
 
 def load_model(name: str):
-    """Đọc <name>.json + <name>.pt; build_model lấy số lớp từ T.CLASSES nên đặt lại trước khi dựng."""
     meta = json.loads((MODEL_DIR / f"{name}.json").read_text(encoding="utf-8"))
     T.CLASSES[:] = meta["classes"]
     model = T.build_model(meta.get("arch", "mobilenet_v3_small"), pretrained=False)
@@ -57,14 +56,12 @@ CLASSES = meta["classes"]
 FACE_CROP = meta.get("face_crop", False)
 TTA = meta.get("tta", False)
 
-# Đầu ra "mức dầu" 0 (khô) ... 4 (dầu) của model v3, học theo thang nhãn chi tiết người Việt (xem meta["oil_scale"])
 oil_head = None
 if meta.get("oil_head") and (MODEL_DIR / meta["oil_head"]).exists():
     oil_head = torch.nn.Linear(model.classifier[2].in_features, 1)
     oil_head.load_state_dict(torch.load(MODEL_DIR / meta["oil_head"], map_location="cpu"))
     oil_head.to(device).eval()
 
-# Model tình trạng da (mụn, đốm nâu, đỏ da, nếp nhăn, bình thường) - không bắt buộc
 cond = load_model("conditions") if (MODEL_DIR / "conditions.pt").exists() else None
 
 app = FastAPI(title="Lumi Skin AI")
@@ -98,11 +95,10 @@ def run(m, tf, imgs, tta=True):
 
 
 def run_skin_type(imgs, tta=True):
-    """Xác suất loại da + mức dầu (0-4, None nếu model không có đầu ra mức dầu) cho từng ảnh."""
     batch = torch.stack([preprocess(img) for img in imgs]).to(device)
 
     def once(x):
-        f = model.classifier[:2](model.avgpool(model.features(x)))  # = ConvNeXt.forward, tách lớp cuối
+        f = model.classifier[:2](model.avgpool(model.features(x)))
         probs = torch.softmax(model.classifier[2](f).float(), dim=1)
         oil = oil_head(f).float().squeeze(1) * 4 if oil_head is not None else None
         return probs, oil
@@ -125,7 +121,7 @@ def predict_conditions(images):
     patches, labels = [], []
     for idx, img in enumerate(images):
         regs, _ = skin_regions(img)
-        if not regs:  # có mặt nhưng mọi vùng đều bị loại (tóc che, quá tối...) -> chấm cả ảnh
+        if not regs:
             regs = {"toàn ảnh": img}
         for name, im in regs.items():
             patches.append(im)
@@ -190,7 +186,15 @@ def predict(req: PredictRequest):
 def _warm_up():
     """Chạy thử 1 lần lúc khởi động để nạp xong CUDA / YuNet, tránh lượt khách đầu tiên quá chậm
     (backend chỉ chờ có giới hạn, quá hạn thì báo cáo mất phần đo của model AI)."""
+    import sys
     import time
+    # Khi chạy qua "npm run dev" (concurrently), Windows có thể dùng bảng mã cp1252 cho stdout: in chữ tiếng Việt
+    # sẽ lỗi UnicodeEncodeError và làm service dừng ngay lúc khởi động -> thay ký tự không in được thay vì báo lỗi.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except Exception:
+            pass
     t0 = time.time()
     try:
         img = Image.new("RGB", (640, 640), (205, 160, 140))
@@ -201,8 +205,11 @@ def _warm_up():
         if cond:
             predict_conditions([img])
         print(f"[SkinAI] Đã khởi động xong model ({time.time() - t0:.1f}s)", flush=True)
-    except Exception as e:  # không để lỗi chạy thử làm dừng service
-        print(f"[SkinAI] Chạy thử lúc khởi động lỗi (bỏ qua): {e}", flush=True)
+    except Exception as e:
+        try:
+            print(f"[SkinAI] Chạy thử lúc khởi động lỗi (bỏ qua): {e}", flush=True)
+        except Exception:
+            pass
 
 
 _warm_up()

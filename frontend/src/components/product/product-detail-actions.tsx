@@ -25,7 +25,6 @@ type ProductDetailActionsProps = {
   outOfStock: boolean;
 };
 
-// Detect option group from a key name
 function detectGroup(key: string): "color" | "size" | "other" {
   const k = key.toLowerCase();
   if (k.includes("màu") || k.includes("color") || k.includes("colour") || k.includes("mau"))
@@ -49,7 +48,6 @@ type OptionGroup = {
   options: Array<{ value: string; label: string; swatchColor?: string }>;
 };
 
-// Build option groups from meta colors/sizes and variant data
 function buildOptionGroups(
   metaColors: string[],
   metaSizes: string[],
@@ -65,7 +63,6 @@ function buildOptionGroups(
     Hồng: "#db2777", Tím: "#7c3aed", Beige: "#d4b896", Nâu: "#78350f",
   };
 
-  // Build color index from variants
   for (const v of variants) {
     if (!v.optionValues || typeof v.optionValues !== "object") continue;
     const ov = v.optionValues as Record<string, unknown>;
@@ -142,7 +139,6 @@ function buildOptionGroups(
   };
 }
 
-// Find best matching variantId based on selected color + size
 function findVariantId(
   variants: ProductDetailActionsProps["variants"],
   selectedColor: string,

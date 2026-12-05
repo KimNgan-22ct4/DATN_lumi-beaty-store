@@ -34,18 +34,17 @@ import train as T
 
 ROOT = Path(__file__).parent
 CLASSES = ["combination", "dry", "normal", "oily"]
-FINE = {  # nhãn chi tiết -> (nhóm, mức dầu)
+FINE = {
     "Da khô": ("dry", 0.0), "Da khô nhạy cảm": ("dry", 0.0),
     "Da hỗn hợp thiên khô": ("combination", 1.0),
     "Da thường": ("normal", 2.0), "Da thường đến hỗn hợp thiên dầu nhẹ": ("normal", 2.5),
     "Da hỗn hợp thiên dầu": ("combination", 3.0),
     "Da dầu": ("oily", 4.0), "Da dầu nhạy cảm": ("oily", 4.0),
 }
-SAME_PERSON = {"P046": "P106", "P123": "P137"}  # ảnh trùng người (xem ghi chú trong file nhãn)
+SAME_PERSON = {"P046": "P106", "P123": "P137"}
 
 
 def read_vn_labels(xlsx: Path):
-    """Đọc cột Ảnh + Loại da của file nhãn (không cần openpyxl)."""
     z = zipfile.ZipFile(xlsx)
     ss = []
     if "xl/sharedStrings.xml" in z.namelist():
@@ -57,7 +56,7 @@ def read_vn_labels(xlsx: Path):
         cells = {}
         for ref, attrs, body in re.findall(r'<c r="([A-Z]+)\d+"([^>]*?)(?:/>|>(.*?)</c>)', r, flags=re.S):
             v = re.search(r"<v>(.*?)</v>", body or "")
-            inline = re.search(r"<is>(.*?)</is>", body or "", flags=re.S)  # chữ lưu ngay trong ô (inlineStr)
+            inline = re.search(r"<is>(.*?)</is>", body or "", flags=re.S)
             if v and 't="s"' in attrs:
                 val = ss[int(v.group(1))]
             elif inline:
@@ -72,7 +71,7 @@ def read_vn_labels(xlsx: Path):
 
 class VNDataset(Dataset):
     def __init__(self, items, tf):
-        self.items, self.tf = items, tf  # (ảnh, lớp, mức dầu hoặc nan)
+        self.items, self.tf = items, tf
 
     def __len__(self):
         return len(self.items)
@@ -83,7 +82,6 @@ class VNDataset(Dataset):
 
 
 def forward_feats(model, arch, x):
-    """(đặc trưng trước lớp cuối, logits) — để đầu ra mức dầu dùng chung đặc trưng với đầu ra loại da."""
     if arch.startswith("convnext"):
         f = model.classifier[:2](model.avgpool(model.features(x)))
         return f, model.classifier[2](f)
@@ -136,7 +134,7 @@ def train_one(args, old_items, vn_items, device, log):
     model.to(device)
     oil_head = nn.Linear(feat_dim(model, args.arch), 1).to(device)
 
-    items = old_items + vn_items * args.vn_repeat  # ảnh người Việt ít -> lặp lại để model chú ý
+    items = old_items + vn_items * args.vn_repeat
     counts = np.bincount([it[1] for it in items], minlength=4)
     class_w = torch.tensor(counts.sum() / (4 * np.maximum(counts, 1)), dtype=torch.float32, device=device)
     dl = DataLoader(VNDataset(items, TRAIN_TF), batch_size=args.batch, shuffle=True, drop_last=True)
@@ -223,7 +221,6 @@ def main():
     log(f"Thiết bị {device} | arch={args.arch} | ảnh cũ train/valid/test = {len(old_train)}/{len(old_valid)}/{len(old_test)} "
         f"(test sạch {len(clean_idx)}) | ảnh người Việt = {len(vn)} | đọc ảnh {time.time() - t0:.0f}s")
 
-    # ── 1. Kiểm tra chéo 5 phần theo người ─────────────────────────
     persons = sorted({v["person"] for v in vn})
     rng = random.Random(args.seed); rng.shuffle(persons)
     fold_of = {p: i % args.folds for i, p in enumerate(persons)}
@@ -241,7 +238,6 @@ def main():
     cv = score(cv_probs[used], cv_oil[used], [vn[i]["item"] for i in used])
     log(f"  => Người Việt (kiểm tra chéo): acc={cv['acc']:.1%} macro_f1={cv['macro_f1']:.3f} sai số mức dầu={cv['oil_mae']}")
 
-    # ── 2. Model cuối: cũ + toàn bộ người Việt ──────────────────────
     log("  Model cuối: train trên ảnh cũ + toàn bộ ảnh người Việt")
     model, oil_head = train_one(args, old_train, [v["item"] for v in vn], device, log)
     pv, _ = predict(model, oil_head, args.arch, old_valid, EVAL_TF, device, args.batch)

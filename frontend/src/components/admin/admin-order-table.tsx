@@ -51,7 +51,6 @@ function OrderRowForm({ order }: { order: OrderRow }) {
     FormData
   >(updateOrderStatusAction, null as unknown as AdminActionResult);
 
-  // Show feedback once per state change
   useEffect(() => {
     if (state && state !== prevState.current) {
       prevState.current = state;

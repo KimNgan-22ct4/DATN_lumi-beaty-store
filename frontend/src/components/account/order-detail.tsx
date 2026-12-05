@@ -9,6 +9,11 @@ import { cancelOrderAction, type AccountActionResult } from "@/app/actions/accou
 import { useToast } from "@/components/ui/toast-provider";
 import { useRouter } from "next/navigation";
 import { OrderInvoice, type InvoiceOrder } from "@/components/order/order-invoice";
+import {
+  OrderReviewSection,
+  type ExistingReview,
+  type ReviewableItem,
+} from "@/components/account/order-item-review";
 
 export type AddressData = {
   firstName: string;
@@ -24,6 +29,7 @@ export type AddressData = {
 
 type OrderItem = {
   id: bigint;
+  productId?: bigint | string | null;
   productName: string;
   variantName: string | null;
   sku: string | null;
@@ -58,7 +64,6 @@ type Order = {
   items: OrderItem[];
 };
 
-/** Status label + color class map */
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   pending: { label: "Chờ xử lý", cls: "badge--yellow" },
   awaiting_payment: { label: "Chờ thanh toán", cls: "badge--orange" },
@@ -69,7 +74,6 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   refunded: { label: "Hoàn tiền", cls: "badge--gray" },
 };
 
-/** Status timeline steps in order */
 const STATUS_STEPS = [
   { key: "pending", label: "Chờ xử lý" },
   { key: "awaiting_payment", label: "Chờ thanh toán" },
@@ -97,8 +101,38 @@ function formatAddress(addr?: AddressData | null): string {
   return parts.join(", ");
 }
 
-export function OrderDetailClient({ order }: { order: Order }) {
+function toReviewable(item: OrderItem): ReviewableItem {
+  return {
+    productId: String(item.productId),
+    name: item.productName,
+    variant: item.variantName,
+    image: imageUrl(item.product?.images[0]?.path) || null,
+  };
+}
+
+export function OrderDetailClient({
+  order,
+  reviews = {},
+  reviewDaysLeft = null,
+}: {
+  order: Order;
+  reviews?: Record<string, ExistingReview>;
+  reviewDaysLeft?: number | null;
+}) {
   const router = useRouter();
+  const delivered = order.status.toLowerCase() === "delivered" || order.fulfillmentStatus.toLowerCase() === "delivered";
+  const reviewableItems: ReviewableItem[] = [];
+  const reviewedList: { item: ReviewableItem; review: ExistingReview }[] = [];
+  const seenProducts = new Set<string>();
+  for (const item of order.items) {
+    if (item.productId == null) continue;
+    const pid = item.productId.toString();
+    if (seenProducts.has(pid)) continue;
+    seenProducts.add(pid);
+    const r = reviews[pid];
+    if (!r || r.status === "rejected") reviewableItems.push(toReviewable(item));
+    else reviewedList.push({ item: toReviewable(item), review: r });
+  }
   const { success: toastSuccess, error: toastError } = useToast();
   const prevState = useRef<AccountActionResult | null>(null);
   const [showInvoice, setShowInvoice] = useState(false);
@@ -117,7 +151,6 @@ export function OrderDetailClient({ order }: { order: Order }) {
     FormData
   >(cancelOrderAction, null as unknown as AccountActionResult);
 
-  // Show toast feedback and navigate on cancel
   if (cancelState && cancelState !== prevState.current) {
     prevState.current = cancelState;
     if (cancelState.ok) {
@@ -128,7 +161,6 @@ export function OrderDetailClient({ order }: { order: Order }) {
     }
   }
 
-  // Construct InvoiceOrder shape
   const invoiceOrder: InvoiceOrder = {
     orderNumber: order.orderNumber,
     placedAt: order.placedAt,
@@ -157,7 +189,6 @@ export function OrderDetailClient({ order }: { order: Order }) {
 
   return (
     <div className="od-layout">
-      {/* Invoice Modal Overlay */}
       {showInvoice && (
         <div 
           className="invoice-modal-overlay invoice-no-print" 
@@ -213,10 +244,8 @@ export function OrderDetailClient({ order }: { order: Order }) {
           </div>
         </div>
       )}
-      {/* Left column: items + addresses */}
       <div className="od-main">
 
-        {/* Items */}
         <section className="od-section">
           <h2 className="od-section__title">
             <Package size={16} aria-hidden /> Sản phẩm ({order.items.length})
@@ -261,9 +290,17 @@ export function OrderDetailClient({ order }: { order: Order }) {
               );
             })}
           </div>
+          {delivered ? (
+            <div className="od-review-bar">
+              <OrderReviewSection
+                pendingItems={reviewableItems}
+                reviewed={reviewedList}
+                daysLeft={reviewDaysLeft}
+              />
+            </div>
+          ) : null}
         </section>
 
-        {/* Addresses */}
         <div className="od-address-grid">
           {order.shippingAddress && (
             <section className="od-section">
@@ -291,11 +328,8 @@ export function OrderDetailClient({ order }: { order: Order }) {
         )}
       </div>
 
-      {/* Right column: summary + actions */}
       <aside className="od-sidebar">
-        {/* Status */}
         <div className="od-summary-card">
-          {/* Status timeline */}
           <div className="od-timeline">
             {STATUS_STEPS.map((step, idx) => {
               const isActive = idx === currentStepIdx;
@@ -349,7 +383,6 @@ export function OrderDetailClient({ order }: { order: Order }) {
           )}
         </div>
 
-        {/* Totals */}
         <div className="od-summary-card">
           <h2 className="od-summary-card__title">Tổng kết đơn hàng</h2>
           <div className="od-totals">
@@ -381,7 +414,6 @@ export function OrderDetailClient({ order }: { order: Order }) {
             </div>
           </div>
 
-          {/* Payment method */}
           {order.paymentMethodLabel && (
             <div className="od-payment-info">
               <CreditCard size={14} aria-hidden />
@@ -389,7 +421,6 @@ export function OrderDetailClient({ order }: { order: Order }) {
             </div>
           )}
 
-          {/* Shipping method */}
           {order.shippingMethodLabel && (
             <div className="od-payment-info">
               <Truck size={14} aria-hidden />

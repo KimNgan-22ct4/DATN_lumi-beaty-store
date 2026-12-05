@@ -17,7 +17,6 @@ _cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalfac
 _YUNET_PATH = Path(__file__).parent / "models" / "face_detection_yunet_2023mar.onnx"
 _yunet = cv2.FaceDetectorYN.create(str(_YUNET_PATH), "", (320, 320), 0.7) if _YUNET_PATH.exists() else None
 
-# Vùng da quá ít điểm ảnh màu da (tóc, kính, nền) thì bỏ, không đưa cho model chấm
 MIN_SKIN_FRACTION = 0.55
 
 
@@ -56,7 +55,6 @@ def crop_face(img: Image.Image, margin: float = 0.3) -> tuple[Image.Image, bool]
 
 
 def skin_fraction(img: Image.Image) -> float:
-    """Tỉ lệ điểm ảnh có màu da (ngưỡng YCrCb), dùng để loại vùng toàn tóc / kính / nền."""
     ycc = cv2.cvtColor(np.asarray(img.convert("RGB")), cv2.COLOR_RGB2YCrCb)
     cr, cb = ycc[..., 1], ycc[..., 2]
     return float(((cr >= 133) & (cr <= 180) & (cb >= 77) & (cb <= 135)).mean())
@@ -76,7 +74,6 @@ def skin_regions(img: Image.Image) -> tuple[dict[str, Image.Image], bool]:
 
 
 def skin_region_boxes(img: Image.Image) -> tuple[dict[str, tuple[int, int, int, int]], bool]:
-    """Khung (trái, trên, phải, dưới) của các vùng đủ da; ({}, False) nếu không thấy mặt."""
     img = img.convert("RGB")
     det = detect_face(img)
     if det is None:
@@ -85,14 +82,14 @@ def skin_region_boxes(img: Image.Image) -> tuple[dict[str, tuple[int, int, int, 
     W, H = img.size
 
     if lm is not None:
-        le, re, nose, ml, mr = lm  # "mắt trái" = mắt nằm bên trái ảnh
-        d = float(np.linalg.norm(re - le))  # khoảng cách 2 mắt làm thước đo
+        le, re, nose, ml, mr = lm
+        d = float(np.linalg.norm(re - le))
         eye_c = (le + re) / 2
-        u = (re - le) / max(d, 1e-6)          # trục ngang của khuôn mặt (theo đường nối 2 mắt)
-        v = np.array([-u[1], u[0]])           # trục dọc, hướng xuống cằm
-        m = max(float(np.dot((ml + mr) / 2 - eye_c, v)), 0.8 * d)  # khoảng mắt -> miệng theo trục dọc
+        u = (re - le) / max(d, 1e-6)
+        v = np.array([-u[1], u[0]])
+        m = max(float(np.dot((ml + mr) / 2 - eye_c, v)), 0.8 * d)
 
-        def at(a, b):  # điểm cách tâm 2 mắt a*d theo trục ngang, b theo trục dọc
+        def at(a, b):
             p = eye_c + a * d * u + b * v
             return float(p[0]), float(p[1])
 
@@ -105,7 +102,7 @@ def skin_region_boxes(img: Image.Image) -> tuple[dict[str, tuple[int, int, int, 
             # cằm: dưới miệng 0.45d
             "cằm": (*at(0, m + 0.45 * d), 0.50 * d, 0.30 * d),
         }
-    else:  # Haar không có điểm mốc -> ước lượng theo khung mặt
+    else:
         boxes = {
             "trán": (x + 0.50 * fw, y + 0.15 * fh, 0.50 * fw, 0.18 * fh),
             "má trái": (x + 0.25 * fw, y + 0.62 * fh, 0.24 * fw, 0.24 * fh),
@@ -124,7 +121,6 @@ def skin_region_boxes(img: Image.Image) -> tuple[dict[str, tuple[int, int, int, 
 
 
 def face_regions(face: Image.Image) -> dict[str, Image.Image]:
-    """[Cũ - giữ để tương thích] Chia ảnh vuông quanh mặt theo tỉ lệ cố định. Dùng skin_regions thay thế."""
     w, h = face.size
 
     def box(x0, y0, x1, y1):

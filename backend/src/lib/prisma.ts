@@ -4,7 +4,6 @@ import dotenv from "dotenv";
 import path from "path";
 import fs from "fs";
 
-// Robustly load environment variables
 const envPaths = [
   path.resolve(process.cwd(), ".env"),
   path.resolve(__dirname, "../../.env"),

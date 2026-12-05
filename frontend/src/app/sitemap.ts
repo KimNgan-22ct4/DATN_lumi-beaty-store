@@ -7,7 +7,6 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = getBaseUrl();
 
-  // Static pages
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified: new Date(), changeFrequency: "daily", priority: 1.0 },
     { url: `${base}/shop`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
@@ -19,7 +18,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/wishlist`, lastModified: new Date(), changeFrequency: "never", priority: 0.3 },
   ];
 
-  // Dynamic product pages
   let productRoutes: MetadataRoute.Sitemap = [];
   try {
     const products = await prisma.product.findMany({
@@ -36,7 +34,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Database unavailable at build time — skip dynamic routes
   }
 
-  // Dynamic story/blog pages
   let storyRoutes: MetadataRoute.Sitemap = [];
   try {
     const posts = await prisma.post.findMany({

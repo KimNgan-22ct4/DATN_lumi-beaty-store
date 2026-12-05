@@ -11,7 +11,6 @@ export type AdminActionResult =
   | { ok: true; message?: string }
   | { ok: false; message: string };
 
-/** Valid enum-like values for order statuses */
 const VALID_ORDER_STATUSES = new Set([
   "pending", "processing", "shipped", "delivered", "cancelled",
 ]);
@@ -44,7 +43,7 @@ export async function updateOrderStatusAction(
     select: {
       id: true, orderNumber: true, status: true,
       customerEmail: true, paymentMethodLabel: true, grandTotal: true,
-      shippingAddress: true,
+      shippingAddress: true, deliveredAt: true,
     },
   });
 
@@ -52,7 +51,6 @@ export async function updateOrderStatusAction(
 
   const oldStatus = order.status;
 
-  // Validate at least one field is being updated
   if (!status && !paymentStatus && !fulfillmentStatus) {
     return { ok: false, message: "Không có trường nào được cập nhật." };
   }
@@ -61,7 +59,9 @@ export async function updateOrderStatusAction(
     status?: string;
     paymentStatus?: string;
     fulfillmentStatus?: string;
-  } = {};
+    deliveredAt?: Date;
+    updatedAt?: Date;
+  } = { updatedAt: new Date() };
 
   if (status && !VALID_ORDER_STATUSES.has(status)) {
     return { ok: false, message: `Trạng thái đơn hàng không hợp lệ: "${status}".` };
@@ -76,6 +76,10 @@ export async function updateOrderStatusAction(
   if (status) updateData.status = status;
   if (paymentStatus) updateData.paymentStatus = paymentStatus;
   if (fulfillmentStatus) updateData.fulfillmentStatus = fulfillmentStatus;
+  // Ghi lại ngày giao lần đầu: thời hạn đánh giá 30 ngày tính từ ngày này
+  if ((status === "delivered" || fulfillmentStatus === "delivered") && !order.deliveredAt) {
+    updateData.deliveredAt = new Date();
+  }
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -84,7 +88,6 @@ export async function updateOrderStatusAction(
         data: updateData,
       });
 
-      // Replenish stock if order is cancelled
       if (status === "cancelled" && oldStatus !== "cancelled") {
         const orderItems = await tx.orderItem.findMany({
           where: { orderId: orderId },
@@ -109,7 +112,6 @@ export async function updateOrderStatusAction(
 
   revalidatePath("/admin/orders");
   revalidatePath(`/admin/orders/${orderId}`);
-  // Send status update email (fire-and-forget)
   if (order.customerEmail) {
     const addr = order.shippingAddress as Record<string, string> | null;
     const customerName = addr ? [addr.firstName, addr.lastName].filter(Boolean).join(" ") : order.customerEmail;

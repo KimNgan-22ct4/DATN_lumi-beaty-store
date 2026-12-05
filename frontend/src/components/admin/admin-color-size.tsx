@@ -26,7 +26,6 @@ const COLOR_PRESETS = [
   { name: "Vàng Gold", value: "#ca8a04" },
 ];
 
-// Cosmetic volume / shade presets
 const VOLUME_PRESETS = [
   "5ml", "10ml", "15ml", "20ml", "25ml", "30ml",
   "50ml", "60ml", "75ml", "100ml", "120ml", "150ml",
@@ -77,7 +76,6 @@ export function AdminColorSize({ productId: _productId, colors, sizes, onChange 
     <div className="admin-form-card">
       <h2 className="admin-form-card__title">Màu sắc / Shade & Dung tích / Volume</h2>
 
-      {/* Màu sắc / Shade */}
       <div className="form-field">
         <label>Màu sắc / Shade (tông son, bảng phấn…)</label>
         <div className="color-size-tags">
@@ -137,7 +135,6 @@ export function AdminColorSize({ productId: _productId, colors, sizes, onChange 
         </div>
       </div>
 
-      {/* Dung tích / Volume */}
       <div className="form-field">
         <label>Dung tích / Volume (ml, g, oz…)</label>
         <div className="color-size-tags">

@@ -12,7 +12,6 @@ const PUBLIC_DIR = path.join(process.cwd(), "public");
 const UPLOAD_PREFIX = "/uploads";
 // Chỉ 2 thư mục này chứa ảnh sản phẩm; không bao giờ xóa file ở nơi khác trong public/
 const DELETABLE_PREFIXES = ["/uploads/", "/product-images/"];
-// sharp báo AVIF là "heif"
 const ALLOWED_FORMATS = new Set(["jpeg", "png", "webp", "heif"]);
 const MAX_SIDE = 2000;
 const THUMB_SIDE = 400;
@@ -92,7 +91,6 @@ export function mediaWhere(q: string, categoryIds: MediaCategoryScope = []): Pri
   const contains = { contains: q, mode: "insensitive" as const };
   return {
     AND: [
-      // Ảnh đang gắn sản phẩm theo danh mục của sản phẩm; ảnh chưa gắn theo danh mục riêng của ảnh
       categoryIds === MEDIA_UNCATEGORIZED
         ? { categoryId: null, productImages: { none: { product: { primaryCategoryId: { not: null } } } } }
         : categoryIds.length
@@ -132,7 +130,6 @@ export function mediaWhere(q: string, categoryIds: MediaCategoryScope = []): Pri
   };
 }
 
-/** Cây danh mục sản phẩm, giống danh mục ở trang Sản phẩm. */
 export async function getMediaCategories(): Promise<MediaCategory[]> {
   const categories = await prisma.category.findMany({
     where: { isActive: true },
@@ -151,7 +148,6 @@ export async function getMediaCategories(): Promise<MediaCategory[]> {
     }));
 }
 
-/** Id danh mục cần lọc: chọn danh mục cha thì tính cả các danh mục con. */
 export function resolveCategoryIds(tree: MediaCategory[], categoryId: string | undefined): MediaCategoryScope {
   if (categoryId === MEDIA_UNCATEGORIZED) return MEDIA_UNCATEGORIZED;
   for (const parent of tree) {
@@ -176,7 +172,6 @@ export async function listMedia(q: string, page: number, categoryIds: MediaCateg
     select: mediaSelect,
   });
 
-  // Ảnh chưa gắn mà trùng nội dung với ảnh sản phẩm: lấy tên sản phẩm để dễ nhận ra
   const hashes = rows.flatMap((row) => (row.productImages.length === 0 && row.hash ? [row.hash] : []));
   const twins = hashes.length
     ? await prisma.mediaAsset.findMany({

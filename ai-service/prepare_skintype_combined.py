@@ -1,19 +1,3 @@
-"""
-Gộp bộ Roboflow "Skin Type" (4.093 ảnh) vào dữ liệu train của model loại da, có lọc chặt.
-
-    .venv/Scripts/python prepare_skintype_combined.py
-
-Kết quả: data/skintype_combined/{train,valid,test}/{combination,dry,normal,oily}
-  - valid / test: GIỮ NGUYÊN của dataset_skintype_vit_final_crop (để so sánh công bằng với model hiện tại)
-  - train: train của bộ chính + ảnh Roboflow đã lọc
-Lọc ảnh Roboflow:
-  1. chỉ giữ ảnh YuNet tìm thấy khuôn mặt (có điểm mốc) -> cắt vùng mặt giống bộ chính
-  2. mỗi ảnh gốc Roboflow ("xxx_jpg.rf.<mã>" -> "xxx_jpg") chỉ giữ 1 bản (bỏ bản augment / -Copy)
-  3. bỏ ảnh gần trùng nhau trong chính Roboflow; nhóm trùng có nhãn mâu thuẫn -> bỏ cả nhóm
-  4. bỏ mọi ảnh trùng ảnh gốc / gần trùng / là bản lật ngang của ẢNH VALID hoặc TEST bộ chính (chống rò rỉ)
-  5. bỏ ảnh trùng với ảnh train bộ chính (không thêm dữ liệu mới)
-"""
-
 import json
 import re
 import shutil
@@ -54,7 +38,6 @@ def main():
         raise SystemExit(f"{OUT} đã tồn tại - xóa trước khi chạy lại")
     stats = Counter()
 
-    # Bộ chính: chép nguyên, lấy hash + tên gốc để chống rò rỉ
     main_files = {s: sorted(p for p in (MAIN / s).rglob("*") if p.suffix.lower() in IMG_EXT) for s in ("train", "valid", "test")}
     eval_hash, train_hash, eval_src, train_src = [], [], set(), set()
     for s, fs in main_files.items():
@@ -76,7 +59,6 @@ def main():
     eval_src.discard(None)
     train_src.discard(None)
 
-    # Roboflow: gom theo ảnh gốc, chỉ giữ 1 bản / ảnh gốc
     rows = read_split(ROBO / "train") + read_split(ROBO / "valid") + read_split(ROBO / "test")
     stats["Roboflow: ảnh gốc (kể cả bản augment)"] = len(rows)
     by_src = {}
@@ -110,7 +92,6 @@ def main():
             continue
         cands.append({"key": key, "label": label, "face": face, "h": h})
 
-    # Gần trùng trong chính Roboflow
     kept, bank = [], []
     for c in cands:
         if bank and min_dist(np.array(bank), c["h"]) <= HAMMING:

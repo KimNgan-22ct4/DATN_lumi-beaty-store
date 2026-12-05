@@ -38,7 +38,6 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
 
   const selectedCategoryId = product.categoryRelations[0]?.categoryId.toString() ?? "";
 
-  // Parse meta JSON for colors/sizes
   const meta = (product.meta ?? {}) as Record<string, unknown>;
   const colors = Array.isArray(meta.colors) ? (meta.colors as string[]) : [];
   const sizes = Array.isArray(meta.sizes) ? (meta.sizes as string[]) : [];

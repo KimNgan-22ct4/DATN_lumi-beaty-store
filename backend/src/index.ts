@@ -46,7 +46,6 @@ app.use(cors({
 // Soi da gửi tối đa 3 ảnh base64 -> cần giới hạn lớn hơn mặc định 100kb
 app.use(express.json({ limit: "30mb" }));
 
-// Custom JSON replacer to handle BigInt serialization
 app.set("json replacer", (key: any, value: any) => {
   if (typeof value === "bigint") {
     return value.toString();
@@ -54,7 +53,6 @@ app.set("json replacer", (key: any, value: any) => {
   return value;
 });
 
-// Chatbot categories definitions
 const SKIN_TYPE_CATEGORIES: Record<string, string[]> = {
   "da dầu":      ["cleanser","makeup-remover-liquid","makeup-remover-oil","serum","toner","sunscreen","skincare"],
   "da khô":      ["moisturizer","mask","serum","skincare"],
@@ -170,7 +168,6 @@ async function searchSimilarProducts(keywords: string[]) {
   }));
 }
 
-// REST Endpoints
 app.get("/api/navigation", async (req, res) => {
   try {
     const data = await getNavigationData();
@@ -374,7 +371,7 @@ function cleanHtmlForChat(html: string): string {
     .replace(/<strong>/gi, "**")
     .replace(/<\/strong>/gi, "**")
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]*>/g, "") // Strip any other tags
+    .replace(/<[^>]*>/g, "")
     .trim();
 }
 
@@ -460,10 +457,7 @@ app.post("/api/chat", async (req, res) => {
   try {
     const { message = "", state = {}, imageType, history, skinProfile } = req.body || {};
 
-    // Check if Gemini is configured.
-    // If YES, run the intelligent AI chatbot flow.
     if (isGeminiConfigured()) {
-      // 1. Handle image upload from customer if they sent an image in history
       const latestHistoryMessage = history && history.length > 0 ? history[history.length - 1] : null;
       const base64Image = latestHistoryMessage?.image || null;
 
@@ -496,7 +490,6 @@ app.post("/api/chat", async (req, res) => {
         }
       }
 
-      // 2. Regular text message (1-step Gemini call: local intent + RAG + Gemini synthesis)
       try {
         const intentData = await analyzeUserIntent(message, history || []);
         // Khách đã gửi kết quả phân tích tình trạng da sang chat: câu hỏi không nói loại da / vấn đề da
@@ -546,7 +539,6 @@ app.post("/api/chat", async (req, res) => {
     const msg = message.toLowerCase().trim();
     const msgClean = stripAccents(msg);
 
-    // 1. Image upload processing
     if (imageType) {
       const category = imageType.includes("skincare") ? "skincare" : imageType.includes("makeup") ? "trang điểm" : "sản phẩm làm đẹp";
       return res.json({
@@ -556,7 +548,6 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    // 2. Pre-process product consultation search
     const originalWords = message.toLowerCase().trim().split(/\s+/).filter((w: string) => w.length >= 2);
     const cleanWords = msgClean.split(/\s+/).filter((w: string) => w.length >= 2);
     const allWords = [...new Set([...originalWords, ...cleanWords])];
@@ -573,7 +564,6 @@ app.post("/api/chat", async (req, res) => {
     ]);
     const productKeywords = allWords.filter((w: string) => !stopWords.has(w));
     
-    // Expand search keywords for base makeup cushion / foundation to return both types
     if (msgClean.includes("cushion") || msgClean.includes("kem nen") || message.toLowerCase().includes("kem nền") || msgClean.includes("foundation") || msgClean.includes("phan nuoc") || message.toLowerCase().includes("phấn nước")) {
       if (!productKeywords.includes("cushion")) productKeywords.push("cushion");
       if (!productKeywords.includes("kem nền")) productKeywords.push("kem nền");
@@ -582,19 +572,14 @@ app.post("/api/chat", async (req, res) => {
     }
 
     const UNIQUE_PRODUCT_KEYWORDS = new Set([
-      // Brands
       "skin1004", "maybelline", "cocoon", "anessa", "sauvage", "dior", "chanel", "laneige", "clio", "mistine", "judydoll", "3ce", "silkygirl", "bioderma", "romand", "peripera", "bbia", "focallure", "colorkey", "klairs", "dr.pepti", "dr pepti", "cnp", "cnp laboratory",
-      // Categories & Product types
       "cushion", "son", "lipstick", "lip", "serum", "toner", "cleanser", "shampoo", "conditioner", "sunscreen", "foundation", "cream", "mask", "blush", "mascara", "eyeliner", "eyebrow", "eyeshadow", "powder", "concealer", "perfume", "mist",
-      // Key vietnamese product keywords (with and without accents!)
       "phan nuoc", "phấn nước", "sua rua mat", "sữa rửa mặt", "tay trang", "tẩy trang", "kem chong nang", "kem chống nắng", "kem nen", "kem nền", "kem duong", "kem dưỡng", "mat na", "mặt nạ", "dau goi", "dầu gội", "dau xa", "dầu xả", "nuoc hoa", "nước hoa", "xit thom", "xịt thơm", "phan ma", "phấn má", "phan phu", "phấn phủ", "ke mat", "kẻ mắt", "chi ke may", "chì kẻ mày", "phan mat", "phấn mắt", "che khuyet diem", "che khuyết điểm",
-      // Specific named items
       "hau giang", "hậu giang", "hung yen", "hưng yên", "dak lak", "đắk lắk", "pomelo", "centella", "madagascar",
       "wishes", "santal", "night", "rose", "winter melon"
     ]);
     const hasUniqueKeyword = productKeywords.some((kw: string) => UNIQUE_PRODUCT_KEYWORDS.has(kw));
     
-    // We only trigger product consultation search if we are in free-form steps OR the message contains a unique brand keyword
     const shouldSearchProduct = (
       state.step === "greeting" || 
       state.step === "free" || 
@@ -661,7 +646,6 @@ app.post("/api/chat", async (req, res) => {
             if (hasSlugMatch) score += 2;
           });
           
-          // Negative constraints: penalize products that are of wrong types
           const queryHasBlush = productKeywords.some((kw: string) => ["ma", "hong", "blush", "blusher", "makeup", "trang diem", "trang", "diem"].includes(kw));
           const prodHasBlush = nameClean.includes("ma hong") || nameClean.includes("blush") || nameClean.includes("blusher") || slugClean.includes("blush");
           if (prodHasBlush && !queryHasBlush) {
@@ -741,14 +725,12 @@ app.post("/api/chat", async (req, res) => {
             if (selectedFoundations.length >= 2) break;
           }
 
-          // Alternate them
           const maxLen = Math.max(selectedCushions.length, selectedFoundations.length);
           for (let i = 0; i < maxLen; i++) {
             if (selectedCushions[i]) selectedProducts.push(selectedCushions[i]);
             if (selectedFoundations[i]) selectedProducts.push(selectedFoundations[i]);
           }
 
-          // Fill if under 5
           if (selectedProducts.length < 5) {
             const remaining = [...cushions, ...foundations].filter(item => !selectedProducts.find(s => s.id === item.product.id));
             for (const item of remaining) {
@@ -762,7 +744,6 @@ app.post("/api/chat", async (req, res) => {
             }
           }
 
-          // Fill with others
           if (selectedProducts.length < 5) {
             for (const item of others) {
               const br = getBrandOfProduct(item.product.name);
@@ -777,7 +758,6 @@ app.post("/api/chat", async (req, res) => {
         } else if (isLipQuery) {
           const brandCounts: Record<string, number> = {};
           
-          // Pass 1: select at most 1 product per brand
           for (const item of sortedRanked) {
             const p = item.product;
             const brand = getBrandOfProduct(p.name);
@@ -788,7 +768,6 @@ app.post("/api/chat", async (req, res) => {
             if (selectedProducts.length >= 5) break;
           }
           
-          // Pass 2: fill if not enough unique brands
           if (selectedProducts.length < 5) {
             for (const item of sortedRanked) {
               const p = item.product;
@@ -799,7 +778,6 @@ app.post("/api/chat", async (req, res) => {
             }
           }
         } else {
-          // Standard selection logic
           const brandCounts: Record<string, number> = {};
           const typeCounts: Record<string, number> = {};
           
@@ -849,7 +827,6 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    // If new product(s) are found, switch context immediately!
     if (matchedProducts.length > 0) {
       const topProduct = matchedProducts[0];
       const details = getProductConsultationDetails(topProduct);
@@ -898,7 +875,6 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    // 3. Handle follow-up questions for currently consulted product
     if (state.step === "product_consultation" && state.consultedProductId) {
       const product = await prisma.product.findUnique({
         where: { id: BigInt(state.consultedProductId) },
@@ -912,7 +888,6 @@ app.post("/api/chat", async (req, res) => {
         const details = getProductConsultationDetails(product);
         const priceFormatted = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(Number(product.priceMin ?? 0));
         
-        // A. How to use / usage
         if (msgClean.includes("huong dan") || msgClean.includes("cach dung") || msgClean.includes("su dung") || msgClean.includes("dung nhu the nao") || msgClean.includes("dung the nao") || msgClean.includes("su dung dung")) {
           return res.json({
             reply: `📖 **Hướng dẫn sử dụng cho ${product.name}:**\n\n${details.usage}\n\nBạn có muốn hỏi thêm gì về thành phần hay cách đặt mua không? 😊`,
@@ -921,7 +896,6 @@ app.post("/api/chat", async (req, res) => {
           });
         }
         
-        // B. Ingredients
         if (msgClean.includes("thanh phan") || msgClean.includes("ingredient") || msgClean.includes("chua chat gi") || msgClean.includes("co chat gi") || msgClean.includes("thanh phan chinh")) {
           return res.json({
             reply: `🧪 **Thành phần chính của ${product.name}:**\n\n${details.ingredients}\n\nSản phẩm 100% chính hãng đã qua kiểm định khắt khe của Lumi Beauty! ✨`,
@@ -930,7 +904,6 @@ app.post("/api/chat", async (req, res) => {
           });
         }
         
-        // C. Skin suitability
         if (msgClean.includes("da gi") || msgClean.includes("da nao") || msgClean.includes("phu hop da") || msgClean.includes("phu hop voi da") || msgClean.includes("da dau") || msgClean.includes("da kho")) {
           return res.json({
             reply: `⚖️ **Sự phù hợp của ${product.name} đối với loại da:**\n\n${details.suitable}\n\nLumi Beauty cam kết tư vấn chuẩn routine khoa học cho bạn! 🌸`,
@@ -939,7 +912,6 @@ app.post("/api/chat", async (req, res) => {
           });
         }
         
-        // D. Reviews
         if (msgClean.includes("danh gia") || msgClean.includes("review") || msgClean.includes("tot khong") || msgClean.includes("co tot")) {
           const dbReviews = await prisma.review.findMany({
             where: { productId: product.id, status: "published" },
@@ -964,7 +936,6 @@ app.post("/api/chat", async (req, res) => {
           });
         }
         
-        // E. Purchase / Order
         if (msgClean.includes("dat mua") || msgClean.includes("mua ngay") || msgClean.includes("mua") || msgClean.includes("dat hang") || msgClean.includes("order") || msgClean.includes("mua san pham")) {
           const productList = [{
             id: product.id.toString(),
@@ -984,7 +955,6 @@ app.post("/api/chat", async (req, res) => {
           });
         }
 
-        // F. Reset context if they explicitly request another product or general consultation
         if (msgClean.includes("xem san pham khac") || msgClean.includes("khac") || msgClean.includes("san pham khac")) {
           return res.json({
             reply: "Bạn muốn mình tư vấn dòng sản phẩm nào khác? 🌸",
@@ -995,7 +965,6 @@ app.post("/api/chat", async (req, res) => {
       }
     }
 
-    // 4. Fallback to image options step handlers
     if (state.step === "image_received" || state.step === "image_question") {
       if (msgClean.includes("phu hop") || msgClean.includes("da")) {
         return res.json({
@@ -1156,7 +1125,6 @@ app.post("/api/chat", async (req, res) => {
         });
       }
 
-      // Fallback check if they just typed something like Sauvage/Chanel directly
       const fragProducts = await prisma.product.findMany({
         where: {
           status: "published", stockStatus: "instock",
@@ -1386,7 +1354,6 @@ app.post("/api/chat", async (req, res) => {
       }
 
       if (msgClean.includes("son")) {
-        // Enforce brand diversity for son
         const products = await prisma.product.findMany({
           where: {
             status: "published", stockStatus: "instock",
@@ -1402,7 +1369,6 @@ app.post("/api/chat", async (req, res) => {
         const selectedProducts: typeof products = [];
         const brandsSeen = new Set<string>();
 
-        // Pass 1: Select at most 1 product per brand
         for (const p of products) {
           const brand = getBrandOfProduct(p.name);
           if (brand === "other" || !brandsSeen.has(brand)) {
@@ -1412,7 +1378,6 @@ app.post("/api/chat", async (req, res) => {
           if (selectedProducts.length >= 4) break;
         }
 
-        // Pass 2: Fallback to fill the list if not enough unique brands
         if (selectedProducts.length < 4) {
           for (const p of products) {
             if (!selectedProducts.find(s => s.id === p.id)) {
@@ -1440,7 +1405,6 @@ app.post("/api/chat", async (req, res) => {
       }
 
       if (msgClean.includes("kem nen") || msgClean.includes("cushion")) {
-        // Enforce both foundation and cushion are present
         const products = await prisma.product.findMany({
           where: {
             status: "published", stockStatus: "instock",
@@ -1468,14 +1432,12 @@ app.post("/api/chat", async (req, res) => {
         const fTake = foundations.slice(0, 2);
         const cTake = cushions.slice(0, 2);
         
-        // Alternate them
         const maxLen = Math.max(fTake.length, cTake.length);
         for (let i = 0; i < maxLen; i++) {
           if (fTake[i]) selected.push(fTake[i]);
           if (cTake[i]) selected.push(cTake[i]);
         }
 
-        // Fill if not enough
         if (selected.length < 4) {
           for (const p of products) {
             if (!selected.find(s => s.id === p.id)) {
@@ -1636,7 +1598,6 @@ app.post("/api/chat", async (req, res) => {
       const isLipstick = msgClean.includes("son") || msgClean.includes("lipstick") || msgClean.includes("lip");
 
       if (isLipstick) {
-        // Enforce brand diversity for son
         const products = await prisma.product.findMany({
           where: {
             status: "published", stockStatus: "instock",
@@ -1652,7 +1613,6 @@ app.post("/api/chat", async (req, res) => {
         const selectedProducts: typeof products = [];
         const brandsSeen = new Set<string>();
 
-        // Pass 1: Select at most 1 product per brand
         for (const p of products) {
           const brand = getBrandOfProduct(p.name);
           if (brand === "other" || !brandsSeen.has(brand)) {
@@ -1662,7 +1622,6 @@ app.post("/api/chat", async (req, res) => {
           if (selectedProducts.length >= 4) break;
         }
 
-        // Pass 2: Fallback to fill the list if not enough unique brands
         if (selectedProducts.length < 4) {
           for (const p of products) {
             if (!selectedProducts.find(s => s.id === p.id)) {
@@ -1690,7 +1649,6 @@ app.post("/api/chat", async (req, res) => {
       }
 
       if (isBaseMakeup) {
-        // Enforce both foundation and cushion are present
         const products = await prisma.product.findMany({
           where: {
             status: "published", stockStatus: "instock",
@@ -1718,14 +1676,12 @@ app.post("/api/chat", async (req, res) => {
         const fTake = foundations.slice(0, 2);
         const cTake = cushions.slice(0, 2);
         
-        // Alternate them
         const maxLen = Math.max(fTake.length, cTake.length);
         for (let i = 0; i < maxLen; i++) {
           if (fTake[i]) selected.push(fTake[i]);
           if (cTake[i]) selected.push(cTake[i]);
         }
 
-        // Fill if not enough
         if (selected.length < 4) {
           for (const p of products) {
             if (!selected.find(s => s.id === p.id)) {
@@ -1752,7 +1708,6 @@ app.post("/api/chat", async (req, res) => {
         });
       }
 
-      // Default fallback matching logic
       const makeupMap: Record<string, { slug: string; label: string }> = {
         "phấn má":   { slug:"blush",               label:"Phấn má hồng 🌸" },
         "má hồng":   { slug:"blush",               label:"Phấn má hồng 🌸" },
@@ -1914,7 +1869,6 @@ app.post("/api/skin-analysis", async (req, res) => {
     const report = await analyzeSkinMultiAngle(images, userNotes, quizAnswers);
     return res.json(report);
   } catch (error: any) {
-    // SkinAnalysisError mang mã 400 (ảnh không hợp lệ) / 503 (chưa phân tích được) và câu báo cho người dùng
     const status = typeof error?.status === "number" ? error.status : 500;
     if (status >= 500) console.error("Error in /api/skin-analysis route:", error);
     return res.status(status).json({ error: error.message || "Lỗi xử lý soi da AI" });

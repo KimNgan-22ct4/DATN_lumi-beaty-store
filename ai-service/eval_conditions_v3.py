@@ -1,22 +1,3 @@
-"""
-So sánh model tình trạng da cũ và mới trên cùng các bài kiểm tra (không dùng dữ liệu train).
-
-    .venv/Scripts/python eval_conditions_v3.py --new runs/cond_v3_convnext
-
-Bài kiểm tra:
-  A. test cũ conditions_v1 (318 ảnh): accuracy, macro-F1, recall từng lớp
-  B. ACNE04 holdout (người chưa từng train): độ nhạy theo mức mụn, chấm như server
-  C. Báo nhầm: vùng da không có nốt trong holdout + ảnh da thường trong test cũ
-  D. 8 selfie người Việt (3 ảnh có mụn, 5 ảnh không), ngưỡng 50% như web
-
-Model mới chỉ đạt khi thỏa cả (chốt trước khi train):
-  1. Độ nhạy holdout cao hơn model cũ
-  2. Macro-F1 test cũ không giảm quá 1 điểm %
-  3. Tỉ lệ báo nhầm trên vùng sạch và ảnh da thường không tăng quá 2 điểm %
-  4. Nhận ra ít nhất 2/3 selfie có mụn, và không báo nhầm trên selfie không mụn nhiều hơn model cũ
-     (thêm từ vòng v4, chốt trước khi train; chỉ 8 ảnh nên chỉ là kiểm tra tối thiểu)
-"""
-
 import argparse
 import json
 import re
@@ -60,7 +41,6 @@ def probs_of(bundle, images):
 
 
 def score_image(bundle, im):
-    """Giống server.predict_conditions: chấm từng vùng; không có vùng -> chấm cả ảnh."""
     boxes, _ = skin_region_boxes(im)
     regions = [im.crop(b) for b in boxes.values()] or [im]
     rows = probs_of(bundle, regions)
@@ -99,7 +79,6 @@ def holdout(bundle):
         b["any_top"] += s["any_top_acne"]
         b["p50"] += s["acne"] >= ACNE_THR
 
-        # Vùng không có nốt nào theo cả hai bộ nhãn: model báo mụn là báo nhầm
         original, v2 = lesions[it["file"]]
         if v2 is None:
             continue

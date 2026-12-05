@@ -27,7 +27,6 @@ import {
   Heart,
 } from "lucide-react";
 
-// ── Types ──────────────────────────────────────────────────────────────────
 interface DashboardData {
   allOrders: number;
   allCustomers: number;
@@ -77,7 +76,6 @@ interface DashboardData {
   }>;
 }
 
-// ── Design tokens ───────────────────────────────────────────────────────────
 const S = {
   page: {
     padding: "1.5rem 2rem",
@@ -168,7 +166,6 @@ const S = {
     color: "#aaa",
     marginBottom: "0.25rem",
   },
-  headerDesc: { fontSize: "0.85rem", color: "#888", marginTop: "0.375rem" },
   empty: {
     textAlign: "center" as const,
     padding: "2.5rem",
@@ -277,7 +274,6 @@ const S = {
   }),
 };
 
-// ── Status map ─────────────────────────────────────────────────────────────
 const STATUS_COLOR: Record<string, string> = {
   pending: "#888888",
   confirmed: "#b8860b",
@@ -323,7 +319,6 @@ function timeAgo(iso: string) {
   return `${Math.floor(hr / 24)}d trước`;
 }
 
-// ── Icons ───────────────────────────────────────────────────────────────────
 const ICONS: Record<string, React.ReactNode> = {
   revenue: <DollarSign size={18} />,
   orders: <ShoppingCart size={18} />,
@@ -369,7 +364,6 @@ const ICONS: Record<string, React.ReactNode> = {
   dollar: <DollarSign size={18} />,
 };
 
-// ── Tooltips ────────────────────────────────────────────────────────────────
 function CurrencyTooltip({
   active,
   payload,
@@ -436,7 +430,6 @@ function CountTooltip({
   );
 }
 
-// ── Shared sub-components ────────────────────────────────────────────────────
 function PeriodTabs({
   value,
   onChange,
@@ -572,7 +565,6 @@ function KpiCard({
   );
 }
 
-// ── Main ────────────────────────────────────────────────────────────────────
 export default function ReportsDashboard({ data }: { data: DashboardData }) {
   const [chartPeriod, setChartPeriod] = useState<"7" | "30" | "90">("30");
   const [activeTab, setActiveTab] = useState<
@@ -611,19 +603,15 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
     { key: "reviews", label: "Đánh giá", icon: ICONS.star },
   ] as const;
 
-  // Reusable grid layout helper
   const gridItem = (n: number) => ({ gridColumn: `span ${n}` } as React.CSSProperties);
 
   return (
     <div style={S.page}>
-      {/* ── Header ── */}
       <div style={{ marginBottom: "2rem" }}>
         <div style={S.headerSub}>Marketing</div>
         <div style={S.headerTitle}>Báo cáo &amp; Phân tích</div>
-        <div style={S.headerDesc}>Dữ liệu cập nhật theo thời gian thực</div>
       </div>
 
-      {/* ── Tab nav ── */}
       <div
         style={{
           display: "flex",
@@ -646,12 +634,8 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
         ))}
       </div>
 
-      {/* ═══════════════════════════════════════════════
-          OVERVIEW
-      ════════════════════════════════════════════════ */}
       {activeTab === "overview" && (
         <>
-          {/* KPI row */}
           <div style={{ ...S.grid, marginBottom: "1.5rem" }}>
             <div style={gridItem(2)}>
               <KpiCard
@@ -709,7 +693,6 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
             </div>
           </div>
 
-          {/* Revenue chart + Funnel */}
           <div style={{ ...S.twoCol, marginBottom: "1.5rem" }}>
             <Panel
               header={
@@ -828,7 +811,6 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
             </Panel>
           </div>
 
-          {/* Period comparison + Status */}
           <div style={{ ...S.twoCol, marginBottom: "1.5rem" }}>
             <Panel header={<PanelHeader title="So sánh theo kỳ" />}>
               {[
@@ -955,7 +937,6 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
             </Panel>
           </div>
 
-          {/* Payment + Geo */}
           <div style={{ ...S.twoCol, marginBottom: "1.5rem" }}>
             <Panel
               header={<PanelHeader title="Phương thức thanh toán" subtitle="30 ngày gần nhất" />}
@@ -1099,7 +1080,6 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
             </Panel>
           </div>
 
-          {/* Coupons */}
           {data.couponUsage.length > 0 && (
             <div style={{ marginBottom: "1.5rem" }}>
               <Panel
@@ -1168,9 +1148,6 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
         </>
       )}
 
-      {/* ═══════════════════════════════════════════════
-          PRODUCTS
-      ════════════════════════════════════════════════ */}
       {activeTab === "products" && (
         <>
           <div style={{ marginBottom: "1.5rem" }}>
@@ -1295,7 +1272,6 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
           </div>
 
           <div style={{ ...S.twoCol, marginBottom: "1.5rem" }}>
-            {/* Top Categories */}
             <Panel
               header={
                 <PanelHeader
@@ -1375,7 +1351,6 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
               )}
             </Panel>
 
-            {/* Rating Distribution */}
             <Panel
               header={<PanelHeader title="Phân bố đánh giá" subtitle="Tất cả sản phẩm" />}
             >
@@ -1425,7 +1400,6 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
             </Panel>
           </div>
 
-          {/* Coupon Usage in Products */}
           {data.couponUsage.length > 0 && (
             <div style={{ marginBottom: "1.5rem" }}>
               <Panel
@@ -1493,9 +1467,6 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
         </>
       )}
 
-      {/* ═══════════════════════════════════════════════
-          CUSTOMERS
-      ════════════════════════════════════════════════ */}
       {activeTab === "customers" && (
         <>
           <div style={{ ...S.grid, marginBottom: "1.5rem" }}>
@@ -1784,9 +1755,6 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
         </>
       )}
 
-      {/* ═══════════════════════════════════════════════
-          ORDERS
-      ════════════════════════════════════════════════ */}
       {activeTab === "orders" && (
         <>
           <div style={{ ...S.grid, marginBottom: "1.5rem" }}>
@@ -2075,9 +2043,6 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
         </>
       )}
 
-      {/* ═══════════════════════════════════════════════
-          REVIEWS
-      ════════════════════════════════════════════════ */}
       {activeTab === "reviews" && (
         <>
           <div style={{ ...S.grid, marginBottom: "1.5rem" }}>
@@ -2261,7 +2226,6 @@ export default function ReportsDashboard({ data }: { data: DashboardData }) {
             </Panel>
           </div>
 
-          {/* Recent Reviews List */}
           {data.recentReviews && data.recentReviews.length > 0 && (
             <div style={{ marginBottom: "1.5rem" }}>
               <Panel header={<PanelHeader title="Đánh giá gần đây" subtitle="Mới nhất" />}>

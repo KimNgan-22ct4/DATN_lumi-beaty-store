@@ -1,9 +1,3 @@
-"""
-Gửi vài ảnh trong tập test tới service đang chạy để kiểm tra /predict.
-
-    .venv/Scripts/python test_predict.py --data "C:/Users/LAPTOP MSI/Downloads/Skin Type.v1i.multiclass" --n 3
-"""
-
 import argparse
 import base64
 import json

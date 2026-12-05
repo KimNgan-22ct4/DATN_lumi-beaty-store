@@ -15,7 +15,6 @@ function ResetForm({ token }: { token: string }) {
     null,
   );
 
-  // Read token from URL on mount (client-side only)
   const [urlToken, _setUrlToken] = useState(token);
 
   useEffect(() => {

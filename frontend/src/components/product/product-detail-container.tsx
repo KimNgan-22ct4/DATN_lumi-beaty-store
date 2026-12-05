@@ -98,7 +98,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
   const { success: toastSuccess, error: toastError } = useToast();
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
-  // Group options from variants
   const colorMap = useMemo(() => {
     const map = new Map<string, { variantId: bigint; price: bigint; compareAtPrice: bigint | null; imagePath: string | null }>();
     product.variants.forEach((v, idx) => {
@@ -161,12 +160,10 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [wishlistToggling, setWishlistToggling] = useState(false);
 
-  // Re-sync image when color changes
   useEffect(() => {
     if (!selectedColor) return;
     const colorInfo = colorMap.get(selectedColor);
     if (colorInfo?.imagePath) {
-      // Find index of this image in display images
       const idx = displayImages.findIndex((img) => img.path === colorInfo.imagePath);
       if (idx !== -1) {
         setActiveImageIndex(idx);
@@ -174,7 +171,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
     }
   }, [selectedColor, colorMap, displayImages]);
 
-  // Find currently active variant matching both color and size
   const activeVariant = useMemo(() => {
     for (const v of product.variants) {
       if (!v.optionValues || typeof v.optionValues !== "object") continue;
@@ -191,7 +187,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
         return v;
       }
     }
-    // Fallback if size isn't matched exactly
     if (selectedColor) {
       for (const v of product.variants) {
         if (!v.optionValues || typeof v.optionValues !== "object") continue;
@@ -206,7 +201,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
     return product.variants.find((v) => v.isDefault) ?? product.variants[0] ?? null;
   }, [product.variants, selectedColor, selectedSize]);
 
-  // Handle wishlisting
   async function handleWishlistToggle() {
     setWishlistToggling(true);
     const fd = new FormData();
@@ -222,7 +216,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
     }
   }
 
-  // Handle add-to-cart action
   const [cartState, cartAction, cartPending] = useActionState(
     (_s: CommerceActionResult | null, formData: FormData) => addToCartAction(formData),
     null
@@ -234,7 +227,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
     }
   }, [cartState]);
 
-  // Specs extraction
   const meta = (product.meta ?? {}) as Record<string, unknown>;
   const detailRows = [
     ["Thương hiệu", meta.brand],
@@ -254,7 +246,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
     ? product.description
     : buildGeneratedDescription(product, meta);
 
-  // Price calculation
   const currentPrice = activeVariant ? activeVariant.price : product.priceMin;
   const currentComparePrice = activeVariant ? activeVariant.compareAtPrice : product.compareAtPriceMin;
   const pct = discountPercent(currentPrice, currentComparePrice);
@@ -262,7 +253,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
   const priceDisplay = formatCurrency(currentPrice);
   const compareAtDisplay = currentComparePrice && currentComparePrice > (currentPrice ?? 0n) ? formatCurrency(currentComparePrice) : null;
 
-  // Magnification Zoom Handlers
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const container = e.currentTarget;
     const rect = container.getBoundingClientRect();
@@ -288,7 +278,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
 
   return (
     <div className="product-detail-page__layout container-shell grid grid-cols-1 md:grid-cols-2 gap-8 items-start md:gap-12 mt-6">
-      {/* LEFT COLUMN: Zoom gallery and thumbnails */}
       <div className="product-detail-page__gallery flex flex-col gap-4">
         <div
           className="product-detail-page__main-img relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-zinc-50 border border-zinc-100 cursor-zoom-in"
@@ -316,7 +305,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
           ) : null}
         </div>
 
-        {/* Thumbnails */}
         {displayImages.length > 1 && (
           <div className="flex items-center gap-2.5 overflow-x-auto py-1 scrollbar-thin">
             {displayImages.map((img, i) => {
@@ -339,7 +327,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
         )}
       </div>
 
-      {/* RIGHT COLUMN: Info, swatch buttons, details */}
       <div className="product-detail-page__info flex flex-col gap-5">
         <div>
           <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider">
@@ -350,7 +337,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
           </h1>
         </div>
 
-        {/* Pricing line */}
         <div className="bg-rose-50/50 p-4 rounded-2xl flex items-baseline gap-3 flex-wrap border border-rose-100/30">
           <span className="text-2xl font-black text-rose-600">{priceDisplay}</span>
           {compareAtDisplay && (
@@ -377,7 +363,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
           <input type="hidden" name="productVariantId" value={activeVariant?.id.toString() ?? ""} />
           <input type="hidden" name="quantity" value={qty} />
 
-          {/* Shopee-style Variant Color Selector */}
           {colors.length > 0 && (
             <div className="flex flex-col gap-2">
               <span className="text-xs font-black text-zinc-700 uppercase tracking-wider">
@@ -415,7 +400,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
             </div>
           )}
 
-          {/* Size / Weight Selector */}
           {sizes.length > 0 && (
             <div className="flex flex-col gap-2">
               <span className="text-xs font-black text-zinc-700 uppercase tracking-wider">
@@ -443,7 +427,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
             </div>
           )}
 
-          {/* Quantity Stepper & Add to Cart */}
           <div className="flex flex-col gap-2">
             <span className="text-xs font-black text-zinc-700 uppercase tracking-wider">
               Số lượng
@@ -472,7 +455,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
                 </button>
               </div>
 
-              {/* Stock status indicator */}
               <span className="text-xs text-zinc-500 font-medium">
                 {activeVariant?.stockQuantity != null
                   ? `${activeVariant.stockQuantity} sản phẩm có sẵn`
@@ -483,7 +465,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
             </div>
           </div>
 
-          {/* Action Row */}
           <div className="flex gap-3.5 mt-2">
             <button
               type="submit"
@@ -509,7 +490,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
           </div>
         </form>
 
-        {/* Shipping & trust indicators */}
         <div className="border-t border-b border-zinc-100 py-3.5 flex flex-col gap-2">
           <div className="flex items-center gap-2 text-xs text-zinc-600 font-medium">
             <Truck size={15} className="text-rose-500 flex-shrink-0" />
@@ -521,7 +501,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
           </div>
         </div>
 
-        {/* Specifications specs list */}
         {detailRows.length > 0 && (
           <div className="flex flex-col gap-3 mt-1">
             <h3 className="text-sm font-black text-zinc-800 uppercase tracking-wider">
@@ -548,7 +527,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
           </div>
         )}
 
-        {/* Product Description */}
         {displayDescription && (
           <div className="flex flex-col gap-3 mt-1">
             <h3 className="text-sm font-black text-zinc-800 uppercase tracking-wider">
@@ -561,7 +539,6 @@ export function ProductDetailContainer({ product, userLoggedIn: _userLoggedIn }:
           </div>
         )}
 
-        {/* Tag list */}
         {product.tagRelations.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-2">
             {product.tagRelations.map((tr) => (

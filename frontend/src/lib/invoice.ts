@@ -1,7 +1,6 @@
 export function formatAddress(addr: any): string {
   if (!addr) return "—";
   
-  // Support both snake_case and camelCase field formats from database JSON
   const firstName = addr.firstName || addr.first_name || "";
   const lastName = addr.lastName || addr.last_name || "";
   const name = [firstName, lastName].filter(Boolean).join(" ") || "Khách hàng";
@@ -79,7 +78,6 @@ export function numberToVietnameseWords(num: number | bigint): string {
 
   str = str.trim();
   if (str) {
-    // Capitalize first letter and append "đồng"
     str = str.charAt(0).toUpperCase() + str.slice(1) + " đồng";
   }
   return str.replace(/\s+/g, " ");

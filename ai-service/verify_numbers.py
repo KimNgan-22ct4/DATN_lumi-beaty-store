@@ -1,13 +1,3 @@
-"""
-Kiểm tra lại các con số trong báo cáo bằng cách đếm trực tiếp từ dữ liệu và file kết quả.
-
-    .venv/Scripts/python verify_numbers.py
-
-1. Số ảnh train / valid / test thực tế trên đĩa của từng dataset đã dùng
-2. Ảnh test có trùng / gần trùng ảnh train không (md5 + pHash, nhiều ngưỡng)
-3. Tính lại độ chính xác từ test_predictions.json (dự đoán từng ảnh) và so với số trong skin_type.json
-"""
-
 import hashlib
 import json
 from collections import Counter
@@ -42,7 +32,6 @@ for name, (root, run) in DATASETS.items():
         print(f"  {s:<6} {len(fs):5} ảnh  " + "  ".join(f"{c}={n}" for c, n in sorted(by_cls.items())))
     print(f"  TỔNG  {sum(len(v) for v in split_files.values()):5} ảnh")
 
-    # 2. Trùng giữa test và train
     tr_md5 = {hashlib.md5(p.read_bytes()).hexdigest() for p in split_files["train"]}
     tr_ph = np.array([phash(p) for p in split_files["train"]])
     exact, near = 0, {4: 0, 8: 0, 12: 0}
@@ -61,7 +50,6 @@ for name, (root, run) in DATASETS.items():
     for d, n in examples:
         print(f"      ví dụ: {n} (khoảng cách {d})")
 
-    # 3. Độ chính xác tính lại từ dự đoán từng ảnh
     meta = json.loads((ROOT / "runs" / run / "skin_type.json").read_text(encoding="utf-8"))
     preds = json.loads((ROOT / "runs" / run / "test_predictions.json").read_text(encoding="utf-8"))
     ok = sum(p["true"] == p["pred"] for p in preds)

@@ -1,13 +1,3 @@
-"""
-Test model tình trạng da trên ảnh selfie thật (5 ảnh mẫu Nexdata, chỉ dùng để kiểm tra, KHÔNG train).
-
-    .venv/Scripts/python test_selfies.py --model-dir runs/cond_v1_convnext
-
-Tên file Nexdata: <id>_<chủng tộc>_<giới>_<tuổi>_<acne>_<acne marks>_<stains>_<wrinkles>_<dark circles>.jpg
-(thứ tự 5 cờ 0/1 suy ra từ README, chưa có tài liệu xác nhận).
-Mỗi ảnh: cắt mặt -> chia 4 vùng (trán, má trái, má phải, cằm) + cả mặt -> lấy xác suất cao nhất theo vùng.
-"""
-
 import argparse
 import json
 from pathlib import Path
@@ -23,12 +13,10 @@ from train import build_model
 NEXDATA = Path(r"C:/Users/LAPTOP MSI/Downloads/26090-Images-Human-Facial-Skin-Defects-Data-main/"
                r"26090-Images-Human-Facial-Skin-Defects-Data-main")
 FLAGS = ["acne", "acne_marks", "stains", "wrinkles", "dark_circles"]
-# Ánh xạ nhãn Nexdata -> lớp của model (acne_marks, dark_circles: model không có lớp tương ứng)
 FLAG_TO_CLASS = {"acne": "acne", "stains": "dark_spots", "wrinkles": "wrinkles"}
 
 
 def regions(face: Image.Image):
-    """4 vùng da (dùng chung với server) + cả mặt để so sánh."""
     return {**face_regions(face), "cả mặt": face}
 
 
@@ -40,7 +28,6 @@ def main():
     meta = json.loads((d / "skin_type.json").read_text(encoding="utf-8"))
     classes = meta["classes"]
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    # build_model lấy số lớp từ danh sách CLASSES dùng chung -> đặt đúng lớp của model đã lưu
     T.CLASSES[:] = classes
     model = build_model(meta["arch"], pretrained=False)
     model.load_state_dict(torch.load(d / "skin_type.pt", map_location="cpu"))
@@ -69,7 +56,6 @@ def main():
             print(f"  [{'KHỚP' if hit == bool(flags[flag]) else 'LỆCH'}] {flag}={flags[flag]} | model thấy {cls} ở vùng nào >=0.5: {hit}")
         sheet_rows.append((p.name, regs, top))
 
-    # Ảnh tổng hợp các vùng da + dự đoán
     W = 150
     sheet = Image.new("RGB", (W * 5, len(sheet_rows) * (W + 30)), "white")
     dr = ImageDraw.Draw(sheet)

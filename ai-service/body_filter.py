@@ -9,7 +9,6 @@ Phân loại vùng cơ thể trong ảnh da bằng CLIP (zero-shot) để chỉ 
 import open_clip
 import torch
 
-# Mỗi vùng có vài câu mô tả; xác suất của vùng = tổng xác suất các câu
 PROMPTS = {
     "face": [
         "a close-up photo of the skin on a person's face",

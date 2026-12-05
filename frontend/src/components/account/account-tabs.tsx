@@ -45,13 +45,16 @@ export function AccountTabs({
   addresses,
   skinHistory,
   activeTab,
+  reviewPending = {},
 }: {
   user: User;
   orders: Order[];
   addresses: Address[];
   skinHistory: SkinHistoryItem[];
   activeTab: string;
+  reviewPending?: Record<string, number>;
 }) {
+  const pendingTotal = Object.values(reviewPending).reduce((a, b) => a + b, 0);
   const tabs = [
     { id: "orders", label: "Đơn hàng", icon: Package },
     { id: "skin", label: "Phân tích da", icon: Sparkles },
@@ -75,6 +78,9 @@ export function AccountTabs({
             >
               <Icon size={16} aria-hidden />
               {tab.label}
+              {tab.id === "orders" && pendingTotal > 0 ? (
+                <span className="account-tab__badge" title="Sản phẩm chờ đánh giá">{pendingTotal}</span>
+              ) : null}
             </Link>
           );
         })}
@@ -82,7 +88,7 @@ export function AccountTabs({
 
       <div className="account-tabs__content">
         {current === "orders" && (
-          <AccountOrders orders={orders} />
+          <AccountOrders orders={orders} reviewPending={reviewPending} />
         )}
         {current === "skin" && (
           <AccountSkinHistory items={skinHistory} />

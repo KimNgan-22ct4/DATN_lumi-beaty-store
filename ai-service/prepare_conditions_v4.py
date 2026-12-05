@@ -1,12 +1,3 @@
-"""
-Tạo data/conditions_v4 từ data/conditions_v3: giảm tỉ trọng mẫu ACNE04, giữ nguyên ảnh của conditions_v1.
-
-    .venv/Scripts/python prepare_conditions_v4.py
-
-Lý do: model v3 có quá nhiều mẫu ACNE04 chụp ở phòng khám nên bỏ sót mụn trên selfie.
-Vẫn dùng đúng cách chia người của v3, nên test cũ và holdout không đổi và so sánh được trực tiếp.
-"""
-
 import csv
 import json
 import random
@@ -18,7 +9,6 @@ ROOT = Path(__file__).parent
 V3 = ROOT / "data/conditions_v3"
 OUT = ROOT / "data/conditions_v4"
 SEED = 42
-# Tỉ lệ giữ lại theo loại mẫu ACNE04
 KEEP = {"region": 0.60, "cluster": 0.35, "whole": 0.25, "clean_region": 0.50}
 
 

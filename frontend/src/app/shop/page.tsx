@@ -50,7 +50,6 @@ function buildShopQuery(
   return s ? `/shop?${s}` : "/shop";
 }
 
-/** Số trang hiển thị: 1 … 4 5 [6] 7 8 … 25 (null = dấu …) */
 function pageList(current: number, total: number): Array<number | null> {
   const set = new Set([1, total, current - 1, current, current + 1]);
   if (current <= 3) [2, 3, 4].forEach((n) => set.add(n));

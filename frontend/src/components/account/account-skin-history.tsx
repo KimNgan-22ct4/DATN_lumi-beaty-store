@@ -24,7 +24,6 @@ function formatDateTime(iso: string) {
   return new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
 }
 
-/** Lịch sử các lần phân tích tình trạng da của khách, mới nhất trước */
 export function AccountSkinHistory({ items }: { items: SkinHistoryItem[] }) {
   if (!items.length) {
     return (

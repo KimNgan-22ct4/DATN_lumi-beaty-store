@@ -26,7 +26,6 @@ const MIME: Record<string, string> = {
   gif: "image/gif",
 };
 
-// Đầu tên file -> tên danh mục. Lăn/xịt khử mùi, dưỡng thể, sữa tắm... không có danh mục nên không liệt kê.
 const CATEGORY_BY_PREFIX: [string, string][] = [
   ["chong-nang-serum-", "Kem chống nắng"],
   ["gel-sua-chong-nang-", "Kem chống nắng"],
@@ -50,7 +49,6 @@ const CATEGORY_BY_PREFIX: [string, string][] = [
 
 const isLocal = (p: string) => p.startsWith("/");
 
-/** Thông tin file trên máy; null nếu file thiếu hoặc không đọc được. */
 async function inspect(localPath: string) {
   try {
     const absolute = path.join(PUBLIC_DIR, localPath);
@@ -111,7 +109,6 @@ async function main() {
   await mkdir(THUMB_DIR, { recursive: true });
   const missing = new Set<string>();
 
-  // 1. Ảnh đang gắn với sản phẩm
   const images = await prisma.productImage.findMany({
     where: { mediaId: null },
     orderBy: { id: "asc" },
@@ -132,7 +129,6 @@ async function main() {
     });
   }
 
-  // 2. File có trên đĩa nhưng chưa thuộc sản phẩm nào
   let orphans = 0;
   for (const dir of IMAGE_DIRS) {
     const entries = await readdir(path.join(PUBLIC_DIR, dir), { withFileTypes: true });
@@ -143,7 +139,6 @@ async function main() {
     }
   }
 
-  // 3. Xếp ảnh chưa gắn sản phẩm vào danh mục theo tên file
   const categories = await prisma.category.findMany({ select: { id: true, name: true } });
   const unsorted = await prisma.mediaAsset.findMany({
     where: { categoryId: null, productImages: { none: {} }, path: { startsWith: "/product-images/" } },

@@ -5856,6 +5856,13 @@ textarea {
   background: #e8e8e8;
 }
 
+/* Máy tính: banner cao thêm một chút (720px → 780px), bớt khoảng trắng phía dưới */
+@media (min-width: 769px) {
+  .home-hero {
+    min-height: min(82vh, 780px);
+  }
+}
+
 .home-hero__img {
   object-fit: cover;
   filter: brightness(1.06) contrast(1.02);
@@ -8208,6 +8215,72 @@ textarea {
   font-size: 0.9rem;
 }
 
+/* Đánh giá sản phẩm ngay trong đơn hàng đã giao */
+.order-review__open {
+  margin-top: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid #f472b6;
+  background: #fdf2f8;
+  color: #be185d;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.order-review__open:hover {
+  background: #fce7f3;
+}
+
+.order-review--done {
+  margin-top: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted, #666);
+}
+
+.order-review__stars {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.order-review__status {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.order-review__status.is-approved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.order-review__form {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border: 1px solid #f3d6e4;
+  border-radius: 8px;
+  background: #fffafc;
+}
+
+.order-review__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
 /* Address grid */
 .od-address-grid {
   display: grid;
@@ -9196,7 +9269,7 @@ textarea {
 
 .reviews-overview__bar-fill {
   height: 100%;
-  background: #2c1a1a;
+  background: #fbbc04;
   border-radius: 4px;
   transition: width 0.3s;
 }
@@ -9222,12 +9295,19 @@ textarea {
   cursor: pointer;
   padding: 2px;
   color: #d0d0d0;
-  transition: color 0.15s;
+  transition: color 0.15s, transform 0.15s;
 }
 
-.star-picker__star:hover,
 .star-picker__star--filled {
-  color: #111;
+  color: #f5b301;
+}
+
+.star-picker__star--filled svg {
+  fill: #fbbc04;
+}
+
+.star-picker__star:hover {
+  transform: scale(1.12);
 }
 
 .star-picker__label {
@@ -9239,8 +9319,8 @@ textarea {
 /* Star icons in reviews */
 
 .star--filled {
-  color: #111;
-  fill: #111;
+  color: #f5b301;
+  fill: #fbbc04;
 }
 
 .star--empty {
@@ -11844,4 +11924,729 @@ textarea {
     position: static;
     max-height: 300px;
   }
+}
+
+/* ── Đánh giá sau khi nhận hàng: huy hiệu, Hữu ích, sắp xếp/lọc, nhắc đánh giá ── */
+.review-item__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.review-item__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #b4235f;
+}
+
+.review-item__verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.review-item__footer {
+  margin-top: 0.6rem;
+}
+
+.review-helpful {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #fff;
+  color: #555;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.review-helpful:hover:not(:disabled) {
+  border-color: #db2777;
+  color: #db2777;
+}
+
+.review-helpful.is-active {
+  border-color: #db2777;
+  background: #fdf2f8;
+  color: #db2777;
+  font-weight: 600;
+}
+
+.review-helpful:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.reviews-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.reviews-toolbar__group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.reviews-chip {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #fff;
+  color: #444;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.reviews-chip:hover {
+  border-color: #db2777;
+}
+
+.reviews-chip.is-active {
+  border-color: #db2777;
+  background: #db2777;
+  color: #fff;
+}
+
+.order-review__hint {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+  font-size: 0.72rem;
+  color: #888;
+}
+
+.order-review__hint .is-warn {
+  color: #dc2626;
+}
+
+.order-review__edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid #f3d6e4;
+  border-radius: 999px;
+  background: #fff;
+  color: #b4235f;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.order-review__left {
+  margin-left: 0.6rem;
+  font-size: 0.72rem;
+  color: #888;
+}
+
+.order-review__note,
+.order-review__expired {
+  margin-top: 0.6rem;
+  font-size: 0.75rem;
+  color: #888;
+}
+
+.review-reminder {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #f9d4e5;
+  border-radius: 12px;
+  background: #fdf2f8;
+  color: #831843;
+  font-size: 0.85rem;
+}
+
+.review-reminder svg {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  color: #db2777;
+}
+
+.order-card__badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.order-card__review-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #fdf2f8;
+  color: #db2777;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.account-tab__badge {
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: #db2777;
+  color: #fff;
+  font-size: 0.68rem;
+  line-height: 1.15rem;
+  text-align: center;
+}
+
+/* Ô nội dung đánh giá: bộ đếm 0/1000 ở góc dưới bên phải */
+.review-textarea {
+  position: relative;
+}
+
+.review-textarea .review-form__textarea {
+  width: 100%;
+  padding-bottom: 1.6rem;
+}
+
+.review-textarea__count {
+  position: absolute;
+  right: 1.4rem;
+  bottom: 0.55rem;
+  font-size: 0.72rem;
+  color: #9ca3af;
+  pointer-events: none;
+}
+
+.review-textarea__count.is-warn {
+  color: #dc2626;
+}
+
+/* ── Đánh giá cả đơn hàng (một nút, hộp liệt kê sản phẩm) ── */
+.od-review-bar {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed #f3d6e4;
+}
+
+.order-review-cta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.order-review-cta__hint {
+  order: -1;
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.order-review-cta__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1.75rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--lumi-pink, #be185d);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.order-review-cta__btn:hover {
+  background: var(--lumi-pink-hover, #9d174d);
+}
+
+.order-review__all-done {
+  text-align: right;
+  font-size: 0.82rem;
+  color: #166534;
+}
+
+.review-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.review-modal__box {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+}
+
+.review-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #f1e4ea;
+}
+
+.review-modal__head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.review-modal__close {
+  border: none;
+  background: none;
+  color: #888;
+  cursor: pointer;
+}
+
+.review-modal__intro {
+  margin: 0;
+  padding: 0.75rem 1.25rem 0;
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.review-modal__list {
+  overflow-y: auto;
+  padding: 0.5rem 1.25rem;
+}
+
+.review-modal__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid #f5edf1;
+}
+
+.review-modal__item:last-child {
+  border-bottom: none;
+}
+
+.review-modal__product {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.review-modal__thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.review-modal__thumb img {
+  object-fit: cover;
+}
+
+.review-modal__name {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.review-modal__variant {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  color: #888;
+}
+
+.review-modal__error {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #dc2626;
+}
+
+.review-modal__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.9rem 1.25rem;
+  border-top: 1px solid #f1e4ea;
+}
+
+/* Hộp đánh giá chung: danh sách sản phẩm gọn + 1 hàng sao + 1 ô viết */
+.review-modal__products {
+  margin: 0;
+  padding: 0.75rem 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  border-bottom: 1px solid #f5edf1;
+}
+
+.review-modal__products .review-modal__thumb {
+  width: 48px;
+  height: 48px;
+}
+
+.review-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 0 0.5rem;
+}
+
+.review-modal__rate {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.review-modal__label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.order-review-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.order-review-box__mine {
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  background: #fdf7fa;
+}
+
+.order-review-box__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.order-review-box__title {
+  font-weight: 700;
+}
+
+.order-review-box__body {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: #555;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+/* Phản hồi của cửa hàng (trang admin + đơn hàng của khách) */
+.order-review-box__reply,
+.review-card__reply {
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid #db2777;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.82rem;
+  color: #444;
+  line-height: 1.5;
+}
+
+.review-card__reply p {
+  margin: 0.25rem 0 0;
+  white-space: pre-line;
+}
+
+.review-card__reply-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: #888;
+}
+
+.review-card__reply-head strong {
+  color: #be185d;
+}
+
+.review-card__reply-links {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.review-card__reply-links button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #be185d;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.review-card__reply-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.review-card__reply-input {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #f3d6e4;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  resize: vertical;
+}
+
+.review-card__reply-input:focus {
+  outline: none;
+  border-color: #db2777;
+}
+
+.review-card__reply-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.review-card__verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.btn-reply {
+  border-color: #f9a8d4 !important;
+  color: #be185d !important;
+}
+
+/* Trang chủ: "Khách hàng đánh giá" lấy từ đánh giá thật */
+@media (min-width: 768px) {
+  .home-testimonials--single {
+    grid-template-columns: minmax(0, 640px);
+    justify-content: center;
+  }
+}
+
+.home-testimonials__empty {
+  text-align: center;
+  color: #888;
+}
+
+/* Admin đánh giá: mỗi lần khách gửi một dòng (sản phẩm, nội dung, thao tác) */
+.rv-list {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--line, #e5e5e5);
+  border-radius: var(--radius-lg, 12px);
+  overflow: hidden;
+}
+
+.rv-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) auto;
+  gap: 1.25rem;
+  align-items: start;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.rv-row:last-child {
+  border-bottom: none;
+}
+
+.rv-row:hover {
+  background: #fdfafb;
+}
+
+.rv-row__products {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.rv-row__count {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #999;
+}
+
+.rv-row__product {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-width: 0;
+  color: #111;
+  text-decoration: none;
+}
+
+.rv-row__product:hover .rv-row__product-name {
+  text-decoration: underline;
+}
+
+.rv-row__thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f5f0f2;
+  border: 1px solid #eee;
+}
+
+.rv-row__product-name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rv-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rv-status__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.rv-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.rv-row__head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.rv-row__who .review-card__user-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rv-row__who .review-card__verified {
+  margin-top: 0;
+}
+
+.rv-row .review-card__rating .review-card__date {
+  margin-left: 0.5rem;
+}
+
+.rv-row .review-card__text {
+  -webkit-line-clamp: 6;
+}
+
+.rv-row__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+  min-width: 104px;
+}
+
+.rv-row__actions .btn-xs {
+  justify-content: center;
+}
+
+@media (max-width: 900px) {
+  .rv-row {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .rv-row__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+}
+
+/* Đánh giá đơn hàng theo từng sản phẩm */
+.review-modal__progress {
+  margin-right: auto;
+  align-self: center;
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.order-review-box__entry {
+  padding: 0.6rem 0;
+  border-top: 1px solid #f3e3ea;
+}
+
+.order-review-box__entry:first-of-type {
+  margin-top: 0.4rem;
+}
+
+.order-review-box__entry-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.order-review-box__product {
+  font-weight: 600;
+  color: #333;
 }

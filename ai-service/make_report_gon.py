@@ -1,15 +1,3 @@
-"""
-Vẽ các biểu đồ chứng minh quá trình train cho báo cáo docs/Bao_cao_huan_luyen_model_gon.html.
-
-    .venv/Scripts/python make_report_gon.py
-
-Số liệu lấy trực tiếp từ kết quả các lần train thật:
-  runs/v2_convnext/          lần train model loại da trên bộ dữ liệu chính (lịch sử epoch + dự đoán từng ảnh test)
-  runs/cond_v1_convnext/     lần train model tình trạng da trên bộ dữ liệu chính
-  reports/data_summary.json  số ảnh, ảnh trùng, rò rỉ (data_summary.py)
-Hình lưu ngay trong ai-service/reports/ (hình báo cáo cũ nằm trong reports/bao_cao_cu/).
-"""
-
 import json
 from pathlib import Path
 
@@ -21,13 +9,12 @@ from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 from PIL import Image  # noqa: E402
 
 ROOT = Path(__file__).parent
-OUT = ROOT / "reports"  # hình mới nằm ngay trong reports/, hình báo cáo cũ ở reports/bao_cao_cu/
+OUT = ROOT / "reports"
 RUNS = {"loai_da": ROOT / "runs" / "v2_convnext", "tinh_trang": ROOT / "runs" / "cond_v1_convnext"}
 NAME = {"loai_da": "Model loại da", "tinh_trang": "Model tình trạng da"}
 VI = {"combination": "Hỗn hợp", "dry": "Khô", "normal": "Thường", "oily": "Dầu",
       "acne": "Mụn", "dark_spots": "Đốm nâu", "redness": "Đỏ da", "wrinkles": "Nếp nhăn"}
 
-# Bảng màu tham chiếu (dataviz): 3 màu đầu đã kiểm tra an toàn cho người mù màu
 BLUE, ORANGE, AQUA, YELLOW = "#2a78d6", "#eb6834", "#1baf7a", "#eda100"
 GOOD, BAD = "#0ca30c", "#d03b3b"
 INK, INK2, MUTED, GRID, SURF = "#0b0b0b", "#52514e", "#8a8984", "#e6e4df", "#fcfcfb"
@@ -62,7 +49,6 @@ def fmt_n(v):
     return f"{int(v):,}".replace(",", ".")
 
 
-# 1. Tổng số ảnh -------------------------------------------------------------
 def fig_data():
     s = json.loads((ROOT / "reports" / "data_summary.json").read_text(encoding="utf-8"))
     vn = {"skin_type": 141, "conditions": 139}
@@ -89,7 +75,6 @@ def fig_data():
     plt.close(fig)
 
 
-# 2. Ảnh trùng và rò rỉ ---------------------------------------------------------
 def fig_leak():
     s = json.loads((ROOT / "reports" / "data_summary.json").read_text(encoding="utf-8"))
     keys = ["skin_type", "conditions"]
@@ -130,7 +115,6 @@ def fig_leak():
     plt.close(fig)
 
 
-# 3. Accuracy / loss theo epoch ---------------------------------------------------
 def fig_curves():
     fig, axes = plt.subplots(2, 2, figsize=(9.6, 6.0), sharex="col")
     for col, run in enumerate(["loai_da", "tinh_trang"]):
@@ -166,7 +150,6 @@ def fig_curves():
     plt.close(fig)
 
 
-# 4. Ma trận nhầm lẫn ---------------------------------------------------------------
 def fig_confusion():
     fig, axes = plt.subplots(1, 2, figsize=(10.4, 4.6), gridspec_kw={"width_ratios": [4, 5]})
     for ax, run in zip(axes, ["loai_da", "tinh_trang"]):
@@ -208,7 +191,6 @@ def prf(meta):
     return out
 
 
-# 5. Precision / Recall / F1 --------------------------------------------------------
 def fig_prf():
     fig, axes = plt.subplots(1, 2, figsize=(10.4, 3.8), gridspec_kw={"width_ratios": [4, 5]})
     for ax, run in zip(axes, ["loai_da", "tinh_trang"]):
@@ -231,7 +213,6 @@ def fig_prf():
     plt.close(fig)
 
 
-# 6-7. Ảnh dự đoán mẫu ------------------------------------------------------------------
 def fig_samples(run, fname, n_ok=3, n_bad=2):
     meta, preds = load(run)
     cls = meta["classes"]

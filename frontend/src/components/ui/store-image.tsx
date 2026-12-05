@@ -4,31 +4,18 @@ import NextImage from "next/image";
 import { imageUrl } from "@/lib/utils";
 
 type StoreImageProps = {
-  /** Đường dẫn ảnh từ DB (hoặc URL đầy đủ) */
   src?: string | null;
   alt: string;
-  /** Kích thước cố định (dùng khi biết trước) */
   width?: number;
   height?: number;
-  /** Dùng fill mode — parent phải có position:relative */
   fill?: boolean;
-  /** CSS className */
   className?: string;
-  /** Priority loading cho LCP images (hero, card đầu tiên) */
   priority?: boolean;
-  /** sizes attribute cho responsive */
   sizes?: string;
-  /** Alt text khi src null */
   fallback?: string;
   onClick?: () => void;
 };
 
-/**
- * Wrapper cho next/image với logic chuẩn hóa URL ảnh từ store.
- * - Tự động chuyển đổi sang WebP / AVIF
- * - Tự động lazy-load (trừ priority)
- * - Cache 1 giờ ở CDN edge
- */
 export function StoreImage({
   src,
   alt,

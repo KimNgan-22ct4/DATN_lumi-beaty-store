@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Star } from "lucide-react";
 import { formatCompactDate, formatCurrency } from "@/lib/utils";
 
 type Order = {
@@ -30,7 +31,14 @@ function StatusBadge({ status }: { status: string }) {
   return <span className={`order-status ${cls}`}>{label}</span>;
 }
 
-export function AccountOrders({ orders }: { orders: Order[] }) {
+export function AccountOrders({
+  orders,
+  reviewPending = {},
+}: {
+  orders: Order[];
+  reviewPending?: Record<string, number>;
+}) {
+  const pendingTotal = Object.values(reviewPending).reduce((a, b) => a + b, 0);
   if (!orders.length) {
     return (
       <div className="account-empty">
@@ -47,6 +55,15 @@ export function AccountOrders({ orders }: { orders: Order[] }) {
       <div className="account-section-title">
         Đơn hàng của bạn ({orders.length})
       </div>
+      {pendingTotal > 0 ? (
+        <div className="review-reminder" role="status">
+          <Star size={16} aria-hidden />
+          <span>
+            Bạn có <strong>{pendingTotal} sản phẩm</strong> đã nhận nhưng chưa đánh giá. Mở đơn hàng có nhãn
+            “Chờ đánh giá” để chia sẻ trải nghiệm (trong 30 ngày sau khi nhận hàng).
+          </span>
+        </div>
+      ) : null}
       <div className="orders-list">
         {orders.map((order) => (
           <Link
@@ -61,7 +78,14 @@ export function AccountOrders({ orders }: { orders: Order[] }) {
                   {formatCompactDate(order.placedAt)}
                 </span>
               </div>
-              <StatusBadge status={order.status} />
+              <div className="order-card__badges">
+                {reviewPending[order.id.toString()] ? (
+                  <span className="order-card__review-badge">
+                    <Star size={12} aria-hidden /> Chờ đánh giá ({reviewPending[order.id.toString()]})
+                  </span>
+                ) : null}
+                <StatusBadge status={order.status} />
+              </div>
             </div>
             <div className="order-card__bottom">
               <span className="order-card__items">

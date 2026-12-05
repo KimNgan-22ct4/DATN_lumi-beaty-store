@@ -3,7 +3,6 @@ export default function CheckoutLoading() {
     <div style={{ maxWidth: 1100, margin: "0 auto", padding: "40px 24px" }}>
       <div className="skeleton" style={{ height: 32, width: 200, marginBottom: 32 }} />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 420px", gap: 40 }}>
-        {/* Form skeleton */}
         <div>
           <div className="skeleton" style={{ height: 20, width: 150, marginBottom: 20 }} />
           {[1, 2, 3, 4].map((i) => (
@@ -24,7 +23,6 @@ export default function CheckoutLoading() {
           ))}
         </div>
 
-        {/* Order summary skeleton */}
         <div>
           <div className="skeleton" style={{ height: 20, width: 150, marginBottom: 20 }} />
           {[1, 2, 3].map((i) => (

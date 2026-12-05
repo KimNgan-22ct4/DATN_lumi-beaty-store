@@ -4,6 +4,8 @@ import { ProductCard } from "@/components/product/product-card";
 import { ProductReviews } from "@/components/product/product-reviews";
 import { ProductDetailContainer } from "@/components/product/product-detail-container";
 import { getProductData, getProductReviews } from "@/lib/store";
+import { getReviewEligibility } from "@/lib/reviews";
+import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +32,23 @@ export default async function ProductPage({
   if (!data) notFound();
 
   const reviewData = await getProductReviews(data.product.id);
+
+  const [eligibility, votes] = user
+    ? await Promise.all([
+        getReviewEligibility(user.id, BigInt(String(data.product.id))),
+        prisma.reviewHelpfulVote.findMany({
+          where: { userId: user.id, review: { productId: BigInt(String(data.product.id)) } },
+          select: { reviewId: true },
+        }),
+      ])
+    : [null, []];
+  const viewer = {
+    loggedIn: !!user,
+    userId: user ? user.id.toString() : null,
+    canReview: eligibility?.ok === true,
+    reviewMessage: eligibility && !eligibility.ok ? eligibility.message : null,
+    votedIds: votes.map((v) => v.reviewId.toString()),
+  };
   const product = data.product;
 
   return (
@@ -72,7 +91,7 @@ export default async function ProductPage({
           productId={data.product.id.toString()}
           reviews={reviewData.reviews}
           stats={reviewData.stats}
-          userLoggedIn={!!user}
+          viewer={viewer}
         />
       </div>
     </div>

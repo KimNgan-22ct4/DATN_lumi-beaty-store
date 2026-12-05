@@ -28,7 +28,6 @@ export function AccountProfile({ user }: { user: User }) {
       <h2 className="account-section-title">Quản lý tài khoản</h2>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "2rem", marginTop: "1.5rem" }}>
-        {/* Form thông tin cá nhân */}
         <div style={{ padding: "1.75rem", borderRadius: "16px", border: "1px solid rgba(176, 48, 112, 0.08)", background: "#fff", boxShadow: "0 4px 20px rgba(176, 48, 112, 0.02)" }}>
           <h3 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#1a0a12", marginBottom: "1.25rem", display: "flex", alignItems: "center", gap: "8px" }}>
             👤 Thông tin cá nhân
@@ -85,7 +84,6 @@ export function AccountProfile({ user }: { user: User }) {
           </form>
         </div>
 
-        {/* Form đổi mật khẩu */}
         <div style={{ padding: "1.75rem", borderRadius: "16px", border: "1px solid rgba(176, 48, 112, 0.08)", background: "#fff", boxShadow: "0 4px 20px rgba(176, 48, 112, 0.02)" }}>
           <h3 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#1a0a12", marginBottom: "1.25rem", display: "flex", alignItems: "center", gap: "8px" }}>
             🔑 Đổi mật khẩu

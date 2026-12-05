@@ -27,6 +27,7 @@ model User {
   posts              Post[]
   wishlists          Wishlist[]
   reviews            Review[]
+  reviewHelpfulVotes ReviewHelpfulVote[]
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
   couponUsages            CouponUsage[]
@@ -354,6 +355,7 @@ model Order {
   shippingAddress     Json?        @map("shipping_address")
   placedAt            DateTime?    @map("placed_at")
   paidAt              DateTime?    @map("paid_at")
+  deliveredAt         DateTime?    @map("delivered_at")
   legacySource        String?      @map("legacy_source")
   legacyId            BigInt?      @map("legacy_id") 
   meta                Json?
@@ -551,16 +553,32 @@ model Review {
   title     String?   @db.Text
   body      String?   @db.Text
   status    String    @default("pending") @db.VarChar(30)
+  verified  Boolean   @default(false)
   reply     String?   @db.Text
   repliedAt DateTime? @map("replied_at")
   createdAt DateTime? @map("created_at")
   updatedAt DateTime? @map("updated_at")
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  helpfulVotes ReviewHelpfulVote[]
 
   @@index([productId, status])
   @@index([userId])
   @@map("reviews")
+}
+
+/// Lượt bấm "Hữu ích" cho một đánh giá — mỗi người chỉ một lượt
+model ReviewHelpfulVote {
+  id        BigInt   @id @default(autoincrement())
+  reviewId  BigInt   @map("review_id")
+  userId    BigInt   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  review    Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, userId])
+  @@index([userId])
+  @@map("review_helpful_votes")
 }
 
 model OrderMeta {

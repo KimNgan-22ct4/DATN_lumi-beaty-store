@@ -8,7 +8,6 @@ export type QuizAnswers = Partial<Record<"afterWash" | "midday" | "pores" | "fla
 type Scores = Record<SkinClass, number>;
 const zero = (): Scores => ({ combination: 0, dry: 0, normal: 0, oily: 0 });
 
-// Điểm cộng cho từng loại da theo đáp án
 const TYPE_SCORING: Record<string, Record<string, Partial<Scores>>> = {
   afterWash: { tight: { dry: 2 }, comfortable: { normal: 2 }, tzone: { combination: 2 }, oily: { oily: 2 } },
   midday: { matte: { dry: 2 }, slight: { normal: 2 }, tzone: { combination: 2 }, shiny: { oily: 2 } },
@@ -21,9 +20,9 @@ const SENSITIVITY_LEVEL: Record<string, number> = { often: 80, sometimes: 50, ra
 export interface QuizResult {
   skinType: SkinClass;
   sensitive: boolean;
-  sensitivityLevel: number; // 0-100
+  sensitivityLevel: number;
   scores: Scores;
-  confidence: number; // tỉ lệ điểm của loại da thắng
+  confidence: number;
 }
 
 export function isQuizComplete(answers?: QuizAnswers | null): answers is QuizAnswers {
@@ -56,7 +55,6 @@ export function scoreQuiz(answers: QuizAnswers): QuizResult {
   };
 }
 
-// Phân phối xác suất theo điểm câu hỏi (dùng để ước lượng độ ẩm / độ dầu)
 export function quizProbabilities(result: QuizResult): Scores {
   const total = Object.values(result.scores).reduce((a, b) => a + b, 0) || 1;
   const p = zero();

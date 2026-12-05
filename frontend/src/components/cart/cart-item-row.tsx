@@ -32,8 +32,6 @@ export function CartItemRow({ item }: { item: CartItemData }) {
   const router = useRouter();
   const { success: toastSuccess, error: toastError } = useToast();
 
-  // Báo kết quả ngay khi máy chủ trả về (vd. "Đã xóa ... khỏi giỏ hàng"): hàng này có thể biến mất ngay sau đó,
-  // nên không đợi effect của hàng; rồi tải lại dữ liệu giỏ mà không tải lại cả trang
   const run = (action: (fd: FormData) => Promise<CommerceActionResult>) =>
     async (_s: CommerceActionResult | null, formData: FormData) => {
       const r = await action(formData);
@@ -88,7 +86,6 @@ export function CartItemRow({ item }: { item: CartItemData }) {
         ) : null}
       </div>
 
-      {/* Quantity controls */}
       <div className="cart-item__qty">
         <form action={updateAction}>
           <input type="hidden" name="itemId" value={item.id.toString()} />

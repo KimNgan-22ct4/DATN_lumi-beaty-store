@@ -9,6 +9,7 @@ import { CheckCircle, CreditCard, Package, Truck } from "lucide-react";
 import { placeOrderAction } from "@/app/actions/checkout";
 import { formatCurrency, imageUrl } from "@/lib/utils";
 import CITY_WARD_MAP_RAW from "@/data/vietnam-provinces-wards.json";
+import { normalizeProvinceName } from "@/lib/provinces";
 import { OrderInvoice, type InvoiceOrder } from "@/components/order/order-invoice";
 
 const CITY_WARD_MAP = CITY_WARD_MAP_RAW as Record<string, string[]>;
@@ -122,27 +123,6 @@ function SummaryPanel({ cart, paymentMethod }: { cart: CheckoutFormProps["cart"]
   );
 }
 
-// Reusable OrderInvoice component is imported from "@/components/order/order-invoice"
-
-// Address data is imported dynamically from vietnam-provinces-wards.json
-
-function normalizeOldCity(city: string | null): string {
-  if (!city) return "";
-  const clean = city.replace(/^(Tỉnh|Thành phố)\s+/g, "").trim();
-  if (clean === "Quảng Nam") return "Quảng Ngãi";
-  if (clean === "Yên Bái") return "Lào Cai";
-  if (clean === "Hà Giang") return "Tuyên Quang";
-  if (clean === "Bắc Kạn") return "Thái Nguyên";
-  if (clean === "Vĩnh Phúc") return "Phú Thọ";
-  if (clean === "Quảng Bình") return "Quảng Trị";
-  if (clean === "Lâm Đồng") return "Đắk Nông";
-  if (clean === "Bến Tre" || clean === "Trà Vinh") return "Vĩnh Long";
-  if (clean === "Tiền Giang") return "Đồng Tháp";
-  if (clean === "Bạc Liêu") return "Cà Mau";
-  if (clean === "Thừa Thiên Huế") return "Huế";
-  return clean;
-}
-
 export function CheckoutForm({ user, defaultAddress, cart: cartAtOpen }: CheckoutFormProps) {
   const router = useRouter();
   const { success: toastSuccess } = useToast();
@@ -154,7 +134,7 @@ export function CheckoutForm({ user, defaultAddress, cart: cartAtOpen }: Checkou
   const [capturedData, setCapturedData] = useState<CapturedData | null>(null);
 
   const [selectedCity, setSelectedCity] = useState<string>(() => {
-    return normalizeOldCity(defaultAddress?.city ?? "");
+    return normalizeProvinceName(defaultAddress?.city);
   });
   const [selectedState, setSelectedState] = useState<string>(() => {
     const state = defaultAddress?.state ?? "";
@@ -176,7 +156,6 @@ export function CheckoutForm({ user, defaultAddress, cart: cartAtOpen }: Checkou
     void (async () => {
       await Promise.resolve();
       setStep("success");
-      // Thông báo nổi như các sàn thương mại điện tử, khách ở lại trang và thấy ngay hóa đơn
       toastSuccess(
         orderResult.transferQr
           ? `Đặt hàng thành công! Quét mã QR để chuyển khoản cho đơn ${orderResult.orderNumber}`

@@ -45,12 +45,10 @@ export function ProductAddToCart({
   const { success } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   
-  // Find default variant or first variant
   const defaultVar = variants.find(v => v.id === variantId) ?? variants.find(v => v.isDefault) ?? variants[0];
   const [selectedVariant, setSelectedVariant] = useState<VariantItem | undefined>(defaultVar);
   const [quantity, setQuantity] = useState(1);
 
-  // Sync selected variant with prop changes if modal isn't open
   useEffect(() => {
     if (!isOpen && defaultVar) {
       setSelectedVariant(defaultVar);
@@ -71,7 +69,6 @@ export function ProductAddToCart({
     }
   }, [state, success]);
 
-  // Helper to extract variant name or display first option value
   function getVariantLabel(v: VariantItem) {
     if (v.title) return v.title;
     const ov = v.optionValues;
@@ -82,21 +79,18 @@ export function ProductAddToCart({
     return `Biến thể #${v.id}`;
   }
 
-  // Calculate discount percentage if compareAtPrice is higher than price
   const activePrice = selectedVariant?.price ?? 0n;
   const comparePrice = selectedVariant?.compareAtPrice ?? null;
   const pct = comparePrice && comparePrice > activePrice
     ? Math.round(100 - (Number(activePrice) / Number(comparePrice)) * 100)
     : 0;
 
-  // Selected variant thumbnail
   const variantIndex = selectedVariant ? variants.indexOf(selectedVariant) : 0;
   const activeImgIndex = variantIndex >= 0 ? variantIndex : 0;
   const variantImg = productImages[activeImgIndex % Math.max(1, productImages.length)]?.path
     ? imageUrl(productImages[activeImgIndex % Math.max(1, productImages.length)]!.path)
     : (productImages[0]?.path ? imageUrl(productImages[0].path) : "");
 
-  // If there are multiple variants, show popup modal on trigger button click
   const isMultiVariant = variants.length > 1;
 
   function handleTriggerClick(e: React.MouseEvent) {
@@ -143,18 +137,14 @@ export function ProductAddToCart({
           </button>
         </form>
 
-        {/* Modal Variant Selector */}
         {isOpen && (
           <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 select-none">
-            {/* Backdrop overlay */}
             <div
               className="absolute inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-300"
               onClick={() => setIsOpen(false)}
             />
 
-            {/* Modal Box */}
             <div className="relative bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[85vh] sm:max-h-[80vh] overflow-hidden z-10 animate-slide-up">
-              {/* Close icon */}
               <button
                 type="button"
                 className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-500 hover:text-zinc-800 transition-colors"
@@ -171,7 +161,6 @@ export function ProductAddToCart({
                 <input type="hidden" name="quantity" value={quantity.toString()} />
                 <input type="hidden" name="returnTo" value={returnTo} />
 
-                {/* Info Header */}
                 <div className="p-4 border-b border-zinc-100 flex gap-4 pr-12 bg-white">
                   <div className="w-24 h-24 rounded-xl overflow-hidden bg-zinc-50 border border-zinc-100 flex-shrink-0 relative">
                     {variantImg ? (
@@ -220,7 +209,6 @@ export function ProductAddToCart({
                   </div>
                 </div>
 
-                {/* Flash Sale Ribbon */}
                 <div className="bg-gradient-to-r from-rose-500 to-orange-500 text-white px-4 py-2 text-[11px] font-bold flex justify-between items-center select-none">
                   <span className="flex items-center gap-1">
                     🔥 Flash Sale Đang Diễn Ra
@@ -230,7 +218,6 @@ export function ProductAddToCart({
                   </span>
                 </div>
 
-                {/* Scrollable variant options list */}
                 <div className="p-4 overflow-y-auto flex-1 bg-white" style={{ maxHeight: "38vh" }}>
                   <div className="text-[11px] font-extrabold text-zinc-800 uppercase tracking-wider mb-2.5">
                     Màu sắc ({variants.length})
@@ -286,7 +273,6 @@ export function ProductAddToCart({
                     })}
                   </div>
 
-                  {/* Quantity adjustment section */}
                   <div className="flex items-center justify-between border-t border-zinc-100 mt-5 pt-3.5">
                     <span className="text-[11px] font-bold text-zinc-700 uppercase tracking-wider">Số lượng</span>
                     <div className="flex items-center border border-zinc-300 rounded-lg overflow-hidden bg-white shadow-xs">
@@ -311,7 +297,6 @@ export function ProductAddToCart({
                   </div>
                 </div>
 
-                {/* Confirm Button */}
                 <div className="p-4 border-t border-zinc-100 bg-zinc-50 flex gap-3">
                   <button
                     type="submit"
@@ -371,18 +356,14 @@ export function ProductAddToCart({
         </button>
       </form>
 
-      {/* Modal Variant Selector */}
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 select-none">
-          {/* Backdrop overlay */}
           <div
             className="absolute inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-300"
             onClick={() => setIsOpen(false)}
           />
 
-          {/* Modal Box */}
           <div className="relative bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[85vh] sm:max-h-[80vh] overflow-hidden z-10 animate-slide-up">
-            {/* Close icon */}
             <button
               type="button"
               className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-500 hover:text-zinc-800 transition-colors"
@@ -399,7 +380,6 @@ export function ProductAddToCart({
               <input type="hidden" name="quantity" value={quantity.toString()} />
               <input type="hidden" name="returnTo" value={returnTo} />
 
-              {/* Info Header */}
               <div className="p-4 border-b border-zinc-100 flex gap-4 pr-12 bg-white">
                 <div className="w-24 h-24 rounded-xl overflow-hidden bg-zinc-50 border border-zinc-100 flex-shrink-0 relative">
                   {variantImg ? (
@@ -448,7 +428,6 @@ export function ProductAddToCart({
                 </div>
               </div>
 
-              {/* Flash Sale Ribbon */}
               <div className="bg-gradient-to-r from-rose-500 to-orange-500 text-white px-4 py-2 text-[11px] font-bold flex justify-between items-center select-none">
                 <span className="flex items-center gap-1">
                   🔥 Flash Sale Đang Diễn Ra
@@ -458,7 +437,6 @@ export function ProductAddToCart({
                 </span>
               </div>
 
-              {/* Scrollable variant options list */}
               <div className="p-4 overflow-y-auto flex-1 bg-white" style={{ maxHeight: "38vh" }}>
                 <div className="text-[11px] font-extrabold text-zinc-800 uppercase tracking-wider mb-2.5">
                   Màu sắc ({variants.length})
@@ -514,7 +492,6 @@ export function ProductAddToCart({
                   })}
                 </div>
 
-                {/* Quantity adjustment section */}
                 <div className="flex items-center justify-between border-t border-zinc-100 mt-5 pt-3.5">
                   <span className="text-[11px] font-bold text-zinc-700 uppercase tracking-wider">Số lượng</span>
                   <div className="flex items-center border border-zinc-300 rounded-lg overflow-hidden bg-white shadow-xs">
@@ -539,7 +516,6 @@ export function ProductAddToCart({
                 </div>
               </div>
 
-              {/* Confirm Button */}
               <div className="p-4 border-t border-zinc-100 bg-zinc-50 flex gap-3">
                 <button
                   type="submit"
@@ -564,33 +540,21 @@ export function ProductAddToCart({
   );
 }
 
-/* ── Wishlist ───────────────────────────────────────────────────── */
-
 type WishlistCookieKey = `wl_${string}`;
 
-/** Read a cookie to know if this product+variant was added to wishlist. */
 function readWlCookie(key: WishlistCookieKey): boolean {
   if (typeof document === "undefined") return false;
   return document.cookie.includes(`${key}=1`);
 }
 
-/** Write a wishlist cookie (30-day expiry). */
 function writeWlCookie(key: WishlistCookieKey, present: boolean) {
   if (typeof document === "undefined") return;
   const maxAge = 60 * 60 * 24 * 30;
   document.cookie = `${key}=${present ? "1" : ""}; path=/; max-age=${present ? maxAge : 0}; SameSite=Lax`;
 }
 
-/** Action result shape from toggleWishlistAction. */
 type ToggleResult = { ok: boolean; added: boolean; message: string } | null;
 
-/**
- * Wishlist toggle button.
- *
- * - Lần 1 nhấn  → thêm vào wishlist (trái tim đỏ) + toast "Đã thêm…"
- * - Lần 2 nhấn  → xóa khỏi wishlist (trái tim outline) + toast "Đã xóa…"
- * - Luôn clickable — không disabled.
- */
 export function ProductAddToWishlist({
   productId,
   variantId,
@@ -615,7 +579,6 @@ export function ProductAddToWishlist({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Track pending state so the user can see the toggle is happening
   const [pending, setPending] = useState(false);
 
   const [state, action] = useActionState<
@@ -626,8 +589,6 @@ export function ProductAddToWishlist({
     null,
   );
 
-  // Keep a ref of the state before the latest effect ran,
-  // so we can revert to the correct value on error.
   const prevState = useRef<boolean | null>(null);
 
   useEffect(() => {
@@ -645,7 +606,6 @@ export function ProductAddToWishlist({
         success(state.message);
       }
     } else {
-      // Revert to what the server actually had before this toggle
       const revertTo = prevState.current ?? false;
       setInWishlist(revertTo);
       setPending(false);
@@ -658,9 +618,7 @@ export function ProductAddToWishlist({
 
   function handleClick() {
     if (pending) return;
-    // Save current state so we can revert on failure
     prevState.current = inWishlist;
-    // Optimistic toggle
     const next = !inWishlist;
     setInWishlist(next);
     setPending(true);

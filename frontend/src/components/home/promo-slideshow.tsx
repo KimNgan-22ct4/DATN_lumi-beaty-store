@@ -96,7 +96,6 @@ export function PromoSlideshow({ slides }: PromoSlideshowProps) {
 
       {slides.length > 1 && (
         <>
-          {/* Controls */}
           <button
             onClick={handlePrev}
             className="promo-slide-nav promo-slide-nav--left"
@@ -114,7 +113,6 @@ export function PromoSlideshow({ slides }: PromoSlideshowProps) {
             <ChevronRight size={20} />
           </button>
 
-          {/* Indicators */}
           <div className="promo-slide-dots" style={{ zIndex: 10 }}>
             {slides.map((_, index) => (
               <button

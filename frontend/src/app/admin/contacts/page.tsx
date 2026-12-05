@@ -9,7 +9,6 @@ function formatDateTime(value: Date) {
 }
 
 export default async function AdminContactsPage() {
-  // Lời nhắn chưa xử lý lên trước, mới nhất trước
   const messages = await prisma.contactMessage.findMany({
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
     take: 200,

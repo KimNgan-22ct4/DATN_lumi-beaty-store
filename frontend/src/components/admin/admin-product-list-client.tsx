@@ -131,7 +131,6 @@ export function AdminProductListClient({ initialProducts, totalCount, categories
 
   return (
     <div className="grid gap-4">
-      {/* Filters */}
       <div className="admin-list-filters">
         <div className="admin-list-filters__search">
           <Search size={15} />
@@ -166,7 +165,6 @@ export function AdminProductListClient({ initialProducts, totalCount, categories
         <span className="admin-list-count">{filtered.length} / {totalCount} sản phẩm</span>
       </div>
 
-      {/* Table */}
       <div className="panel overflow-hidden">
         <table className="admin-table">
           <thead>
@@ -189,7 +187,6 @@ export function AdminProductListClient({ initialProducts, totalCount, categories
 
               return (
                 <tr key={pid}>
-                  {/* Hình */}
                   <td>
                     <Link href={`/admin/products/${pid}`}>
                       <div className="admin-product-thumb" style={{ position: "relative" }}>
@@ -208,7 +205,6 @@ export function AdminProductListClient({ initialProducts, totalCount, categories
                     </Link>
                   </td>
 
-                  {/* Tên */}
                   <td>
                     <Link href={`/admin/products/${pid}`} className="admin-product-name">
                       {product.name}
@@ -216,17 +212,14 @@ export function AdminProductListClient({ initialProducts, totalCount, categories
                     <div className="admin-product-slug">{product.slug}</div>
                   </td>
 
-                  {/* Danh mục */}
                   <td>{product.primaryCategory?.name ?? <span className="text-zinc-400">—</span>}</td>
 
-                  {/* Giá */}
                   <td className="whitespace-nowrap">
                     {product.priceMin != null
                       ? new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(Number(product.priceMin))
                       : "—"}
                   </td>
 
-                  {/* Số lượng tồn kho */}
                   <td>
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
@@ -270,14 +263,12 @@ export function AdminProductListClient({ initialProducts, totalCount, categories
                     </div>
                   </td>
 
-                  {/* Trạng thái xuất bản */}
                   <td>
                     <span className={`badge ${product.status === "published" ? "badge--green" : "badge--gray"}`}>
                       {product.status === "published" ? "Xuất bản" : product.status === "pending" ? "Chờ duyệt" : "Nháp"}
                     </span>
                   </td>
 
-                  {/* Thao tác */}
                   <td>
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                       <Link
@@ -324,7 +315,6 @@ export function AdminProductListClient({ initialProducts, totalCount, categories
         </table>
       </div>
 
-      {/* Pagination */}
       {totalPages > 1 && (
         <div className="admin-pagination">
           <span className="admin-pagination__info">Trang {page} / {totalPages}</span>

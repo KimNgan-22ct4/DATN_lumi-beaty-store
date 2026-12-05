@@ -34,8 +34,6 @@ function MiniCartItemRow({ item }: { item: CartItem }) {
   const { success: toastSuccess, error: toastError } = useToast();
   const router = useRouter();
 
-  // Báo kết quả ngay khi máy chủ trả về (hàng này có thể biến mất ngay sau đó), rồi tải lại dữ liệu giỏ;
-  // giỏ mini vẫn mở, không chuyển trang
   const run = (action: (fd: FormData) => Promise<CommerceActionResult>) =>
     async (_s: CommerceActionResult | null, formData: FormData) => {
       const r = await action(formData);

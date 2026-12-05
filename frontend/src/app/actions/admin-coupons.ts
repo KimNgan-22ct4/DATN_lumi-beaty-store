@@ -9,8 +9,6 @@ export type CouponResult =
   | { ok: true; couponId: bigint; message?: string }
   | { ok: false; message: string };
 
-/* ── Create coupon ─────────────────────────────────────────────────────── */
-
 export async function createCouponAction(
   _prevState: unknown,
   formData: FormData,
@@ -38,7 +36,6 @@ export async function createCouponAction(
 
   const data = parsed.data;
 
-  // Validate discount value
   const valueNum = parseFloat(data.value) || 0;
   if (valueNum <= 0) {
     return { ok: false, message: "Giá trị giảm phải lớn hơn 0." };
@@ -47,7 +44,6 @@ export async function createCouponAction(
     return { ok: false, message: "Phần trăm giảm không được vượt quá 100%." };
   }
 
-  // Check duplicate code
   const existing = await prisma.coupon.findUnique({
     where: { code: data.code },
   });
@@ -91,8 +87,6 @@ export async function createCouponAction(
   }
 }
 
-/* ── Update coupon ─────────────────────────────────────────────────────── */
-
 export async function updateCouponAction(
   _prevState: unknown,
   formData: FormData,
@@ -133,7 +127,6 @@ export async function updateCouponAction(
     return { ok: false, message: "Phần trăm giảm không được vượt quá 100%." };
   }
 
-  // Check duplicate code (excluding self)
   const existing = await prisma.coupon.findFirst({
     where: { code: data.code, id: { not: couponId } },
   });
@@ -179,8 +172,6 @@ export async function updateCouponAction(
   }
 }
 
-/* ── Delete coupon ───────────────────────────────────────────────────── */
-
 export async function deleteCouponAction(
   _prevState: unknown,
   formData: FormData,
@@ -201,8 +192,6 @@ export async function deleteCouponAction(
   revalidatePath("/admin/coupons");
   return { ok: true, couponId: BigInt(0) };
 }
-
-/* ── Toggle active status ────────────────────────────────────────────── */
 
 export async function toggleCouponAction(
   _prevState: unknown,

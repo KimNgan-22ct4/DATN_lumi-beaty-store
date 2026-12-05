@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/prisma";
 
-/** Phần báo cáo phân tích da cần lưu (khớp kết quả backend trả về cho trang /skin-analysis) */
 export type SkinReportToSave = {
   skinType?: string;
   skinTypeSource?: string;
@@ -13,7 +12,6 @@ export type SkinReportToSave = {
   recommendedProducts?: Array<{ id: string | number }>;
 };
 
-/** Tình trạng cần chú ý: bỏ mục "Tốt", xếp từ điểm thấp (nặng) tới cao */
 export function concernsOf(conditions: SkinReportToSave["conditions"]) {
   return [...(conditions ?? [])]
     .filter((c) => c.severity !== "Tốt")

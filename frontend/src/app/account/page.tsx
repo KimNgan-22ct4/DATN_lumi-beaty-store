@@ -5,6 +5,7 @@ import { getAccountData } from "@/lib/store";
 import { prisma } from "@/lib/prisma";
 import { AccountTabs } from "@/components/account/account-tabs";
 import { Info } from "lucide-react";
+import { REVIEW_WINDOW_DAYS, addDays, daysUntil } from "@/lib/reviews-shared";
 
 export const metadata = { title: "Tài khoản — Lumi Beauty" };
 
@@ -43,16 +44,33 @@ export default async function AccountPage({
   const params = await searchParams;
   const tab = String(params.tab ?? "profile");
 
-  const [data, skinRows] = await Promise.all([
+  const [data, skinRows, deliveredOrders, reviewedRows] = await Promise.all([
     getAccountData(user.id),
-    // 20 lần phân tích da gần nhất của khách (bảng skin_analyses, không có ảnh)
     prisma.skinAnalysis.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
       take: 20,
       select: { id: true, createdAt: true, skinType: true, overallScore: true, skinAge: true, concerns: true, metrics: true },
     }),
+    prisma.order.findMany({
+      where: { userId: user.id, OR: [{ status: "delivered" }, { fulfillmentStatus: "delivered" }] },
+      select: { id: true, deliveredAt: true, updatedAt: true, placedAt: true, items: { select: { productId: true } } },
+    }),
+    prisma.review.findMany({
+      where: { userId: user.id, status: { not: "rejected" } },
+      select: { productId: true },
+    }),
   ]);
+  const reviewed = new Set(reviewedRows.map((r) => r.productId.toString()));
+  const reviewPending: Record<string, number> = {};
+  for (const o of deliveredOrders) {
+    const deliveredOn = o.deliveredAt ?? o.updatedAt ?? o.placedAt;
+    if (!deliveredOn || daysUntil(addDays(deliveredOn, REVIEW_WINDOW_DAYS)) <= 0) continue;
+    const waiting = new Set(
+      o.items.map((it) => it.productId?.toString()).filter((id): id is string => !!id && !reviewed.has(id)),
+    );
+    if (waiting.size) reviewPending[o.id.toString()] = waiting.size;
+  }
   const skinHistory = skinRows.map((r) => ({
     id: r.id.toString(),
     createdAt: r.createdAt.toISOString(),
@@ -87,6 +105,7 @@ export default async function AccountPage({
           orders={data.orders}
           addresses={data.addresses}
           skinHistory={skinHistory}
+          reviewPending={reviewPending}
           activeTab={tab}
         />
       </div>

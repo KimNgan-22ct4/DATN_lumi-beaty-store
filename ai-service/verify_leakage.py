@@ -1,14 +1,3 @@
-"""
-Kiểm tra rò rỉ train -> test kỹ hơn và tính lại độ chính xác trên phần test SẠCH.
-
-    .venv/Scripts/python verify_leakage.py
-
-Một ảnh test bị coi là RÒ RỈ nếu:
-  (a) cùng tên ảnh gốc Roboflow với một ảnh train ("xxx_jpg.rf.<mã>" -> "xxx_jpg"), hoặc
-  (b) gần trùng ảnh train hoặc bản LẬT NGANG của ảnh train (pHash, Hamming <= 10)
-Sau đó tính lại accuracy từ test_predictions.json chỉ trên ảnh test sạch.
-"""
-
 import json
 import re
 from pathlib import Path
@@ -44,7 +33,7 @@ for name, root, run in CASES:
     test = sorted(p for p in (root / "test").rglob("*") if p.suffix.lower() in IMG_EXT)
     tr_src = {src_name(p) for p in train} - {None}
     th = [hashes(p) for p in train]
-    tr = np.array([h for h, _ in th] + [m for _, m in th])  # ảnh train + bản lật ngang
+    tr = np.array([h for h, _ in th] + [m for _, m in th])
 
     leaked = {}
     for p in test:

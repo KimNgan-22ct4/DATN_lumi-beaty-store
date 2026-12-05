@@ -19,7 +19,6 @@ export async function StoreShell({
     getCurrentUser(),
     getCartData(),
   ]);
-  // Compute once on server to avoid hydration mismatch
   const copyrightYear = new Date().getFullYear();
 
   const restNav = [
@@ -38,7 +37,6 @@ export async function StoreShell({
       <header className="store-header">
         <div className="container-shell">
           <div className="header-top grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-3">
-            {/* Left: Logo & Mobile Menu */}
             <div className="flex items-center gap-4">
               <div className="header-mobile-menu xl:hidden">
                 <button className="header-icon-btn" type="button" aria-label="Menu">
@@ -50,7 +48,6 @@ export async function StoreShell({
               </div>
             </div>
 
-            {/* Center: Desktop Navigation Links (Dead Center) */}
             <nav
               className="header-nav hidden xl:flex items-center justify-center gap-4 2xl:gap-8 whitespace-nowrap"
               aria-label="Điều hướng chính"
@@ -100,7 +97,6 @@ export async function StoreShell({
               ))}
             </nav>
 
-            {/* Right: Search, Account, Wishlist, Cart */}
             <div className="header-icons flex items-center justify-end gap-3">
               <HeaderIcons
                 cartCount={counts.cartCount}

@@ -69,7 +69,6 @@ export function AdminCategoryListClient({ initialCategories }: Props) {
 
   return (
     <div className="grid gap-4">
-      {/* Filters */}
       <div className="admin-list-filters">
         <div className="admin-list-filters__search">
           <Search size={15} />
@@ -87,7 +86,6 @@ export function AdminCategoryListClient({ initialCategories }: Props) {
         <span className="admin-list-count">{filtered.length} / {allCategories.length} danh mục</span>
       </div>
 
-      {/* Table */}
       <div className="panel overflow-hidden">
         <table className="admin-table">
           <thead>
@@ -159,7 +157,6 @@ export function AdminCategoryListClient({ initialCategories }: Props) {
         </table>
       </div>
 
-      {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex justify-center items-center gap-2 mt-2">
           <button

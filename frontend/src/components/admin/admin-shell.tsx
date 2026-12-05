@@ -29,7 +29,6 @@ export async function AdminShell({
   return (
     <div className="admin-shell">
       <div className="admin-layout">
-        {/* Sidebar */}
         <aside className="admin-sidebar">
           <div className="admin-sidebar-inner">
             <div className="admin-logo">
@@ -80,7 +79,6 @@ export async function AdminShell({
           </div>
         </aside>
 
-        {/* Main Content */}
         <div className="admin-main">
           {children}
         </div>

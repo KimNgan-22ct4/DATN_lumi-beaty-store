@@ -8,7 +8,6 @@ async function main() {
   }
   const content = fs.readFileSync(filePath, "utf8");
   
-  // Find all image tags and source links
   const matches = content.match(/https?:\/\/[^\s"'><]+?\.(?:jpg|jpeg|png|webp)/gi) || [];
   const uniqueUrls = [...new Set(matches)];
   

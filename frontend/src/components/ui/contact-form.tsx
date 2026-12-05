@@ -10,7 +10,6 @@ export function ContactForm() {
     null,
   );
 
-  // Gửi thành công: xóa nội dung form, giữ lời cảm ơn phía trên
   useEffect(() => {
     if (state?.ok) formRef.current?.reset();
   }, [state]);

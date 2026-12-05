@@ -72,7 +72,6 @@ export function AdminCategoryForm({ category, categories }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deleteResult]);
 
-  // Exclude self from parent options
   const parentOptions = categories.filter((c) => !isEdit || c.id.toString() !== category?.id.toString());
 
   return (

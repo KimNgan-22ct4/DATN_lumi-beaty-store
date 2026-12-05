@@ -1,22 +1,3 @@
-"""
-Tạo data/conditions_v3 = conditions_v1 + vùng da cắt từ ACNE04 (chia theo TỪNG NGƯỜI).
-
-    .venv/Scripts/python prepare_conditions_v3.py
-
-Nguyên tắc chống rò rỉ:
-  - test của v3 giữ NGUYÊN test của conditions_v1 để so sánh công bằng với model cũ.
-  - Người trong ACNE04 chia train/valid/holdout theo persons.json, một người chỉ nằm ở một phần.
-  - Người có ảnh trùng test/valid của v1 -> bỏ cả người. Người có ảnh trùng train của v1 -> chỉ cho vào train.
-  - Holdout KHÔNG đưa vào thư mục train/valid/test, chỉ dùng để đánh giá (eval_conditions_v3.py).
-  - Ảnh holdout còn giống ảnh train/valid (SFace, CLIP, pHash) cũng bị loại, phòng nhóm người gom sót.
-
-Mẫu thêm vào, cắt đúng như server chấm (trán/má/cằm theo YuNet, ảnh thu nhỏ còn 1280px):
-  acne    vùng có nốt mụn; ảnh YuNet không thấy mặt -> ô vuông quanh cụm mụn dày nhất
-          và một ít ảnh toàn mặt (server chấm toàn ảnh khi không thấy mặt)
-  normal  vùng không có nốt nào theo cả hai bộ nhãn (mẫu khó: cùng người, cùng ánh sáng, không có mụn),
-          để model không học nhầm "ảnh kiểu ACNE04 = mụn"
-"""
-
 import csv
 import json
 import random
@@ -49,7 +30,6 @@ IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 
 
 def load_lesions():
-    """Tâm các nốt mụn theo tỉ lệ 0-1 của ảnh: {tên ảnh: (nốt nhãn gốc, nốt nhãn v2 hoặc None)}."""
     v2 = json.load(open(A / "Acne04-v2_annotations.json", encoding="utf-8"))
     id_img = {im["id"]: im for im in v2["images"]}
     v2_pts = {im["file_name"]: [] for im in v2["images"]}
@@ -75,7 +55,6 @@ def phash_pair(im):
 
 
 def v1_overlap(files):
-    """Ảnh ACNE04 gần trùng ảnh nào của conditions_v1 -> {tên: 'train'|'valid'|'test'}."""
     hs, owner = [], []
     for split in ("train", "valid", "test"):
         for p in (V1 / split).rglob("*"):
@@ -95,7 +74,6 @@ def v1_overlap(files):
 
 
 def split_persons(persons, hits):
-    """Chia người theo mức mụn nặng nhất để các phần có tỉ lệ mức tương tự."""
     members = defaultdict(list)
     for name, pid in persons.items():
         members[pid].append(name)
@@ -119,9 +97,6 @@ def split_persons(persons, hits):
 
 
 def similar_to(holdout_names, other_names, sface_thr=0.65, clip_thr=0.95, phash_thr=8):
-    """Tên ảnh holdout có ít nhất 1 ảnh train/valid giống.
-    Ngưỡng chọn bằng cách xem các cặp ảnh theo từng mức: SFace với mặt nghiêng kém tin cậy (0.60-0.70 vẫn
-    có cặp nam/nữ), CLIP từ 0.95 trở lên hay là cùng người hoặc cùng buổi chụp."""
     z = np.load(A / "person_features.npz")
     order = {p.name: i for i, p in enumerate(sorted(IMG_DIR.glob("*.jpg")))}
     sf = z["sface"] / np.maximum(np.linalg.norm(z["sface"], axis=1, keepdims=True), 1e-6)
@@ -143,7 +118,6 @@ def points_in(box, pts, size):
 
 
 def densest_crop(pts, size, frac=0.28):
-    """Ô vuông cạnh frac*cạnh ngắn, đặt tại nốt có nhiều nốt khác quanh nó nhất."""
     side = int(min(size) * frac)
     best = max(pts, key=lambda p: sum(abs((p[0] - q[0]) * size[0]) < side / 2 and abs((p[1] - q[1]) * size[1]) < side / 2 for q in pts))
     cx, cy = best[0] * size[0], best[1] * size[1]
@@ -165,7 +139,6 @@ def main():
     rng = random.Random(SEED)
     if OUT.exists():
         shutil.rmtree(OUT)
-    # Chép nguyên conditions_v1 (test giữ y nguyên để so sánh)
     for split in ("train", "valid", "test"):
         for cls in CLASSES:
             (OUT / split / cls).mkdir(parents=True, exist_ok=True)
@@ -183,7 +156,6 @@ def main():
     stats["ảnh trùng conditions_v1"] = len(hits)
     stats["người bị bỏ do trùng test/valid v1"] = len(dropped)
 
-    # Gần trùng trong cùng người: giữ 1 ảnh
     candidates = {"train": defaultdict(list), "valid": defaultdict(list)}
     manifest, holdout = [], []
     seen = defaultdict(list)
@@ -230,7 +202,6 @@ def main():
         if len(all_pts) >= 5:
             candidates[split]["whole"].append((p, None, pid))
 
-    # Holdout phải sạch so với mọi ảnh ACNE04 ở train/valid (kể cả ảnh không được chọn làm mẫu)
     used = [n for n, pid in persons.items() if assign.get(pid) in ("train", "valid")]
     suspicious = similar_to([r["file"] for r in holdout], used)
     stats["holdout trước khi lọc"] = len(holdout)
@@ -256,7 +227,6 @@ def main():
         w.writerows(manifest)
     json.dump(holdout, open(ROOT / "data/conditions_v3_holdout.json", "w", encoding="utf-8"), indent=0)
 
-    # Kiểm tra lại: không người nào nằm ở nhiều phần
     where = defaultdict(set)
     for r in manifest:
         where[r["person"]].add(r["split"])

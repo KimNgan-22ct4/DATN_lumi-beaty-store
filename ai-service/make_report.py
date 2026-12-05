@@ -1,16 +1,3 @@
-"""
-Vẽ toàn bộ biểu đồ chứng minh quá trình train / đánh giá -> ai-service/reports/*.png
-
-    .venv/Scripts/python make_report.py
-
-Nguồn dữ liệu (đều là kết quả chạy thật):
-    runs/mnv3_roboflow_leak/   MobileNetV3, chia Roboflow gốc (bị rò rỉ)
-    runs/mnv3_group/           MobileNetV3, chia theo ảnh gốc
-    runs/convnext_face/        ConvNeXt-Tiny + cắt mặt (model đang dùng) + reports/logs/convnext_face.log
-    reports/results_extra.json kết quả linear probe & Gemini
-    models/metric_calibration.json  chỉ số đo trên ảnh theo loại da
-"""
-
 import json
 import re
 from pathlib import Path
@@ -29,7 +16,6 @@ RUNS = ROOT / "runs"
 OUT = ROOT / "reports"
 DATA = Path(r"C:/Users/LAPTOP MSI/Downloads/Skin Type.v1i.multiclass")
 
-# Bảng màu tham chiếu (đã kiểm định CVD) — màu theo loại da cố định ở mọi biểu đồ
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
 CLASS_COLOR = dict(zip(CLASSES, SERIES))
 VI = {"combination": "Hỗn hợp", "dry": "Khô", "normal": "Thường", "oily": "Dầu"}
@@ -61,14 +47,12 @@ def parse_log_history(path):
 
 
 def save(fig, name):
-    # Hình của báo cáo cũ (phiên bản 1-2) nằm riêng trong reports/bao_cao_cu/
     (OUT / "bao_cao_cu").mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT / "bao_cao_cu" / name, dpi=160, bbox_inches="tight")
     plt.close(fig)
     print("  ->", name)
 
 
-# ── 1. Dataset ────────────────────────────────────────────────────────────────
 def fig_dataset():
     splits = {s: read_split(DATA / s) for s in ("train", "valid", "test")}
     fig, ax = plt.subplots(figsize=(8, 3.6))
@@ -86,7 +70,6 @@ def fig_dataset():
     save(fig, "01_dataset.png")
 
 
-# ── 2. Rò rỉ dữ liệu ────────────────────────────────────────────────────────────
 def fig_leakage():
     tr = {}
     for p, _ in read_split(DATA / "train"):
@@ -122,7 +105,6 @@ def fig_leakage():
     return leaked, len(test_src)
 
 
-# ── 3. Đường cong học ─────────────────────────────────────────────────────────
 def fig_curves(runs):
     fig, axes = plt.subplots(2, len(runs), figsize=(4.2 * len(runs), 6.2), sharex="col")
     for j, (title, hist) in enumerate(runs):
@@ -151,7 +133,6 @@ def fig_curves(runs):
     save(fig, "03_training_curves.png")
 
 
-# ── 4. Ma trận nhầm lẫn ────────────────────────────────────────────────────────
 def fig_confusions(runs):
     fig, axes = plt.subplots(1, len(runs), figsize=(4.3 * len(runs), 4.2))
     for ax, (title, cm) in zip(axes, runs):
@@ -174,7 +155,6 @@ def fig_confusions(runs):
     save(fig, "04_confusion_matrices.png")
 
 
-# ── 5. Precision / Recall / F1 ────────────────────────────────────────────────
 def per_class(cm):
     cm = np.array(cm)
     rows = []
@@ -205,7 +185,6 @@ def fig_per_class(cm, title):
     return rows
 
 
-# ── 6. So sánh phương pháp ────────────────────────────────────────────────────
 def fig_methods(methods):
     fig, ax = plt.subplots(figsize=(8.5, 3.9))
     names = [m[0] for m in methods][::-1]
@@ -228,12 +207,11 @@ def fig_methods(methods):
     save(fig, "06_method_comparison.png")
 
 
-# ── 7. Ảnh mẫu + dự đoán ──────────────────────────────────────────────────────
 def fig_predictions(preds, title):
     from faces import crop_face
     rng = np.random.default_rng(7)
     picks = []
-    for c in CLASSES:  # 3 đúng + 3 sai mỗi lớp nếu có
+    for c in CLASSES:
         ok = [p for p in preds if p["true"] == c and p["pred"] == c]
         bad = [p for p in preds if p["true"] == c and p["pred"] != c]
         picks += list(rng.choice(ok, min(3, len(ok)), replace=False)) + list(rng.choice(bad, min(3, len(bad)), replace=False))
@@ -254,7 +232,6 @@ def fig_predictions(preds, title):
     save(fig, "07_prediction_samples.png")
 
 
-# ── 8. Độ tin cậy ─────────────────────────────────────────────────────────────
 def fig_confidence(preds):
     ok = [p["probs"][p["pred"]] * 100 for p in preds if p["true"] == p["pred"]]
     bad = [p["probs"][p["pred"]] * 100 for p in preds if p["true"] != p["pred"]]
@@ -275,7 +252,6 @@ def fig_confidence(preds):
     save(fig, "08_confidence.png")
 
 
-# ── 9. Chỉ số đo trên ảnh theo loại da ────────────────────────────────────────
 def fig_measured():
     calib = json.loads((ROOT / "models" / "metric_calibration.json").read_text(encoding="utf-8"))
     means = calib["class_means"]

@@ -57,7 +57,6 @@ export function imageUrl(path?: string | null) {
   return `/storage/${normalized}`;
 }
 
-/** Phần trăm giảm giá khi có giá so sánh cao hơn giá bán */
 export function discountPercent(
   priceMin: bigint | number | string | null | undefined,
   compareAt: bigint | number | string | null | undefined,
@@ -88,7 +87,6 @@ export function formatOptionTitle(option: unknown) {
   return String(option);
 }
 
-/** Lấy tối đa `max` màu hiển thị dạng swatch từ option_values của biến thể */
 export function swatchColorsFromVariants(
   variants: Array<{ optionValues?: unknown }>,
   max = 4,
@@ -146,11 +144,24 @@ export function swatchColorsFromVariants(
   return out;
 }
 
-/** Sản phẩm mới (theo ngày đăng) — dùng badge NEW */
 // Dữ liệu từ API backend (JSON) trả ngày dạng chuỗi, từ Prisma trả Date -> nhận cả hai
 export function isProductNew(publishedAt?: Date | string | null, withinDays = 21) {
   if (!publishedAt) return false;
   const t = new Date(publishedAt).getTime();
   if (Number.isNaN(t)) return false;
   return Date.now() - t < withinDays * 86400000;
+}
+
+export function slugify(text: string, max = 80): string {
+  return text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .slice(0, max)
+    .replace(/^-+|-+$/g, "");
 }

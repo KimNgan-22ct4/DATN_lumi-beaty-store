@@ -1,10 +1,3 @@
-"""
-So sánh cách đưa ảnh selfie vào model tình trạng da (cả mặt / nguyên ảnh / cắt vùng / kết hợp)
-trên ảnh thật: 8 ảnh người Việt (data/real_test_vn) + 5 ảnh mẫu Nexdata. Chỉ đánh giá, không train.
-
-    .venv/Scripts/python compare_input_modes.py --models runs/cond_v1_convnext runs/cond_v2_convnext
-"""
-
 import argparse
 import json
 from pathlib import Path
@@ -29,7 +22,6 @@ def load_tests():
     flags = ["acne", "acne_marks", "stains", "wrinkles", "dark_circles"]
     for p in sorted(NEX.glob("*.jpg")):
         f = dict(zip(flags, map(int, p.stem.split("_")[-5:])))
-        # Nexdata không có nhãn đỏ da -> bỏ qua đỏ da cho các ảnh này
         tests.append((p, {"acne": bool(f["acne"]), "dark_spots": bool(f["stains"]), "wrinkles": bool(f["wrinkles"])}))
     return tests
 
@@ -42,7 +34,6 @@ def main():
     tests = load_tests()
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
-    # Chuẩn bị ảnh 1 lần cho mọi cách
     inputs = []
     for p, truth in tests:
         im = Image.open(p).convert("RGB")

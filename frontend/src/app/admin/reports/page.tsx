@@ -25,7 +25,6 @@ export default async function AdminReportsPage() {
     calcPeriod(90),
   ];
 
-  // All-time stats
   const [allOrders, allCustomers, allProducts, allRevenue] = await Promise.all([
     prisma.order.count({ where: { status: { notIn: ["cancelled", "failed"] } } }),
     prisma.user.count({ where: { role: "customer" } }),
@@ -36,7 +35,6 @@ export default async function AdminReportsPage() {
     }),
   ]);
 
-  // Revenue & orders by period
   const [rev7, rev30, rev90] = await Promise.all([
     prisma.order.aggregate({
       _sum: { grandTotal: true },
@@ -59,7 +57,6 @@ export default async function AdminReportsPage() {
   const orders30 = Number(rev30._count.id);
   const orders90 = Number(rev90._count.id);
 
-  // Daily revenue last 30 days
   const dailyRaw: Array<{ day: Date | string; revenue: bigint; orders: bigint }> =
     await prisma.$queryRaw`
     SELECT
@@ -75,7 +72,6 @@ export default async function AdminReportsPage() {
     LIMIT 30
   `;
 
-  // Daily revenue last 7 days (for comparison)
   const dailyRaw7: Array<{ day: Date | string; revenue: bigint; orders: bigint }> =
     await prisma.$queryRaw`
     SELECT
@@ -91,7 +87,6 @@ export default async function AdminReportsPage() {
     LIMIT 7
   `;
 
-  // Top products by revenue (90 days)
   const topProducts = await prisma.$queryRaw<
     Array<{ productName: string; qty: bigint; revenue: bigint; productId: bigint | null }>
   >`
@@ -109,7 +104,6 @@ export default async function AdminReportsPage() {
     LIMIT 10
   `;
 
-  // Top categories by orders (90 days)
   const topCategories = await prisma.$queryRaw<
     Array<{ categoryName: string; qty: bigint; revenue: bigint }>
   >`
@@ -128,7 +122,6 @@ export default async function AdminReportsPage() {
     LIMIT 8
   `;
 
-  // Order status breakdown
   const statusBreakdown = await prisma.order.groupBy({
     by: ["status"],
     _count: { id: true },
@@ -136,20 +129,17 @@ export default async function AdminReportsPage() {
   });
   const totalNonPending = statusBreakdown.reduce((s, r) => s + r._count.id, 0);
 
-  // Order funnel (all statuses including pending)
   const funnelRaw = await prisma.order.groupBy({
     by: ["status"],
     _count: { id: true },
   });
 
-  // Customer analytics: new customers per period
   const [newCustomers7, newCustomers30, newCustomers90] = await Promise.all([
     prisma.user.count({ where: { role: "customer", createdAt: { gte: d7.from } } }),
     prisma.user.count({ where: { role: "customer", createdAt: { gte: d30.from } } }),
     prisma.user.count({ where: { role: "customer", createdAt: { gte: d90.from } } }),
   ]);
 
-  // Top customers by total spend (all time)
   const topCustomers = await prisma.$queryRaw<
     Array<{ customerName: string; email: string; orderCount: bigint; totalSpend: bigint }>
   >`
@@ -167,7 +157,6 @@ export default async function AdminReportsPage() {
     LIMIT 8
   `;
 
-  // Payment method breakdown (30 days)
   const paymentMethods = await prisma.$queryRaw<
     Array<{ method: string; count: bigint; total: bigint }>
   >`
@@ -182,7 +171,6 @@ export default async function AdminReportsPage() {
     ORDER BY count DESC
   `;
 
-  // Coupon usage (all time)
   const couponUsage = await prisma.$queryRaw<
     Array<{ code: string; name: string; usedCount: bigint; totalDiscount: bigint }>
   >`
@@ -201,7 +189,6 @@ export default async function AdminReportsPage() {
     LIMIT 6
   `;
 
-  // Geographic — extract city from shipping_address JSON (PostgreSQL syntax)
   const geoOrders = await prisma.$queryRaw<
     Array<{ city: string; count: bigint; total: bigint }>
   >`
@@ -216,7 +203,6 @@ export default async function AdminReportsPage() {
     LIMIT 10
   `;
 
-  // Rating distribution (all time approved)
   const ratingDist = await prisma.review.groupBy({
     by: ["rating"],
     _count: { id: true },
@@ -225,22 +211,18 @@ export default async function AdminReportsPage() {
   });
   const totalReviews = ratingDist.reduce((s, r) => s + r._count.id, 0);
 
-  // Average rating
   const avgRating = await prisma.review.aggregate({
     _avg: { rating: true },
     where: { status: "approved" },
   });
 
-  // Cart conversion — ratio of placed orders vs total carts created in period
   const [cartsCreated30, cartsConverted30] = await Promise.all([
     prisma.cart.count({ where: { createdAt: { gte: d30.from } } }),
     prisma.cart.count({ where: { convertedAt: { gte: d30.from } } }),
   ]);
 
-  // Wishlist analytics
   const totalWishlistItems = await prisma.wishlistItem.count();
 
-  // Recent activity — last 8 orders
   const recentOrders = await prisma.order.findMany({
     take: 8,
     orderBy: { createdAt: "desc" },
@@ -254,7 +236,6 @@ export default async function AdminReportsPage() {
     },
   });
 
-  // Serializable data
   const funnelMap: Record<string, number> = {};
   funnelRaw.forEach((f) => {
     funnelMap[f.status] = f._count.id;

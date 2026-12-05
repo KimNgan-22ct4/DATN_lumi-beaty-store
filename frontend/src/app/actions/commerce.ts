@@ -10,6 +10,8 @@ import {
   checkVariantStock,
 } from "@/lib/commerce";
 import { prisma } from "@/lib/prisma";
+import { checkReviewContent, getReviewEligibility } from "@/lib/reviews";
+import { REVIEW_EDIT_DAYS, canEditReview } from "@/lib/reviews-shared";
 
 async function ownerContext() {
   const user = await getCurrentUser();
@@ -29,7 +31,6 @@ async function applyCouponOnCart(
     where: { code: couponCode.toUpperCase() },
   });
 
-  // ── Validate coupon existence & status ──────────────────────────────────
   if (!coupon) return { ok: false, message: "Mã giảm giá không tồn tại." };
   if (!coupon.isActive) return { ok: false, message: "Mã giảm giá đã hết hiệu lực." };
   if (coupon.startsAt && coupon.startsAt > new Date()) {
@@ -39,7 +40,6 @@ async function applyCouponOnCart(
     return { ok: false, message: "Mã giảm giá đã hết hạn." };
   }
 
-  // ── Validate total usage limit ───────────────────────────────────────────
   if (coupon.usageLimit != null) {
     const totalUsed = await prisma.couponUsage.count({
       where: { couponId: coupon.id },
@@ -49,7 +49,6 @@ async function applyCouponOnCart(
     }
   }
 
-  // ── Validate per-user usage limit (yêu cầu đăng nhập) ──────────────────
   if (coupon.usageLimitPerUser != null) {
     if (!userId) {
       return {
@@ -68,7 +67,6 @@ async function applyCouponOnCart(
     }
   }
 
-  // ── Validate minimum subtotal ───────────────────────────────────────────
   const cart = await prisma.cart.findUnique({ where: { id: cartId } });
   if (!cart) return { ok: false, message: "Không tìm thấy giỏ hàng." };
 
@@ -78,7 +76,6 @@ async function applyCouponOnCart(
     return { ok: false, message: `Đơn hàng tối thiểu ${min}đ để dùng mã này.` };
   }
 
-  // ── Tính discount ────────────────────────────────────────────────────────
   let discount = 0n;
   if (coupon.type === "fixed") {
     discount = coupon.value;
@@ -163,13 +160,11 @@ export async function addToCartAction(formData: FormData): Promise<CommerceActio
 
   if (!product) return { ok: false, message: "Sản phẩm không tồn tại." };
 
-  // Try to resolve variant by ID first, then by color+size
   let variant = await resolveVariantForProduct(
     productId,
     variantRaw ? BigInt(variantRaw) : null,
   );
 
-  // If no variant found but color/size provided, search by optionValues
   if (!variant && (selectedColor || selectedSize)) {
     const allVariants = await prisma.productVariant.findMany({
       where: { productId, isActive: true },
@@ -214,7 +209,6 @@ export async function addToCartAction(formData: FormData): Promise<CommerceActio
 
   if (existing) {
     const nextQuantity = existing.quantity + quantity;
-    // Also guard when increasing quantity on an existing cart item
     const existingStockCheck = await checkVariantStock(variant.id, nextQuantity);
     if (!existingStockCheck.ok) {
       return { ok: false, message: existingStockCheck.message };
@@ -273,7 +267,6 @@ export async function updateCartItemAction(formData: FormData): Promise<Commerce
   if (!item) return { ok: false, message: "Không tìm thấy sản phẩm trong giỏ hàng." };
   const itemId = item.id;
 
-  // Giảm số lượng về 0 -> bỏ sản phẩm khỏi giỏ và báo cho khách
   if (quantity <= 0) {
     await prisma.cartItem.delete({ where: { id: itemId } });
     await recalculateCart(item.cartId);
@@ -281,7 +274,6 @@ export async function updateCartItemAction(formData: FormData): Promise<Commerce
     return { ok: true, message: `Đã xóa “${item.productName}” khỏi giỏ hàng.` };
   }
 
-  // Stock guard — verify requested quantity is available before updating
   if (item.productVariantId) {
     const stockCheck = await checkVariantStock(item.productVariantId, quantity);
     if (!stockCheck.ok) return { ok: false, message: stockCheck.message };
@@ -370,7 +362,6 @@ export async function removeWishlistItemAction(formData: FormData): Promise<Comm
   return { ok: true };
 }
 
-/** Toggle add/remove — used by wishlist button to avoid needing the item ID upfront. */
 export async function toggleWishlistAction(
   formData: FormData,
 ): Promise<{ ok: boolean; added: boolean; itemId?: string; message: string }> {
@@ -435,7 +426,6 @@ export async function moveWishlistItemToCartAction(formData: FormData): Promise<
   const { userId, guestToken } = await ownerContext();
   const cart = await findOrCreateCart({ userId, guestToken });
 
-  // Check if this product+variant is already in the cart
   const cartItem = await prisma.cartItem.findFirst({
     where: {
       cartId: cart.id,
@@ -444,7 +434,6 @@ export async function moveWishlistItemToCartAction(formData: FormData): Promise<
     },
   });
 
-  // Stock guard — check against what the final quantity in cart would be
   if (wishlistItem.productVariantId) {
     const finalQty = (cartItem?.quantity ?? 0) + 1;
     const stockCheck = await checkVariantStock(wishlistItem.productVariantId, finalQty);
@@ -486,12 +475,27 @@ export async function moveWishlistItemToCartAction(formData: FormData): Promise<
   return { ok: true, redirectTo: "/cart" };
 }
 
-/* ── Create Product Review ─────────────────────────────────────── */
-
 export type ReviewResult =
   | { ok: true; message: string }
   | { ok: false; message: string };
 
+function readReviewForm(formData: FormData) {
+  const rating = parseInt(String(formData.get("rating") ?? ""), 10);
+  return {
+    rating,
+    ratingOk: !isNaN(rating) && rating >= 1 && rating <= 5,
+    title: String(formData.get("title") ?? "").trim().slice(0, 120),
+    body: String(formData.get("body") ?? "").trim().replace(/\s+\n/g, "\n"),
+  };
+}
+
+function revalidateReviewPages(productSlug?: string | null) {
+  if (productSlug) revalidatePath(`/product/${productSlug}`);
+  revalidatePath("/account");
+  revalidatePath("/admin/reviews");
+}
+
+/** Viết đánh giá: chỉ khách đã nhận hàng, trong 30 ngày, nội dung 20–1000 ký tự, qua bộ lọc spam. */
 export async function createReviewAction(
   _prevState: unknown,
   formData: FormData,
@@ -502,43 +506,238 @@ export async function createReviewAction(
   }
 
   const productIdRaw = String(formData.get("productId") ?? "");
-  const ratingRaw = String(formData.get("rating") ?? "");
-  const title = String(formData.get("title") ?? "").trim();
-  const body = String(formData.get("body") ?? "").trim();
-
-  if (!productIdRaw || isNaN(Number(productIdRaw))) {
+  if (!/^\d+$/.test(productIdRaw)) {
     return { ok: false, message: "ID sản phẩm không hợp lệ." };
   }
+  const productId = BigInt(productIdRaw);
 
-  const rating = parseInt(ratingRaw, 10);
-  if (isNaN(rating) || rating < 1 || rating > 5) {
+  const { rating, ratingOk, title, body } = readReviewForm(formData);
+  if (!ratingOk) {
     return { ok: false, message: "Vui lòng chọn số sao từ 1 đến 5." };
   }
 
-  if (body.length < 10) {
-    return { ok: false, message: "Nội dung đánh giá phải có ít nhất 10 ký tự." };
-  }
+  const eligibility = await getReviewEligibility(user.id, productId);
+  if (!eligibility.ok) return { ok: false, message: eligibility.message };
 
-  const productId = BigInt(productIdRaw);
+  const problem = checkReviewContent(body);
+  if (problem) return { ok: false, message: problem };
 
+  let slug: string | null = null;
   try {
-    await prisma.review.create({
+    const created = await prisma.review.create({
       data: {
         userId: user.id,
         productId,
         rating,
         title: title || null,
         body: body || null,
-        status: "pending",
+        status: "approved",
+        verified: true,
         createdAt: new Date(),
         updatedAt: new Date(),
       },
+      select: { product: { select: { slug: true } } },
     });
+    slug = created.product.slug;
   } catch (err) {
     console.error("[createReviewAction]", err);
     return { ok: false, message: "Không thể gửi đánh giá. Vui lòng thử lại." };
   }
 
-  revalidatePath(`/product/${productId}`);
-  return { ok: true, message: "Cảm ơn bạn! Đánh giá đã được gửi và đang chờ duyệt." };
+  revalidateReviewPages(slug);
+  return { ok: true, message: "Cảm ơn bạn! Đánh giá đã được đăng lên trang sản phẩm." };
+}
+
+/** Sửa đánh giá của chính mình trong 7 ngày đầu (giữ nguyên trạng thái hiển thị). */
+export async function updateReviewAction(
+  _prevState: unknown,
+  formData: FormData,
+): Promise<ReviewResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Vui lòng đăng nhập." };
+
+  const reviewIdRaw = String(formData.get("reviewId") ?? "");
+  if (!/^\d+$/.test(reviewIdRaw)) return { ok: false, message: "Đánh giá không hợp lệ." };
+
+  const review = await prisma.review.findFirst({
+    where: { id: BigInt(reviewIdRaw), userId: user.id },
+    select: { id: true, productId: true, createdAt: true, product: { select: { slug: true } } },
+  });
+  if (!review) return { ok: false, message: "Không tìm thấy đánh giá của bạn." };
+  if (!canEditReview(review.createdAt)) {
+    return { ok: false, message: `Chỉ được sửa đánh giá trong ${REVIEW_EDIT_DAYS} ngày đầu.` };
+  }
+
+  const { rating, ratingOk, title, body } = readReviewForm(formData);
+  if (!ratingOk) return { ok: false, message: "Vui lòng chọn số sao từ 1 đến 5." };
+
+  const problem = checkReviewContent(body);
+  if (problem) return { ok: false, message: problem };
+
+  await prisma.review.update({
+    where: { id: review.id },
+    data: {
+      rating,
+      ...(formData.has("title") ? { title: title || null } : {}),
+      body: body || null,
+      updatedAt: new Date(),
+    },
+  });
+
+  revalidateReviewPages(review.product.slug);
+  return { ok: true, message: "Đã cập nhật đánh giá." };
+}
+
+export type OrderReviewsResult = { ok: true; message: string } | { ok: false; message: string };
+
+function readItemReview(formData: FormData, key: string) {
+  const rating = parseInt(String(formData.get(`rating:${key}`) ?? ""), 10);
+  return {
+    rating,
+    ratingOk: !isNaN(rating) && rating >= 1 && rating <= 5,
+    body: String(formData.get(`body:${key}`) ?? "").trim(),
+  };
+}
+
+function checkItemReviews(
+  entries: { key: string; label: string }[],
+  formData: FormData,
+): { ok: true; data: Map<string, { rating: number; body: string }> } | { ok: false; message: string } {
+  const data = new Map<string, { rating: number; body: string }>();
+  for (const { key, label } of entries) {
+    const { rating, ratingOk, body } = readItemReview(formData, key);
+    if (!ratingOk) return { ok: false, message: `Vui lòng chọn số sao cho "${label}".` };
+    const problem = checkReviewContent(body);
+    if (problem) return { ok: false, message: `${label}: ${problem}` };
+    data.set(key, { rating, body });
+  }
+  return { ok: true, data };
+}
+
+/**
+ * Đánh giá đơn hàng như các sàn TMĐT: mở một lần cho cả đơn,
+ * nhưng mỗi sản phẩm có số sao và nội dung riêng.
+ */
+export async function createOrderReviewsAction(formData: FormData): Promise<OrderReviewsResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Vui lòng đăng nhập để đánh giá." };
+
+  const productIds = [...new Set(formData.getAll("productId").map(String))].filter((v) => /^\d+$/.test(v));
+  if (!productIds.length) return { ok: false, message: "Không có sản phẩm nào cần đánh giá." };
+
+  const products = await prisma.product.findMany({
+    where: { id: { in: productIds.map((v) => BigInt(v)) } },
+    select: { id: true, name: true, slug: true },
+  });
+  const nameOf = new Map(products.map((p) => [p.id.toString(), p.name]));
+  const checked = checkItemReviews(
+    productIds.map((id) => ({ key: id, label: nameOf.get(id) ?? "Sản phẩm" })),
+    formData,
+  );
+  if (!checked.ok) return checked;
+
+  // Chỉ lưu cho sản phẩm còn được đánh giá (đã nhận hàng, trong 30 ngày, chưa đánh giá)
+  const eligible: bigint[] = [];
+  let lastReason = "Không có sản phẩm nào cần đánh giá.";
+  for (const id of productIds) {
+    const res = await getReviewEligibility(user.id, BigInt(id));
+    if (res.ok) eligible.push(BigInt(id));
+    else lastReason = res.message;
+  }
+  if (!eligible.length) return { ok: false, message: lastReason };
+
+  const now = new Date();
+  try {
+    await prisma.review.createMany({
+      data: eligible.map((productId) => {
+        const item = checked.data.get(productId.toString())!;
+        return {
+          userId: user.id,
+          productId,
+          rating: item.rating,
+          body: item.body || null,
+          status: "approved",
+          verified: true,
+          createdAt: now,
+          updatedAt: now,
+        };
+      }),
+    });
+  } catch (err) {
+    console.error("[createOrderReviewsAction]", err);
+    return { ok: false, message: "Không thể gửi đánh giá. Vui lòng thử lại." };
+  }
+
+  revalidatePath("/account");
+  revalidatePath("/admin/reviews");
+  for (const p of products) revalidatePath(`/product/${p.slug}`);
+  return { ok: true, message: "Cảm ơn bạn! Đánh giá đã được đăng lên trang sản phẩm." };
+}
+
+export async function updateOrderReviewsAction(formData: FormData): Promise<OrderReviewsResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Vui lòng đăng nhập." };
+
+  const ids = [...new Set(formData.getAll("reviewId").map(String))].filter((v) => /^\d+$/.test(v));
+  const mine = await prisma.review.findMany({
+    where: { id: { in: ids.map((v) => BigInt(v)) }, userId: user.id },
+    select: { id: true, createdAt: true, product: { select: { name: true, slug: true } } },
+  });
+  const editable = mine.filter((r) => canEditReview(r.createdAt));
+  if (!editable.length) {
+    return { ok: false, message: `Chỉ được sửa đánh giá trong ${REVIEW_EDIT_DAYS} ngày đầu.` };
+  }
+
+  const checked = checkItemReviews(
+    editable.map((r) => ({ key: r.id.toString(), label: r.product.name })),
+    formData,
+  );
+  if (!checked.ok) return checked;
+
+  const now = new Date();
+  await prisma.$transaction(
+    editable.map((r) => {
+      const item = checked.data.get(r.id.toString())!;
+      return prisma.review.update({ where: { id: r.id }, data: { rating: item.rating, body: item.body || null, updatedAt: now } });
+    }),
+  );
+
+  revalidatePath("/account");
+  revalidatePath("/admin/reviews");
+  for (const r of editable) revalidatePath(`/product/${r.product.slug}`);
+  return { ok: true, message: "Đã cập nhật đánh giá." };
+}
+
+export type HelpfulResult =
+  | { ok: true; voted: boolean; count: number }
+  | { ok: false; message: string };
+
+/** Bấm / bỏ "Hữu ích" cho một đánh giá (mỗi người một lượt, không tự bấm cho mình). */
+export async function toggleReviewHelpfulAction(reviewIdRaw: string): Promise<HelpfulResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Vui lòng đăng nhập để bình chọn." };
+  if (!/^\d+$/.test(reviewIdRaw)) return { ok: false, message: "Đánh giá không hợp lệ." };
+
+  const reviewId = BigInt(reviewIdRaw);
+  const review = await prisma.review.findFirst({
+    where: { id: reviewId, status: "approved" },
+    select: { userId: true },
+  });
+  if (!review) return { ok: false, message: "Không tìm thấy đánh giá." };
+  if (review.userId === user.id) {
+    return { ok: false, message: "Bạn không thể bình chọn cho đánh giá của chính mình." };
+  }
+
+  const existing = await prisma.reviewHelpfulVote.findUnique({
+    where: { reviewId_userId: { reviewId, userId: user.id } },
+    select: { id: true },
+  });
+  if (existing) {
+    await prisma.reviewHelpfulVote.delete({ where: { id: existing.id } });
+  } else {
+    await prisma.reviewHelpfulVote.create({ data: { reviewId, userId: user.id } }).catch(() => null);
+  }
+
+  const count = await prisma.reviewHelpfulVote.count({ where: { reviewId } });
+  return { ok: true, voted: !existing, count };
 }

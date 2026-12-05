@@ -33,7 +33,6 @@ class InMemoryRateLimiter implements RateLimiterAdapter {
     const entry = this.store.get(key);
 
     if (!entry || now - entry.windowStart >= windowMs) {
-      // Start a new window
       this.store.set(key, { count: 1, windowStart: now });
       return { allowed: true, remaining: limit - 1 };
     }
@@ -48,13 +47,8 @@ class InMemoryRateLimiter implements RateLimiterAdapter {
   }
 }
 
-/** Singleton instance shared across all server-action invocations in this process. */
 export const rateLimiter: RateLimiterAdapter = new InMemoryRateLimiter();
 
-/**
- * Convenience wrapper — throws a typed error when the limit is exceeded,
- * so callers can catch it and return a structured result.
- */
 export type RateLimitResult =
   | { allowed: true; remaining: number }
   | { allowed: false; retryAfterSeconds: number };
@@ -76,7 +70,6 @@ export async function checkRateLimit(
   };
 }
 
-/** Human-readable label for rate-limit errors — usable in form error messages. */
 export function rateLimitMessage(seconds: number): string {
   if (seconds < 60) return `Thao tác quá nhanh. Vui lòng chờ ${seconds} giây.`;
   const minutes = Math.ceil(seconds / 60);

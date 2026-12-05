@@ -2,7 +2,6 @@ export default function ProductLoading() {
   return (
     <div className="product-detail-layout" style={{ maxWidth: 1200, margin: "0 auto", padding: "40px 24px" }}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48 }}>
-        {/* Gallery skeleton */}
         <div>
           <div className="skeleton" style={{ aspectRatio: "1/1", borderRadius: 16, marginBottom: 12 }} />
           <div style={{ display: "flex", gap: 8 }}>
@@ -12,7 +11,6 @@ export default function ProductLoading() {
           </div>
         </div>
 
-        {/* Info skeleton */}
         <div>
           <div className="skeleton" style={{ height: 14, width: 100, marginBottom: 12 }} />
           <div className="skeleton" style={{ height: 32, width: "80%", marginBottom: 8 }} />

@@ -1,10 +1,8 @@
 export default function AdminLoading() {
   return (
     <div style={{ padding: 32 }}>
-      {/* Page title */}
       <div className="skeleton" style={{ height: 28, width: 200, marginBottom: 24 }} />
 
-      {/* Stats row */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 20, marginBottom: 32 }}>
         {[1, 2, 3, 4].map((i) => (
           <div
@@ -17,7 +15,6 @@ export default function AdminLoading() {
         ))}
       </div>
 
-      {/* Table skeleton */}
       <div style={{ background: "var(--surface)", borderRadius: 12, border: "1px solid var(--line)", overflow: "hidden" }}>
         <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--line)", display: "flex", gap: 12 }}>
           <div className="skeleton" style={{ height: 36, width: 200, borderRadius: 8 }} />

@@ -31,7 +31,6 @@ type UploadRow = {
   error?: string;
 };
 
-/** categoryId: danh mục đang xem; ảnh tải lên lúc đó thuộc danh mục này. */
 function useMediaUpload(categoryId: string | undefined) {
   const router = useRouter();
   const nextKey = useRef(0);
@@ -79,7 +78,6 @@ function useMediaUpload(categoryId: string | undefined) {
   return { rows, isBusy, handleFiles, clear: () => setRows([]) };
 }
 
-/** Ô tìm kiếm tự lọc khi gõ; trạng thái lọc nằm trên URL. */
 function MediaSearch({ q, cat }: { q: string; cat: string }) {
   const router = useRouter();
   const [text, setText] = useState(q);
@@ -268,7 +266,7 @@ export function AdminMediaLibrary({ items, q, cat, categories, sidebar, paginati
     >
       <header className="media-page__header">
         <div>
-          <span className="marketing-text">Quản lý hình ảnh</span>
+          <span className="marketing-text">Quản lý</span>
           <h1 className="section-title">Kho ảnh</h1>
         </div>
         <button type="button" className="btn-primary media-page__upload" onClick={() => inputRef.current?.click()}>

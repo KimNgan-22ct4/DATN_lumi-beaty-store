@@ -96,7 +96,6 @@ function AddressForm({
   );
 }
 
-/** Inline action button for delete — handles state with useActionState */
 function DeleteAddressButton({ addressId }: { addressId: bigint }) {
   const [state, action, isPending] = useActionState(
     (_s: AccountActionResult | null) => deleteAddressAction(addressId),
@@ -120,7 +119,6 @@ function DeleteAddressButton({ addressId }: { addressId: bigint }) {
   );
 }
 
-/** Inline action button for set-default */
 function SetDefaultAddressButton({ addressId }: { addressId: bigint }) {
   const [state, action, isPending] = useActionState(
     (_s: AccountActionResult | null) => setDefaultAddressAction(addressId),

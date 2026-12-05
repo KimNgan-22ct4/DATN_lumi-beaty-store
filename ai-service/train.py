@@ -43,22 +43,19 @@ ARCHS = {
 
 
 def read_split(split_dir: Path):
-    """Đọc _classes.csv (one-hot) -> list[(path, class_index)]."""
     rows = []
     with open(split_dir / "_classes.csv", newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
-        # Header của Roboflow có thể có khoảng trắng: " combination"
         reader.fieldnames = [h.strip() for h in reader.fieldnames]
         for r in reader:
             labels = [int(r[c]) for c in CLASSES]
             if sum(labels) != 1:
-                continue  # bỏ ảnh không có nhãn hoặc nhiều nhãn
+                continue
             rows.append((split_dir / r["filename"], labels.index(1)))
     return rows
 
 
 def sample_per_class(rows, per_class: int, seed: int):
-    """per_class <= 0 -> lấy toàn bộ."""
     if per_class <= 0:
         return list(rows)
     rng = random.Random(seed)
@@ -72,7 +69,6 @@ def sample_per_class(rows, per_class: int, seed: int):
 
 
 def source_name(path: Path) -> str:
-    """Tên ảnh gốc: 'oily_abc-Copy_jpg.rf.<hash>.jpg' -> 'oily_abc_jpg'."""
     return re.sub(r"(-Copy(\s*\(\d+\))?)+", "", path.name.split(".rf.")[0])
 
 
@@ -85,7 +81,6 @@ def group_split(data: Path, seed: int, val_frac=0.15, test_frac=0.15):
         groups.setdefault(source_name(r[0]), []).append(r)
     rng = random.Random(seed)
     splits = {"train": [], "valid": [], "test": []}
-    # Chia theo từng lớp (nhãn đa số của nhóm) để giữ tỉ lệ lớp
     for ci in range(len(CLASSES)):
         keys = sorted(k for k, g in groups.items() if max(set(l for _, l in g), key=[l for _, l in g].count) == ci)
         rng.shuffle(keys)
@@ -94,7 +89,6 @@ def group_split(data: Path, seed: int, val_frac=0.15, test_frac=0.15):
         for i, k in enumerate(keys):
             name = "test" if i < n_test else "valid" if i < n_test + n_val else "train"
             splits[name].extend(groups[k])
-    # Đánh giá: mỗi ảnh gốc chỉ giữ 1 bản để không đếm trùng
     for name in ("valid", "test"):
         seen, uniq = set(), []
         for r in splits[name]:
@@ -111,7 +105,6 @@ def ahash(img: Image.Image) -> bytes:
 
 
 def read_folder(split_dir: Path):
-    """Dataset dạng thư mục: <split>/<loại da>/<ảnh> -> list[(path, class_index)]."""
     rows = []
     for ci, c in enumerate(CLASSES):
         for p in sorted((split_dir / c).iterdir()):
@@ -121,7 +114,6 @@ def read_folder(split_dir: Path):
 
 
 def load_images(rows, face_crop: bool, max_side: int = 320):
-    """Đọc sẵn toàn bộ ảnh vào RAM (thu nhỏ cạnh dài về max_side), cắt mặt nếu bật."""
     if face_crop:
         from faces import crop_face
     out, found = [], 0
@@ -165,7 +157,7 @@ def build_model(arch: str = "mobilenet_v3_small", pretrained: bool = True):
 
 def predict_logits(model, x, tta: bool):
     logits = model(x).float().softmax(1)
-    if tta:  # trung bình với ảnh lật ngang
+    if tta:
         logits = (logits + model(torch.flip(x, dims=[3])).float().softmax(1)) / 2
     return logits
 
@@ -184,7 +176,6 @@ def evaluate(model, loader, device, tta=False):
 
 
 def predict_probs(model, loader, device):
-    """Xác suất từng lớp cho mọi ảnh (theo thứ tự loader, có TTA)."""
     model.eval()
     out = []
     with torch.no_grad(), torch.autocast(device_type=device, enabled=AMP and device == "cuda"):
@@ -230,7 +221,7 @@ def main():
     global AMP
     AMP = not args.no_amp
     if args.classes:
-        CLASSES[:] = args.classes.split(",")  # sửa tại chỗ để mọi hàm dùng chung danh sách mới
+        CLASSES[:] = args.classes.split(",")
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -266,7 +257,6 @@ def main():
 
     s = args.img_size
     phone_aug = [
-        # Mô phỏng ảnh selfie điện thoại: ánh sáng / cân bằng trắng lệch, mờ nhẹ, ảnh nhỏ bị phóng to
         transforms.ColorJitter(0.3, 0.25, 0.2, 0.04),
         transforms.RandomApply([transforms.GaussianBlur(5, sigma=(0.2, 1.6))], p=0.35),
         transforms.RandomApply([transforms.Resize(s // 2), transforms.Resize(s)], p=0.25),
@@ -287,11 +277,10 @@ def main():
         transforms.Normalize(MEAN, STD),
     ])
 
-    nw = 0  # Windows: dữ liệu đã nằm trong RAM, không cần worker
+    nw = 0
     train_dl = DataLoader(SkinDataset(train_items, train_tf), batch_size=args.batch, shuffle=True, num_workers=nw, drop_last=True)
     valid_dl = DataLoader(SkinDataset(valid_items, eval_tf), batch_size=args.batch, num_workers=nw)
     test_dl = DataLoader(SkinDataset(test_items, eval_tf), batch_size=args.batch, num_workers=nw)
-    # Độ chính xác trên tập train (không augment) để vẽ đường cong học
     train_eval_dl = DataLoader(SkinDataset(train_items, eval_tf), batch_size=args.batch, num_workers=nw)
 
     # Lớp combination ít ảnh hơn hẳn -> đánh trọng số loss

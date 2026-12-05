@@ -1,7 +1,6 @@
 export default function ShopLoading() {
   return (
     <div className="shop-layout">
-      {/* Sidebar skeleton */}
       <aside className="shop-sidebar">
         <div className="skeleton" style={{ height: 24, width: "60%", marginBottom: 20 }} />
         {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -14,7 +13,6 @@ export default function ShopLoading() {
         ))}
       </aside>
 
-      {/* Product grid skeleton */}
       <div style={{ flex: 1 }}>
         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 24 }}>
           <div className="skeleton" style={{ height: 20, width: 120 }} />

@@ -46,7 +46,6 @@ export type InvoiceOrder = {
   items: InvoiceItem[];
 };
 
-/** Mã VietQR riêng của đơn (có sẵn số tiền và nội dung chuyển khoản) */
 export type InvoiceTransferQr = {
   dataUrl: string;
   content: string;
@@ -68,13 +67,11 @@ export function OrderInvoice({ order, transferQr }: { order: InvoiceOrder; trans
 
   const items = order.items || [];
   
-  // Format customer details
   const addr = order.shippingAddress || order.billingAddress || null;
   const customerName = order.customerName || (addr ? [addr.firstName || addr.first_name, addr.lastName || addr.last_name].filter(Boolean).join(" ") : "") || "Khách hàng";
   const customerPhone = order.customerPhone || addr?.phone || "—";
   const customerAddress = formatAddress(addr);
 
-  // Normalize payment method label
   const method = (order.paymentMethodLabel || order.paymentMethod || "cod").toLowerCase();
   const isBankTransfer = method.includes("bank") || method.includes("chuyen") || method.includes("chuyển") || method.includes("khoan") || method.includes("khoản");
   const pmLabel = isBankTransfer ? "Chuyển khoản ngân hàng" : "Thanh toán khi nhận hàng (COD)";
@@ -90,7 +87,6 @@ export function OrderInvoice({ order, transferQr }: { order: InvoiceOrder; trans
 
   return (
     <div className="invoice-wrapper">
-      {/* Styles for printing only the invoice */}
       <style jsx global>{`
         @media print {
           body * {
@@ -137,7 +133,6 @@ export function OrderInvoice({ order, transferQr }: { order: InvoiceOrder; trans
           overflow: "hidden",
         }}
       >
-        {/* Header Store Info Banner (Spans edge-to-edge) */}
         <div style={{ 
           backgroundColor: "#be185d", 
           color: "#ffffff", 
@@ -157,7 +152,6 @@ export function OrderInvoice({ order, transferQr }: { order: InvoiceOrder; trans
           </p>
         </div>
 
-        {/* Title */}
         <div style={{ textAlign: "center", marginBottom: "15px" }}>
           <h1 style={{ color: "#be185d", fontSize: "19px", fontWeight: "bold", margin: "0 0 4px 0", letterSpacing: "1px" }}>
             HÓA ĐƠN BÁN HÀNG
@@ -168,7 +162,6 @@ export function OrderInvoice({ order, transferQr }: { order: InvoiceOrder; trans
           </div>
         </div>
 
-        {/* Customer Information Box */}
         <div 
           style={{
             border: "1px solid #be185d",
@@ -196,7 +189,6 @@ export function OrderInvoice({ order, transferQr }: { order: InvoiceOrder; trans
           </div>
         </div>
 
-        {/* Products Table */}
         <table 
           style={{
             width: "100%",
@@ -231,7 +223,6 @@ export function OrderInvoice({ order, transferQr }: { order: InvoiceOrder; trans
           </tbody>
         </table>
 
-        {/* Phần cuối: mã QR (chỉ đơn chuyển khoản) bên trái, tổng tiền bên phải. Đơn COD không có QR */}
         <div style={{ display: "flex", justifyContent: isBankTransfer ? "space-between" : "flex-end", alignItems: "flex-start", marginBottom: "15px", gap: "20px" }}>
           {isBankTransfer ? (
             <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
@@ -267,7 +258,6 @@ export function OrderInvoice({ order, transferQr }: { order: InvoiceOrder; trans
             </div>
           ) : null}
 
-          {/* Totals Section */}
           <div style={{ width: "260px", fontSize: "12px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", padding: "3px 0" }}>
               <span>Tổng tiền hàng:</span>
@@ -290,12 +280,10 @@ export function OrderInvoice({ order, transferQr }: { order: InvoiceOrder; trans
           </div>
         </div>
 
-        {/* Written Total In Words */}
         <div style={{ fontStyle: "italic", fontSize: "12px", borderBottom: "1px dashed #be185d", paddingBottom: "8px", marginBottom: "15px" }}>
           <strong>Bằng chữ:</strong> {totalWords}./.
         </div>
 
-        {/* Signatures */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", textAlign: "center", marginTop: "20px", marginBottom: "90px", fontSize: "12px" }}>
           <div>
             <strong style={{ textTransform: "uppercase" }}>Người mua hàng</strong>
@@ -307,7 +295,6 @@ export function OrderInvoice({ order, transferQr }: { order: InvoiceOrder; trans
           </div>
         </div>
 
-        {/* Thanks note */}
         <div style={{ textAlign: "center", fontSize: "12px", fontStyle: "italic", color: "#be185d", marginTop: "15px" }}>
           Cảm ơn Quý khách đã tin tưởng và lựa chọn Lumi Beauty!
         </div>

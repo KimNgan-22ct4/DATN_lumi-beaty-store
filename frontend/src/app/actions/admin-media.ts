@@ -7,7 +7,6 @@ import { removeMediaFile } from "@/lib/media";
 
 export type MediaActionResult = { ok: true; message: string } | { ok: false; message: string };
 
-/** Gắn ảnh trong kho vào sản phẩm; ảnh đã có trong sản phẩm thì bỏ qua. */
 export async function attachMediaToProductAction(
   productIdRaw: string,
   mediaIdsRaw: string[],
@@ -68,7 +67,6 @@ export async function attachMediaToProductAction(
   }
 }
 
-/** Đổi danh mục của ảnh chưa gắn sản phẩm; để trống thì ảnh về mục "Khác". */
 export async function setMediaCategoryAction(idRaw: string, categoryIdRaw: string): Promise<MediaActionResult> {
   await requireAdmin();
 

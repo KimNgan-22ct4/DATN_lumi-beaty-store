@@ -1,15 +1,3 @@
-"""
-Hiệu chỉnh tuổi Gemini đoán (reports/age_eval.json) để tuổi hiển thị THẤP HƠN tuổi thật khoảng 3–4 năm.
-
-  1. Hồi quy đơn điệu (isotonic, thuật toán PAV) tuổi thật theo tuổi Gemini đoán: Gemini đoán X -> tuổi thật trung
-     bình của những người được đoán quanh X (sửa lỗi Gemini kéo mọi người về tuổi giữa: trẻ bị đoán già, già bị đoán trẻ).
-  2. Trừ thêm OFFSET năm (mặc định 3,5) để tuổi hiển thị thấp hơn tuổi thật 3–4 năm.
-Đánh giá bằng kiểm tra chéo 5 phần (bảng hiệu chỉnh học trên 4/5, chấm trên 1/5 chưa thấy), theo từng nhóm tuổi.
-
-    .venv/Scripts/python calibrate_age.py --model gemini-2.5-flash-lite
-In ra bảng điểm nút (tuổi Gemini -> tuổi sau hiệu chỉnh, chưa trừ OFFSET) để chép vào backend.
-"""
-
 import argparse
 import json
 import random
@@ -20,11 +8,10 @@ GROUPS = [(0, 24, "18–24"), (25, 34, "25–34"), (35, 49, "35–49"), (50, 200
 
 
 def pav(xs, ys):
-    """Isotonic tăng dần: trả về danh sách điểm nút (x, y) đã gộp theo x."""
     pts = {}
     for x, y in zip(xs, ys):
         pts.setdefault(x, []).append(y)
-    blocks = [[x, x, sum(v), len(v)] for x, v in sorted(pts.items())]  # [x_đầu, x_cuối, tổng y, số mẫu]
+    blocks = [[x, x, sum(v), len(v)] for x, v in sorted(pts.items())]
     out = []
     for b in blocks:
         out.append(b)
@@ -41,7 +28,6 @@ def pav(xs, ys):
 
 
 def apply(knots, x):
-    """Nội suy tuyến tính giữa các nút; ngoài khoảng thì đi song song (độ dốc 1) để không bị chặn trần/sàn."""
     if x <= knots[0][0]:
         return knots[0][1] - (knots[0][0] - x)
     if x >= knots[-1][0]:
@@ -75,7 +61,6 @@ def main():
     print(f"{args.model}: {len(items)} ảnh")
     report("  Gemini thô (web hiện tại)", list(zip(t, p)))
 
-    # Kiểm tra chéo 5 phần
     idx = list(range(len(items))); random.Random(42).shuffle(idx)
     cv_cal = [None] * len(items)
     for k in range(5):

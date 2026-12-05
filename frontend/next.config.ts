@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
 
   images: {
     unoptimized: true,
-    minimumCacheTTL: 3600, // 1 hour cache for optimized images
+    minimumCacheTTL: 3600,
     formats: ["image/avif", "image/webp"],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
@@ -34,17 +34,14 @@ const nextConfig: NextConfig = {
         hostname: "**.example.com",
       },
       {
-        // Local uploaded images
         protocol: "https",
         hostname: "localhost",
       },
       {
-        // Render.com deployed app uploads
         protocol: "https",
         hostname: "**.onrender.com",
       },
       {
-        // Support any hostname for uploads
         protocol: "https",
         hostname: "**",
       },
@@ -68,7 +65,6 @@ const nextConfig: NextConfig = {
           { key: "Accept-Encoding", value: "gzip, br, deflate" },
         ],
       },
-      // Cache-Control headers only in production to avoid dev warnings
       ...(isProd ? [
         {
           source: "/_next/static/(.*)",

@@ -23,7 +23,6 @@ function crc16(s: string) {
   return crc.toString(16).toUpperCase().padStart(4, "0");
 }
 
-/** Chuỗi VietQR. Có amount -> mã động (dùng 1 lần, điền sẵn số tiền); không có -> mã tĩnh. */
 export function buildVietQrPayload(opts: { bin: string; accountNo: string; amount?: number; purpose?: string }) {
   const merchant = tlv("00", "A000000727") + tlv("01", tlv("00", opts.bin) + tlv("01", opts.accountNo)) + tlv("02", "QRIBFTTA");
   let s = tlv("00", "01") + tlv("01", opts.amount ? "12" : "11") + tlv("38", merchant) + tlv("53", "704");
@@ -38,7 +37,6 @@ export function buildVietQrPayload(opts: { bin: string; accountNo: string; amoun
   return s + crc16(s);
 }
 
-/** Ảnh QR (data URL PNG) cho đơn chuyển khoản */
 export async function orderTransferQr(amount: number, orderNumber: string) {
   const content = orderNumber.replace(/[^A-Za-z0-9]/g, "");
   const payload = buildVietQrPayload({ bin: BANK_ACCOUNT.bin, accountNo: BANK_ACCOUNT.accountNo, amount, purpose: content });

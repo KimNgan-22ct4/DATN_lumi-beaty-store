@@ -1,13 +1,3 @@
-"""
-Kiểm tra độc lập model tình trạng da đang chạy trên ACNE04 (không train, không sửa model).
-
-    .venv/Scripts/python eval_conditions_acne04.py
-
-ACNE04: ảnh mặt người Á Đông có mụn, phân mức theo số nốt (levle0 ít -> levle3 nhiều).
-Mọi ảnh đều có mụn nên chỉ đo được độ nhạy: model có nhận ra mụn không.
-Chấm đúng cách server dùng: theo vùng trán/má/cằm (YuNet), lấy xác suất cao nhất trong các vùng.
-"""
-
 import collections
 import json
 import re
@@ -36,7 +26,6 @@ for i, path in enumerate(files):
     img.thumbnail((1280, 1280))
     res = server.predict_conditions([img])
     probs = res["probabilities"]
-    # Tình trạng được báo: lớp có xác suất cao nhất trong số các lớp bất thường, so với "normal"
     regions = res["regions"]
     no_face += regions[0]["region"] == "toàn ảnh"
     region_tops = [max(r["probs"], key=r["probs"].get) for r in regions]

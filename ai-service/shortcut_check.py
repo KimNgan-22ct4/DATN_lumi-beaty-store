@@ -1,15 +1,3 @@
-"""
-Kiểm tra model có học "đường tắt" (watermark, nền, kiểu chụp) thay vì học da không.
-
-    .venv/Scripts/python shortcut_check.py --model-dir runs/cond_v1_convnext --data data/conditions_v1
-
-So sánh độ chính xác trên tập test khi:
-  - ảnh nguyên vẹn
-  - CHE GIỮA ảnh (chỉ còn viền)  -> nếu vẫn cao: model dựa vào viền / watermark / bối cảnh
-  - CHỈ GIỮ GIỮA ảnh (che viền)  -> nếu vẫn cao: model dựa vào chính vùng da
-Kèm độ chính xác theo nguồn ảnh (manifest).
-"""
-
 import argparse
 import csv
 import json

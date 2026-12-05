@@ -9,8 +9,6 @@ export type BannerResult =
   | { ok: true; bannerId: bigint; message?: string }
   | { ok: false; message: string };
 
-/* ── Create ─────────────────────────────────────────────────────────── */
-
 export async function createBannerAction(
   _prevState: unknown,
   formData: FormData,
@@ -59,8 +57,6 @@ export async function createBannerAction(
     return { ok: false, message: "Không thể tạo banner." };
   }
 }
-
-/* ── Update ────────────────────────────────────────────────────────── */
 
 export async function updateBannerAction(
   _prevState: unknown,
@@ -118,8 +114,6 @@ export async function updateBannerAction(
     return { ok: false, message: "Không thể cập nhật banner." };
   }
 }
-
-/* ── Delete ─────────────────────────────────────────────────────────── */
 
 export async function deleteBannerAction(
   _prevState: unknown,

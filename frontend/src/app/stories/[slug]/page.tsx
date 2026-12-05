@@ -130,7 +130,6 @@ export default async function StoryDetailPage({
   ]);
   if (!data) notFound();
 
-  // Gợi ý sản phẩm thông minh dựa trên nội dung bài viết
   let categorySlug: string | undefined = undefined;
   let sidebarTitle = "Sản phẩm nổi bật";
   const titleLower = data.post.title.toLowerCase();
@@ -182,7 +181,6 @@ export default async function StoryDetailPage({
 
   const minutes = Math.max(3, Math.ceil((data.post.body?.length ?? 0) / 900));
 
-  // Hiển thị sản phẩm mới ở phía dưới
   const recommendedProducts = home?.newestProducts?.slice(0, 5) || [];
 
   return (

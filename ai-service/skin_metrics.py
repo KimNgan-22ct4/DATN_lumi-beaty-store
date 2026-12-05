@@ -25,7 +25,6 @@ WORK_SIZE = 256
 
 
 def skin_mask(rgb: np.ndarray) -> np.ndarray:
-    """Mặt nạ da theo ngưỡng YCrCb, chỉ lấy vùng giữa khung (bỏ tóc, nền)."""
     ycrcb = cv2.cvtColor(rgb, cv2.COLOR_RGB2YCrCb)
     _, cr, cb = cv2.split(ycrcb)
     mask = ((cr >= 135) & (cr <= 180) & (cb >= 85) & (cb <= 135)).astype(np.uint8)
@@ -38,7 +37,6 @@ def skin_mask(rgb: np.ndarray) -> np.ndarray:
 
 
 def raw_metrics(face: Image.Image) -> dict | None:
-    """Trả về chỉ số thô; None nếu vùng da quá nhỏ để đo."""
     rgb = np.asarray(face.convert("RGB").resize((WORK_SIZE, WORK_SIZE)))
     mask = skin_mask(rgb)
     if mask.sum() < WORK_SIZE * WORK_SIZE * 0.08:
@@ -49,7 +47,6 @@ def raw_metrics(face: Image.Image) -> dict | None:
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
     s, v = hsv[..., 1], hsv[..., 2]
 
-    # Bóng dầu: điểm rất sáng so với da xung quanh và ít màu
     v_skin = v[mask]
     shine = float(((v > np.percentile(v_skin, 50) + 45) & (s < 60) & mask).sum() / mask.sum())
 
@@ -79,16 +76,14 @@ def load_calibration():
 
 
 def to_percentile(name: str, value: float) -> int:
-    """Quy chỉ số thô về 0-100 = % ảnh trong dataset có giá trị thấp hơn."""
     calib = load_calibration()
     if not calib:
         return 50
-    qs = calib["quantiles"][name]  # 101 mốc phân vị 0..100
+    qs = calib["quantiles"][name]
     return int(round(np.interp(value, qs, np.arange(101))))
 
 
 def measure(faces: list[Image.Image]) -> dict | None:
-    """Đo nhiều ảnh (nhiều góc mặt) rồi lấy trung bình phân vị."""
     raws = [m for m in (raw_metrics(f) for f in faces) if m]
     if not raws:
         return None
@@ -98,7 +93,6 @@ def measure(faces: list[Image.Image]) -> dict | None:
 
 
 def calibrate(data: Path):
-    """Tính phân vị của từng chỉ số trên toàn bộ dataset + trung bình theo loại da."""
     from faces import crop_face
     from train import CLASSES, read_split
 

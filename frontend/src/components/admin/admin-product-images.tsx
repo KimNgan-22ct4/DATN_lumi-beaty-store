@@ -45,7 +45,6 @@ export function AdminProductImages({ productId, images }: Props) {
     null as unknown as ImageResult,
   );
 
-  /** Ảnh tải lên ở đây cũng vào kho ảnh, rồi gắn vào sản phẩm này */
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     if (!files.length) return;
@@ -92,7 +91,6 @@ export function AdminProductImages({ productId, images }: Props) {
         <h2 className="admin-images-manager__title">Hình ảnh ({images.length})</h2>
       </div>
 
-      {/* Upload area */}
       <div className="admin-images-upload">
         <input
           ref={fileInputRef}
@@ -132,7 +130,6 @@ export function AdminProductImages({ productId, images }: Props) {
         </p>
       </div>
 
-      {/* Image grid */}
       {images.length === 0 ? (
         <div className="admin-images-empty">
           <ImageIcon size={32} strokeWidth={1.5} />

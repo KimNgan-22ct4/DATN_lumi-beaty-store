@@ -1,11 +1,3 @@
-"""
-Tổng hợp dữ liệu train của các model: số ảnh, % trùng trong tập train, % rò rỉ train -> valid/test.
-
-    .venv/Scripts/python data_summary.py      -> reports/data_summary.json
-
-Trùng / rò rỉ đo bằng pHash (Hamming <= 10), có so cả bản lật ngang; ảnh Roboflow so thêm theo tên ảnh gốc.
-"""
-
 import json
 import re
 from collections import Counter
@@ -41,7 +33,6 @@ def main():
         split = {s: sorted(p for p in (root / s).rglob("*") if p.suffix.lower() in IMG_EXT) for s in ("train", "valid", "test")}
         H = {s: [hashes(p) for p in fs] for s, fs in split.items()}
 
-        # Trùng bên trong tập train: ảnh gần trùng (hoặc lật ngang) với một ảnh train khác đứng trước
         tr = split["train"]
         bank, dup_train = [], 0
         for h, hm in H["train"]:
@@ -51,7 +42,6 @@ def main():
                     dup_train += 1
             bank.append(h)
 
-        # Rò rỉ: ảnh valid/test trùng ảnh gốc Roboflow / gần trùng / lật ngang với ảnh train
         tb = np.array([h for h, _ in H["train"]] + [m for _, m in H["train"]])
         tsrc = {src_name(p.name) for p in tr} - {None}
         leak = {}

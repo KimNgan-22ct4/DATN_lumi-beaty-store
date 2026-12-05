@@ -1,17 +1,3 @@
-"""
-Dataset tình trạng da v2 = v1, nhưng lớp "normal" không còn ảnh cả khuôn mặt.
-
-    .venv/Scripts/python prepare_conditions_v2.py
-
-Lý do: ở v1, 300 ảnh da thường bổ sung là ảnh cả mặt -> model học "thấy cả khuôn mặt = normal" (đã kiểm chứng),
-trong khi lúc chạy thật model chấm từng vùng da nhỏ. v2:
-  - giữ nguyên acne / dark_spots / redness / wrinkles và ảnh normal gốc của SKIN_PROJECT (cùng split như v1)
-  - bỏ 300 ảnh mặt da thường; thay bằng VÙNG DA (trán, má, cằm) cắt bằng faces.skin_regions từ ảnh mặt
-    da thường của dataset loại da (cùng hàm cắt với server -> train và chạy thật giống nhau)
-  - thêm 15 ảnh cận da mặt từ bộ "ghost" (data/extra/ghost_closeups)
-  - các vùng của cùng 1 người luôn nằm chung 1 split (không rò rỉ)
-"""
-
 import csv
 import json
 import random
@@ -28,7 +14,7 @@ V1, V2 = ROOT / "conditions_v1", ROOT / "conditions_v2"
 NORMAL_FACES = Path(r"C:/Users/LAPTOP MSI/Downloads/archive/dataset_skintype_vit_final_crop")
 GHOST = ROOT / "extra" / "ghost_closeups"
 REAL_TEST = ROOT / "real_test_vn"
-MAX_NORMAL_FACES = 220      # số người lấy vùng da (mỗi người tối đa 4 vùng)
+MAX_NORMAL_FACES = 220
 MIN_REGION_SIDE = 48
 SEED = 7
 
@@ -45,7 +31,6 @@ def main():
     stats = Counter()
     manifest = []
 
-    # 1. Chép v1, bỏ ảnh normal lấy từ dataset loại da (ảnh cả mặt)
     v1_rows = list(csv.DictReader(open(ROOT / "conditions_v1_manifest.csv", encoding="utf-8")))
     for r in v1_rows:
         if r["class"] == "normal" and r["source"] == "skintype_normal":
@@ -59,7 +44,6 @@ def main():
                          "source_path": r["source_path"], "region": ""})
         stats[f"giữ từ v1: {r['class']}"] += 1
 
-    # 2. Vùng da thường từ ảnh mặt thật (không dùng ảnh nào trùng với bộ test 8 ảnh - đã kiểm tra trước đó)
     faces = sorted(p for s in ("train", "valid", "test") for p in (NORMAL_FACES / s / "normal").iterdir())
     rng.shuffle(faces)
     used = 0
@@ -84,7 +68,6 @@ def main():
                              "source_path": str(p), "region": name})
             stats["thêm: vùng da thường (từ ảnh mặt thật)"] += 1
 
-    # 3. 15 ảnh cận da mặt "ghost"
     for p in sorted(GHOST.iterdir()):
         split = pick_split(rng)
         im = Image.open(p).convert("RGB")

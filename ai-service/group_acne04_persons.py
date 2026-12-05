@@ -1,16 +1,3 @@
-"""
-Gom ảnh ACNE04 theo từng người để chia train/test không bị rò rỉ (ACNE04 không có sẵn mã người).
-
-    .venv/Scripts/python group_acne04_persons.py
-
-Nối thẳng 2 ảnh giống nhau rồi gộp dây chuyền không dùng được: thử nhiều ngưỡng SFace/CLIP/pHash đều có
-hơn 75% ảnh dồn vào 1 nhóm, vì mặt nghiêng chụp chung phòng giống nhau nối thành chuỗi dài.
-Nên gom bằng average linkage trên độ giống = max(SFace/ngưỡng SFace, CLIP/ngưỡng CLIP): cả nhóm phải giống
-nhau trung bình. Cặp giống nhau còn sót giữa các nhóm được xử lý ở bước sau: prepare_conditions_v3.py
-loại mọi ảnh holdout còn giống ảnh train/valid (hàm similar_to).
-Kết quả: data/external/acne04/persons.json, ảnh ghép kiểm tra: reports/bao_cao_cu/acne04_person_groups.jpg
-"""
-
 import json
 import urllib.request
 from collections import Counter, defaultdict
@@ -34,7 +21,6 @@ SFACE_URL = ("https://github.com/opencv/opencv_zoo/raw/main/models/face_recognit
              "face_recognition_sface_2021dec.onnx")
 CACHE = A / "person_features.npz"
 
-# Chọn theo bảng in ra và kiểm tra bằng mắt: nhóm lớn nhất không được chiếm quá ~5% dữ liệu
 SFACE_THR = 0.45
 CLIP_THR = 0.92
 device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -46,7 +32,6 @@ files = sorted(IMG_DIR.glob("*.jpg"))
 
 
 def face_feature(detector, recognizer, bgr):
-    """Tìm mặt ở vài cỡ ảnh (YuNet với mặt nghiêng ổn định hơn khi ảnh nhỏ)."""
     for side in (640, 960, 1280):
         scale = side / max(bgr.shape[:2])
         small = cv2.resize(bgr, None, fx=scale, fy=scale)
@@ -91,7 +76,6 @@ C = clip_f @ clip_f.T
 
 
 def components(sface_thr, clip_thr):
-    """Nhãn nhóm của từng ảnh; cắt cây tại độ giống trung bình >= 1 (tức đạt ngưỡng)."""
     sim = np.maximum(S / sface_thr, C / clip_thr)
     dist = np.clip(2 - sim, 0, None)
     np.fill_diagonal(dist, 0)

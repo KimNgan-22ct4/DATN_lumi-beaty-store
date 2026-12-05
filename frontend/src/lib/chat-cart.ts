@@ -25,7 +25,6 @@ export type ChatCart = {
   itemCount: number;
   subTotal: number;
   discountTotal: number;
-  /** Còn thiếu bao nhiêu để được miễn phí vận chuyển (0 = đã đủ) */
   freeShippingRemaining: number;
 };
 
@@ -100,7 +99,6 @@ export async function getChatCart(): Promise<ChatCart> {
   return summarize(cart?.id ?? null);
 }
 
-/** Thêm sản phẩm. Sản phẩm có nhiều phân loại mà chưa chọn -> trả variantChoice để khách chọn. */
 export async function addToChatCart(productIdRaw: string, variantIdRaw: string | null, quantityRaw: number): Promise<ChatCartResult> {
   let productId: bigint;
   try {

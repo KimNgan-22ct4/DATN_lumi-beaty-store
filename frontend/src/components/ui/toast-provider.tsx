@@ -11,7 +11,6 @@ import {
 import { CheckCircle, AlertCircle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/* ── Types ──────────────────────────────────────────────────────────────── */
 type ToastVariant = "success" | "error" | "info";
 
 type ToastItem = {
@@ -22,12 +21,10 @@ type ToastItem = {
 
 type ToastContextValue = {
   toast: (message: string, variant?: ToastVariant) => void;
-  /** Shortcuts */
   success: (message: string) => void;
   error: (message: string) => void;
 };
 
-/* ── Context ────────────────────────────────────────────────────────────── */
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 export function useToast() {
@@ -36,7 +33,6 @@ export function useToast() {
   return ctx;
 }
 
-/* ── Toast icon by variant ─────────────────────────────────────────────── */
 function ToastIcon({ variant }: { variant: ToastVariant }) {
   if (variant === "success") {
     return <CheckCircle size={18} color="var(--success, #24613f)" />;
@@ -47,7 +43,6 @@ function ToastIcon({ variant }: { variant: ToastVariant }) {
   return <AlertCircle size={18} color="var(--ink, #111111)" />;
 }
 
-/* ── Single toast item ─────────────────────────────────────────────────── */
 function ToastEntry({
   item,
   onDismiss,
@@ -78,7 +73,6 @@ function ToastEntry({
   );
 }
 
-/* ── Provider ──────────────────────────────────────────────────────────── */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -119,7 +113,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ toast, success, error }}>
       {children}
 
-      {/* Toast portal — fixed bottom-right */}
       <div
         aria-label="Thông báo"
         className="toast-stack"

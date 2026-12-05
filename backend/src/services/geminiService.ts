@@ -18,35 +18,24 @@ import {
 } from "./skinModelService";
 import { isQuizComplete, scoreQuiz, quizProbabilities, type QuizAnswers } from "./skinQuiz";
 
-// Initialize Gemini client if API key is present
 const apiKey = process.env.GEMINI_API_KEY || "";
 const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
 
-// Chọn model (đo 18/11/2026, gói miễn phí, 10 câu chat trả JSON mỗi model):
-//   gemini-3.1-flash-lite   8/10 thành công, trung vị 1,3 s (2 lần 503 quá tải) — trả lời ngang/nhỉnh hơn 2.5
-//   gemini-2.5-flash-lite  10/10 thành công, trung vị 1,2 s, không lỗi — NHƯNG gói miễn phí chỉ 20 lần/ngày
-//                          (429 "GenerateRequestsPerDayPerProjectPerModel-FreeTier", đo 23/11/2026) -> để cuối
-//   gemini-flash-lite-latest (lúc đó = gemini-3.5-flash-lite) 8/10, trung vị 8,6 s, chậm nhất 27 s — dự phòng
-// gemini-3.1-flash-lite chạy hết 141 ảnh đo tuổi (23/11/2026) không chạm hạn mức ngày.
-// Các bản Pro / Gemini 4 bị chặn ở gói miễn phí (429); các bản Flash 3.x hay 503 vì khách miễn phí bị xếp sau.
 // Ghim tên phiên bản cụ thể thay vì "-latest" để Google không tự đổi model phía sau.
 // Khi model chính bị 503 "high demand" hoặc chạm trần 429, hệ thống tự động cách ly tạm thời (cooldown)
 // và chuyển ngay sang các model dự phòng bên dưới (mỗi model có hạn mức riêng trên Google AI Studio).
 const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
 const FALLBACK_MODELS = (
   process.env.GEMINI_FALLBACK_MODEL ||
-  // gemini-2.0-flash-lite đã bỏ: Google trả 404 "không còn cấp cho người dùng mới" (log 23/11/2026)
   "gemini-2.5-flash,gemini-flash-lite-latest,gemini-2.5-flash-lite"
 )
   .split(",")
   .map(s => s.trim())
   .filter(Boolean);
 const MODEL_CHAIN = [...new Set([MODEL_NAME, ...FALLBACK_MODELS])];
-// Chat chỉ gọi Gemini 1 bước duy nhất (intent trích xuất local 0ms) -> phản hồi nhanh ~1-2s
 const TEXT_TIMEOUT_MS = 7_500;
 const IMAGE_TIMEOUT_MS = 22_000;
 
-// Lưu thời điểm (ms) model được phép gọi lại sau khi dính 429 (hết quota ngày/phút) hoặc 503 quá tải
 const modelCooldownUntil = new Map<string, number>();
 
 export function isGeminiConfigured(): boolean {
@@ -56,7 +45,6 @@ export function isGeminiConfigured(): boolean {
 function logGeminiError(action: string, error: any) {
   try {
     const logPath = path.join(__dirname, "../../gemini-errors.log");
-    // Tự động dọn file log nếu vượt quá 100KB để không làm đầy ổ cứng
     if (fs.existsSync(logPath) && fs.statSync(logPath).size > 100_000) {
       fs.writeFileSync(logPath, "");
     }
@@ -110,7 +98,6 @@ async function generateContentWithRetry(
   throw lastError;
 }
 
-// Store policies injected as context for policy questions
 const STORE_POLICIES = `
 CHÍNH SÁCH VÀ THÔNG TIN CỦA LUMI BEAUTY:
 1. Giao hàng (Vận chuyển / Ship):
@@ -138,13 +125,11 @@ export interface IntentAnalysis {
   skinType: "da dầu" | "da khô" | "da hỗn hợp" | "da nhạy cảm" | "da thường" | null;
   concern: "mụn" | "nám thâm" | "lão hóa" | "khô ráp" | "lỗ chân lông" | "chống nắng" | "trang điểm" | null;
   searchKeywords: string[];
-  /** Từng sản phẩm khách hỏi trong cùng câu (vd. kem chống nắng d'Alba + xịt khoáng d'Alba) */
   productGroups?: ProductGroup[];
   budgetMin: number | null;
   budgetMax: number | null;
 }
 
-// Helper to convert base64 image data for Gemini API
 function fileToGenerativePart(base64Data: string) {
   const match = base64Data.match(/^data:([^;]+);base64,(.+)$/);
   if (!match) {
@@ -171,7 +156,6 @@ function stripVietnameseAccents(str: string): string {
     .replace(/Đ/g, "D");
 }
 
-// Bảng ánh xạ từ khóa sản phẩm & thương hiệu phổ biến trong kho (có dấu & không dấu -> từ khóa chuẩn trong DB)
 const PRODUCT_KEYWORD_MAP: Array<{ patterns: string[]; keyword: string }> = [
   { patterns: ["kem chong nang", "chong nang", "sunscreen", "kcn"], keyword: "kem chống nắng" },
   { patterns: ["sua rua mat", "rua mat", "cleanser", "srm"], keyword: "sữa rửa mặt" },
@@ -197,7 +181,6 @@ const PRODUCT_KEYWORD_MAP: Array<{ patterns: string[]; keyword: string }> = [
   { patterns: ["dau xa", "conditioner", "kem u toc", "xit duong toc"], keyword: "dầu xả" },
   { patterns: ["nuoc hoa", "perfume"], keyword: "nước hoa" },
   { patterns: ["xit thom", "body mist"], keyword: "xịt thơm" },
-  // Thương hiệu
   { patterns: ["skin1004", "centella", "madagascar"], keyword: "skin1004" },
   { patterns: ["cocoon", "bi dao", "ca phe dak lak", "buoi", "nghe hung yen", "dua hau giang"], keyword: "cocoon" },
   { patterns: ["maybelline"], keyword: "maybelline" },
@@ -235,11 +218,9 @@ const PRODUCT_KEYWORD_MAP: Array<{ patterns: string[]; keyword: string }> = [
   { patterns: ["the ordinary"], keyword: "the ordinary" },
 ];
 
-// Từ khóa là LOẠI SẢN PHẨM (phần còn lại của bảng là thương hiệu)
 const BRAND_START = PRODUCT_KEYWORD_MAP.findIndex((x) => x.keyword === "skin1004");
 const TYPE_KEYWORDS = new Set(PRODUCT_KEYWORD_MAP.slice(0, BRAND_START).map((x) => x.keyword));
 
-/** Một sản phẩm khách hỏi: loại sản phẩm + thương hiệu + từ mô tả thêm (vd. "nâng tone") */
 export interface ProductGroup {
   types: string[];
   brands: string[];
@@ -254,10 +235,6 @@ const GROUP_STOP = new Set([
   "nhe", "ah", "a", "u", "ha", "do", "ho", "cung", "kem", "theo", "them",
 ]);
 
-/**
- * Tách câu thành từng sản phẩm khách hỏi: "kem chống nắng nâng tone của dalba và sịt khoáng nhà này"
- * -> [{kem chống nắng, d'alba, [nang, tone]}, {xịt khoáng, d'alba}]. "nhà này / hãng này" = thương hiệu vừa nhắc.
- */
 function extractProductGroups(msgClean: string, contextClean: string): ProductGroup[] {
   const find = (text: string, wantType: boolean) =>
     PRODUCT_KEYWORD_MAP.filter((item, i) => (i < BRAND_START) === wantType && item.patterns.some((p) => text.includes(p))).map((x) => x.keyword);
@@ -271,7 +248,6 @@ function extractProductGroups(msgClean: string, contextClean: string): ProductGr
     let brands = [...new Set(find(s, false))];
     if (!brands.length && REF_BRAND.test(s)) brands = lastBrands.length ? lastBrands : contextBrands;
     if (!types.length && !brands.length) continue;
-    // Từ còn lại (bỏ phần đã nhận là loại / thương hiệu) dùng làm điểm cộng khi xếp hạng, vd. "nang tone"
     let rest = ` ${s} `;
     for (const item of PRODUCT_KEYWORD_MAP) for (const p of item.patterns) rest = rest.split(` ${p} `).join(" ");
     const terms = rest.split(/\s+/).filter((w) => w.length >= 2 && !GROUP_STOP.has(w) && !/^\d+k?$/.test(w));
@@ -283,10 +259,6 @@ function extractProductGroups(msgClean: string, contextClean: string): ProductGr
   return groups.slice(0, 4);
 }
 
-/**
- * Trích xuất nhanh ý định, loại da, vấn đề da, ngân sách và từ khóa tìm sản phẩm ngay tại local (0ms).
- * Giúp giảm một nửa số lần gọi Gemini cho mỗi tin nhắn chat (tránh lỗi 503 quá tải & tiết kiệm 50% quota).
- */
 export async function analyzeUserIntent(message: string, history: any[]): Promise<IntentAnalysis> {
   const recentCustomerText = [
     ...(history || [])
@@ -300,7 +272,6 @@ export async function analyzeUserIntent(message: string, history: any[]): Promis
   const msgClean = stripVietnameseAccents(msgLower);
   const contextClean = stripVietnameseAccents(recentCustomerText.toLowerCase());
 
-  // 1. Trích xuất loại da (từ tin nhắn hiện tại hoặc ngữ cảnh gần đây)
   const detectSkinType = (text: string): IntentAnalysis["skinType"] => {
     if (/\b(da hon hop|hon hop)\b/.test(text)) return "da hỗn hợp";
     if (/\b(da nhay cam|nhay cam|kich ung|di ung)\b/.test(text)) return "da nhạy cảm";
@@ -311,7 +282,6 @@ export async function analyzeUserIntent(message: string, history: any[]): Promis
   };
   const skinType = detectSkinType(msgClean) || detectSkinType(contextClean);
 
-  // 2. Trích xuất vấn đề da / nhu cầu
   const detectConcern = (text: string): IntentAnalysis["concern"] => {
     if (/\b(mun|ngua mun|tri mun|acne)\b/.test(text)) return "mụn";
     if (/\b(nam|tham|tan nhang|dom nau|trang da|sang da|deu mau)\b/.test(text)) return "nám thâm";
@@ -324,7 +294,6 @@ export async function analyzeUserIntent(message: string, history: any[]): Promis
   };
   const concern = detectConcern(msgClean) || detectConcern(contextClean);
 
-  // 3. Trích xuất từ khóa sản phẩm / thương hiệu trong tin nhắn mới nhất (nếu không có thì lấy trong ngữ cảnh)
   const extractKeywords = (text: string): string[] => {
     const found: string[] = [];
     for (const item of PRODUCT_KEYWORD_MAP) {
@@ -342,7 +311,6 @@ export async function analyzeUserIntent(message: string, history: any[]): Promis
     searchKeywords = extractKeywords(contextClean);
   }
 
-  // 4. Trích xuất khoảng giá (budgetMin / budgetMax)
   let budgetMin: number | null = null;
   let budgetMax: number | null = null;
   const parsePrice = (rawAmt: string, unit?: string): number => {
@@ -368,7 +336,6 @@ export async function analyzeUserIntent(message: string, history: any[]): Promis
     }
   }
 
-  // 5. Phân loại Intent
   let intent: IntentAnalysis["intent"] = "product_recommendation";
   const hasProductSignal = searchKeywords.length > 0 || skinType !== null || concern !== null || budgetMax !== null || budgetMin !== null;
 
@@ -401,10 +368,8 @@ export async function analyzeUserIntent(message: string, history: any[]): Promis
   };
 }
 
-/** Bỏ dấu + mọi ký tự không phải chữ/số: "D’ Alba" -> "dalba", "Xịt khoáng" -> "xitkhoang" */
 const compact = (s: string) => stripVietnameseAccents(s.toLowerCase()).replace(/[^a-z0-9]/g, "");
 
-/** Từ khóa rời (vd. ["kem chống nắng", "serum", "skin1004"]) -> mỗi loại sản phẩm một nhóm, thương hiệu áp cho mọi nhóm */
 function groupsFromKeywords(keywords: string[]): ProductGroup[] {
   const types = keywords.filter((k) => TYPE_KEYWORDS.has(k));
   const others = keywords.filter((k) => !TYPE_KEYWORDS.has(k));
@@ -426,7 +391,6 @@ async function loadCatalog() {
   return rows.map((p) => ({ p, name: compact(p.name), slug: compact(p.slug), category: compact(p.primaryCategory?.name ?? "") }));
 }
 
-/** Danh sách sản phẩm đang bán (cache 60 giây, kho ~350 sản phẩm) */
 async function catalog() {
   if (!catalogCache || Date.now() - catalogCache.at > 60_000) {
     catalogCache = { at: Date.now(), items: await loadCatalog() };
@@ -434,11 +398,6 @@ async function catalog() {
   return catalogCache.items;
 }
 
-/**
- * Tìm riêng cho từng sản phẩm khách hỏi rồi gộp (tối đa 3 sản phẩm / nhóm, 6 tổng).
- * Điểm: đúng loại (tên / danh mục) + đúng thương hiệu + từ mô tả thêm ("nâng tone") + hợp loại da.
- * Nhóm có thương hiệu mà kho có hàng của hãng đó thì chỉ lấy hàng của hãng đó.
- */
 async function rankedProductSearch(
   groups: ProductGroup[],
   opts: { skinType: IntentAnalysis["skinType"]; budgetMin: number | null; budgetMax: number | null }
@@ -446,11 +405,6 @@ async function rankedProductSearch(
   return (await rankedCatalogSearch(groups, opts)).map(({ p }) => toProductResult(p));
 }
 
-/**
- * Cho chatbot dự phòng (khi Gemini lỗi / quá tải): câu có nêu LOẠI sản phẩm ("kem chống nắng", "sữa rửa mặt")
- * thì tìm theo đúng loại đó (tên / danh mục), tránh kiểu tách từ lẻ "kem" + "chống" + "nắng" ra cả kem nền.
- * Trả về bản ghi Prisma (có images, primaryCategory). Rỗng nếu câu không nêu loại sản phẩm.
- */
 export async function searchCatalogByProductType(message: string, history: any[] = []) {
   const intent = await analyzeUserIntent(message, history);
   const groups = (intent.productGroups ?? []).filter((g) => g.types.length);
@@ -490,7 +444,6 @@ async function rankedCatalogSearch(
       })
       .filter((x) => x.typeOk && (types.length || x.brandHit) && x.score > 0)
       .sort((a, b) => b.score - a.score);
-    // Khách nêu hãng: có hàng của hãng thì chỉ lấy hãng đó, không có thì gợi ý cùng loại hãng khác
     const pool = brands.length && scored.some((x) => x.brandHit) ? scored.filter((x) => x.brandHit) : scored;
     for (const x of pool.slice(0, perGroup)) picked.set(x.it.p.id.toString(), x.it);
   }
@@ -519,14 +472,9 @@ function toProductResult(p: {
   };
 }
 
-/**
- * Searches the Prisma database for products using extracted keywords and constraints
- */
 export async function searchProductsForRAG(intentData: IntentAnalysis) {
   const { searchKeywords, skinType, concern, budgetMin, budgetMax } = intentData;
 
-  // Nếu khách chỉ nêu loại da hoặc vấn đề da mà chưa nêu tên loại sản phẩm cụ thể,
-  // tự động bổ sung từ khóa danh mục phù hợp để luôn có sản phẩm gợi ý từ kho.
   let effectiveKeywords = [...(searchKeywords || [])];
   if (effectiveKeywords.length === 0) {
     if (concern === "mụn") effectiveKeywords = ["serum", "sữa rửa mặt", "toner"];
@@ -540,7 +488,6 @@ export async function searchProductsForRAG(intentData: IntentAnalysis) {
     else if (skinType === "da nhạy cảm") effectiveKeywords = ["kem dưỡng", "tẩy trang", "sữa rửa mặt"];
   }
 
-  // Tìm theo từng sản phẩm khách hỏi (mỗi loại tìm riêng rồi gộp), xếp hạng theo tên / danh mục
   const groups: ProductGroup[] = intentData.productGroups?.length
     ? intentData.productGroups
     : groupsFromKeywords(effectiveKeywords);
@@ -549,13 +496,11 @@ export async function searchProductsForRAG(intentData: IntentAnalysis) {
     if (ranked.length) return ranked;
   }
 
-  // Build prisma where clause
   const andConditions: any[] = [
     { status: "published" },
     { stockStatus: "instock" }
   ];
 
-  // Price constraints
   if (budgetMin !== null) {
     andConditions.push({ priceMin: { gte: BigInt(budgetMin) } });
   }
@@ -563,7 +508,6 @@ export async function searchProductsForRAG(intentData: IntentAnalysis) {
     andConditions.push({ priceMin: { lte: BigInt(budgetMax) } });
   }
 
-  // Keyword match (across name, slug, excerpt, description)
   if (effectiveKeywords.length > 0) {
     const keywordConditions = effectiveKeywords.map(kw => ({
       OR: [
@@ -586,7 +530,6 @@ export async function searchProductsForRAG(intentData: IntentAnalysis) {
     take: 6
   });
 
-  // If no products found, perform a broader search using OR on keywords
   if (products.length === 0 && effectiveKeywords.length > 0) {
     const orConditions = effectiveKeywords.map(kw => ({
       OR: [
@@ -616,7 +559,6 @@ export async function searchProductsForRAG(intentData: IntentAnalysis) {
     const discount = comparePrice && comparePrice > price
       ? Math.round((1 - price / comparePrice) * 100) : undefined;
 
-    // Parse product details or meta to give LLM rich context
     const descriptionClean = p.excerpt || (p.description ? p.description.replace(/<[^>]*>/g, "").slice(0, 200) : "");
 
     return {
@@ -633,9 +575,6 @@ export async function searchProductsForRAG(intentData: IntentAnalysis) {
   });
 }
 
-/**
- * Identifies a product or skin issue from an uploaded base64 image
- */
 export async function analyzeUploadedImage(base64Image: string): Promise<{
   reply: string;
   options: string[];
@@ -682,7 +621,6 @@ Chú ý: Trả về ĐÚNG cấu trúc JSON, không kèm thêm giải thích ngo
   }
 }
 
-/** Kết quả phân tích tình trạng da khách gửi từ trang /skin-analysis sang khung chat */
 export interface SkinChatProfile {
   skinType?: string;
   score?: number | null;
@@ -690,7 +628,6 @@ export interface SkinChatProfile {
   summary?: string;
 }
 
-/** "Da hỗn hợp thiên dầu" -> "da hỗn hợp"; dùng khi khách không tự nói loại da trong câu hỏi */
 export function skinTypeFromProfile(profile?: SkinChatProfile | null): IntentAnalysis["skinType"] {
   const s = (profile?.skinType || "").toLowerCase();
   if (!s) return null;
@@ -702,7 +639,6 @@ export function skinTypeFromProfile(profile?: SkinChatProfile | null): IntentAna
   return null;
 }
 
-/** Tình trạng nặng nhất trong kết quả phân tích -> nhóm vấn đề da của bộ tìm sản phẩm */
 export function concernFromProfile(profile?: SkinChatProfile | null): IntentAnalysis["concern"] {
   for (const c of profile?.concerns || []) {
     const s = c.toLowerCase();
@@ -715,9 +651,6 @@ export function concernFromProfile(profile?: SkinChatProfile | null): IntentAnal
   return null;
 }
 
-/**
- * Synthesizes a beautiful and expert final response using context (policies, matched products, and chat history)
- */
 export async function generateChatResponse(
   message: string,
   history: any[],
@@ -809,20 +742,15 @@ Chú ý: Trả về ĐÚNG cấu trúc JSON, không kèm thêm giải thích ngo
   };
 }
 
-// Đoán tuổi trên VÙNG MẶT đã cắt (YuNet). Đo 23/11/2026 trên 141 ảnh người Việt có tuổi thật
-// (ai-service/eval_age.py -> reports/age_eval.json), đúng câu lệnh + temperature 0 như dưới đây:
-//   gemini-flash-lite-latest (lúc đo = 3.5-flash-lite): sai TB 5,4 năm; 18-24 tuổi bị đoán GIÀ +4,1; 50+ trẻ -10,1
-//   gemini-3.1-flash-lite:                              sai TB 5,1 năm; 18-24 tuổi +3,0; 25-34 -2,8; 35-49 -6,5; 50+ -8,4
-// Gemini đoán người 20 và 30 tuổi gần như cùng mức (26-28) nên không hiệu chỉnh nào làm mọi nhóm tuổi lệch đều;
-// các cách theo trung bình / phân vị còn đẩy người được đoán 28 lên 29 (calibrate_age.py).
-// Theo yêu cầu "tuổi hiển thị phải thấp, không đoán già khách": TRỪ 3 NĂM, không xuống dưới 18 (nếu Gemini đoán
-// dưới 18 thì giữ nguyên). Kết quả trên 141 ảnh: 18-24 tuổi ≈ đúng tuổi (+0,1), 25-34 thấp hơn 5,7, 35-49 thấp hơn
-// 9,5, 50+ thấp hơn 11,4; số người bị đoán già hơn tuổi thật giảm từ 62 (bản cũ) xuống 26/141.
+// Hiệu chỉnh tuổi Gemini đoán: trừ 3 năm; từ 28 tuổi cộng lại 55% phần vượt 28, từ 40 tuổi bớt 30% phần vượt 40; không báo dưới 20 tuổi.
 const AGE_MODEL = process.env.GEMINI_AGE_MODEL || "gemini-3.1-flash-lite";
 const APPARENT_AGE_OFFSET = -3;
-const MIN_DISPLAY_AGE = 18;
+const OLDER_AGE_FROM = 28; // Gemini đoán từ tuổi này trở lên thì bù lại
+const OLDER_AGE_BACK = 0.55; // tỉ lệ phần vượt OLDER_AGE_FROM được cộng lại
+const OLDEST_AGE_FROM = 40; // từ tuổi này trở lên bớt phần bù
+const OLDEST_AGE_LESS = 0.3; // bớt 30% phần vượt OLDEST_AGE_FROM
+const MIN_DISPLAY_AGE = 20;
 
-/** Tuổi nhìn từ ảnh (năm), đã hiệu chỉnh độ lệch; null nếu không gọi được Gemini. */
 export async function estimateApparentAge(imagePart: any): Promise<number | null> {
   if (!genAI) return null;
   try {
@@ -830,14 +758,13 @@ export async function estimateApparentAge(imagePart: any): Promise<number | null
     const result = await generateContentWithRetry(model, [
       'Estimate the age in years of the person in this photo. Answer JSON {"age": number}.',
       imagePart,
-      // chạy song song với phân tích chính (giới hạn IMAGE_TIMEOUT_MS) nên chờ lâu hơn không làm báo cáo chậm,
-      // mà giảm số lần phải chuyển sang model dự phòng (mức trừ 3 năm được đo cho gemini-3.1-flash-lite)
     ], IMAGE_TIMEOUT_MS, [AGE_MODEL, ...FALLBACK_MODELS]);
     const age = Number(JSON.parse(result.response.text()).age);
     if (!Number.isFinite(age) || age <= 5 || age >= 100) return null;
-    const adjusted = age + APPARENT_AGE_OFFSET;
-    // Không hạ xuống dưới 18; nhưng nếu Gemini vốn đoán dưới 18 thì giữ nguyên, không nâng tuổi lên
-    return adjusted >= MIN_DISPLAY_AGE ? adjusted : Math.min(age, MIN_DISPLAY_AGE);
+    const back =
+      (age >= OLDER_AGE_FROM ? OLDER_AGE_BACK * (age - OLDER_AGE_FROM) : 0) -
+      (age >= OLDEST_AGE_FROM ? OLDEST_AGE_LESS * (age - OLDEST_AGE_FROM) : 0);
+    return Math.max(MIN_DISPLAY_AGE, Math.round(age + APPARENT_AGE_OFFSET + back));
   } catch (err) {
     logGeminiError("estimateApparentAge", err);
     return null;
@@ -845,9 +772,9 @@ export async function estimateApparentAge(imagePart: any): Promise<number | null
 }
 
 export interface MultiAngleSkinReport {
-  overallScore: number | null; // null: chưa chấm được (không có số đo ảnh)
-  skinAge: number | null; // null: chưa ước tính được tuổi
-  warning?: string; // cảnh báo chất lượng ảnh (vd. không thấy khuôn mặt)
+  overallScore: number | null;
+  skinAge: number | null;
+  warning?: string;
   skinType: string;
   skinTypeDetail: string;
   concerns: string[];
@@ -872,14 +799,14 @@ export interface MultiAngleSkinReport {
   recommendedProducts: any[];
   skinTypeSource?: "quiz" | "model" | "gemini";
   skinAgeDetail?: string;
-  skinAgeReason?: string | null; // "+1 năm do có dấu hiệu nếp nhăn"; null khi tuổi da không bị cộng
+  skinAgeReason?: string | null;
   aiAvailable?: boolean;
   aiModel?: {
     skinType: SkinClass;
     label: string;
     confidence: number;
     probabilities: Record<SkinClass, number>;
-    oilScore?: number | null; // mức dầu 0 (khô) ... 4 (dầu), model v3
+    oilScore?: number | null;
     testAccuracy?: number;
     measured?: SkinModelPrediction["measured"];
     conditions?: SkinModelPrediction["conditions"];
@@ -892,7 +819,6 @@ export async function analyzeSkinMultiAngle(
   userNotes?: string,
   quizAnswers?: QuizAnswers
 ): Promise<MultiAngleSkinReport> {
-  // Frontend gửi cả `list` lẫn front/left/right (trùng nhau) -> gom và loại trùng
   const rawImages: string[] = [];
   const pushImage = (img: any) => {
     if (img && typeof img === "string" && !rawImages.includes(img)) rawImages.push(img);
@@ -908,7 +834,6 @@ export async function analyzeSkinMultiAngle(
   }
   const imageParts = rawImages.slice(0, 3).map(fileToGenerativePart);
 
-  // Model loại da tự train (ai-service); null nếu service chưa chạy
   const prediction = await predictSkinType(rawImages);
   if (prediction) {
     console.log(`[SkinAI] ${prediction.skinType} (${(prediction.confidence * 100).toFixed(1)}%) mức dầu ${prediction.oilScore ?? "-"}/4`, prediction.probabilities, prediction.measured);
@@ -922,7 +847,6 @@ export async function analyzeSkinMultiAngle(
   const typeProbs = combined.probabilities ?? undefined;
   if (quiz) console.log(`[SkinQuiz] ${quiz.skinType}${quiz.sensitive ? " + nhạy cảm" : ""}`, quiz.scores);
 
-  // Điểm & tình trạng tính cố định từ chỉ số đo trên ảnh (cùng ảnh + câu trả lời -> cùng điểm)
   const assessment = prediction && typeProbs
     ? assessFromMeasurements(prediction.measured, typeProbs, quiz?.sensitivityLevel, prediction.conditions, prediction.oilScore)
     : null;
@@ -930,13 +854,11 @@ export async function analyzeSkinMultiAngle(
   const isSensitiveFromImageOrQuiz =
     (assessment ? assessment.metrics.sensitivity >= 60 : false) ||
     (!prediction && !!quiz?.sensitive);
-  // Tên chi tiết theo mức dầu của model v3 (vd. "Da hỗn hợp thiên dầu"); model cũ -> tên 4 nhóm như trước
   const skinTypeLabel = finalType
     ? detailedSkinTypeLabel(finalType, prediction?.oilScore) + (isSensitiveFromImageOrQuiz ? ", nhạy cảm" : "")
     : null;
   const profile = finalType ? SKIN_TYPE_PROFILE[finalType] : null;
 
-  // Tuổi nhìn từ ảnh: lời gọi Gemini riêng, chạy song song với phân tích chính (không làm chậm báo cáo)
   const agePart = prediction?.faceCrop ? fileToGenerativePart(prediction.faceCrop) : imageParts[0];
   const apparentAgePromise = agePart ? estimateApparentAge(agePart) : Promise.resolve(null);
 
@@ -987,8 +909,6 @@ Chú ý: Trả về ĐÚNG cấu trúc JSON chuẩn, không kèm văn bản ngo�
     }
   }
 
-  // Không có kết quả từ model ảnh lẫn Gemini -> không có gì dựa trên ảnh để báo cáo. Trước đây trả số mặc định
-  // (điểm 78, tuổi 24, "nám nhẹ"...) trông như kết quả thật -> nay báo lỗi để khách thử lại.
   if (!prediction && !geminiReport) {
     throw new SkinAnalysisError(
       503,
@@ -1002,17 +922,14 @@ Chú ý: Trả về ĐÚNG cấu trúc JSON chuẩn, không kèm văn bản ngo�
     ? "Không nhận ra khuôn mặt trong ảnh nên kết quả có thể kém chính xác. Hãy chụp chính diện, đủ sáng, thấy rõ cả khuôn mặt."
     : undefined;
 
-  // Gợi ý sản phẩm theo loại da (lọc sản phẩm ghi rõ cho loại da khác, sản phẩm tóc / phụ kiện)
-  const keywordSets = [
-    geminiReport?.searchKeywords,
-    profile?.searchKeywords,
-    ["serum", "chống nắng", "dưỡng ẩm"],
-  ].filter((k): k is string[] => Array.isArray(k) && k.length > 0);
+  // Gợi ý sản phẩm: đủ các bước của phác đồ (tẩy trang, bông tẩy trang, sữa rửa mặt, toner, serum, kem dưỡng,
+  // chống nắng), mỗi bước 1 sản phẩm hợp loại da; còn chỗ thì thêm sản phẩm theo vấn đề da (từ khóa Gemini / loại da)
   try {
-    for (const keywords of keywordSets) {
-      matchedProducts = await recommendProductsForSkin(keywords, finalType);
-      if (matchedProducts.length >= 3) break;
-    }
+    const extraKeywords = [
+      ...(Array.isArray(geminiReport?.searchKeywords) ? geminiReport.searchKeywords : []),
+      ...(profile?.searchKeywords ?? []),
+    ];
+    matchedProducts = await recommendRoutineProducts(extraKeywords, finalType);
   } catch (dbErr) {
     console.error("RAG search failed for skin analysis:", dbErr);
   }
@@ -1022,7 +939,6 @@ Chú ý: Trả về ĐÚNG cấu trúc JSON chuẩn, không kèm văn bản ngo�
     ? estimateSkinAge(apparentAge, prediction?.measured ?? null, prediction?.conditions)
     : null;
 
-  // Độ dầu / độ ẩm suy ra từ xác suất của model (ghi đè số của Gemini); độ dầu ưu tiên mức dầu model v3 chấm
   const modelMetrics = typeProbs ? metricsFromProbabilities(typeProbs) : null;
   const modelOiliness = oilinessFromScore(prediction?.oilScore);
   if (modelMetrics && modelOiliness != null) modelMetrics.oiliness = modelOiliness;
@@ -1080,7 +996,6 @@ Chú ý: Trả về ĐÚNG cấu trúc JSON chuẩn, không kèm văn bản ngo�
   };
 }
 
-/** Vấn đề da từ kết quả đo: các tình trạng không ở mức "Tốt", nặng nhất trước; thêm "thiếu ẩm" khi độ ẩm thấp. */
 function measuredConcerns(
   conditions: Array<{ name: string; severity: string; score: number }>,
   moisture: number
@@ -1094,7 +1009,7 @@ function measuredConcerns(
 }
 
 // Sản phẩm không dùng cho da mặt hoặc là phụ kiện -> không gợi ý trong báo cáo soi da
-const NOT_FACE_CARE = /tóc|gội|dầu xả|ủ tóc|cơ thể|body|tắm|bông tẩy trang|bông trang điểm|nước hoa|xịt thơm|son |son$|móng|mascara|kẻ mắt|chì kẻ|phấn mắt|cọ /i;
+const NOT_FACE_CARE = /tóc|gội|dầu xả|ủ tóc|cơ thể|body|tắm|bông trang điểm|nước hoa(?! hồng)|xịt thơm|son |son$|móng|mascara|kẻ mắt|chì kẻ|phấn mắt|cọ /i;
 // Sản phẩm ghi rõ cho loại da khác -> loại; ghi đúng loại da / mọi loại da -> ưu tiên
 const CONFLICT: Record<SkinClass, RegExp | null> = {
   dry: /da dầu|kiềm dầu|dầu mụn/i,
@@ -1109,37 +1024,54 @@ const MATCH: Record<SkinClass, RegExp> = {
   combination: /hỗn hợp|kiềm dầu|mọi loại da/i,
 };
 
-/**
- * Tìm sản phẩm cho báo cáo soi da: mỗi từ khóa tìm riêng (để có nhiều loại sản phẩm, không bị 1 loại chiếm hết),
- * bỏ sản phẩm không phải chăm sóc da mặt và sản phẩm ghi cho loại da khác, ưu tiên sản phẩm đúng loại da.
- */
-async function recommendProductsForSkin(keywords: string[], skinType: SkinClass | null, limit = 6, perKeyword = 2) {
-  const picked = new Map<string, any>();
-  for (const kw of [...new Set(keywords.map((k) => k.trim()).filter(Boolean))].slice(0, 5)) {
-    const found = await searchProductsForRAG({
-      intent: "product_recommendation",
-      skinType: null,
-      concern: null,
-      searchKeywords: [kw],
-      budgetMin: null,
-      budgetMax: null,
-    });
-    const ok = found.filter((p) => {
-      const text = `${p.name} ${p.category ?? ""}`;
-      if (NOT_FACE_CARE.test(text)) return false;
-      const conflict = skinType ? CONFLICT[skinType] : null;
-      return !(conflict && conflict.test(p.name) && !(skinType && MATCH[skinType].test(p.name)));
-    });
-    if (skinType) ok.sort((a, b) => Number(MATCH[skinType].test(b.name)) - Number(MATCH[skinType].test(a.name)));
-    let added = 0;
-    for (const p of ok) {
-      if (picked.size >= limit || added >= perKeyword) break;
-      if (!picked.has(p.id)) {
-        picked.set(p.id, p);
-        added++;
-      }
-    }
-    if (picked.size >= limit) break;
-  }
-  return [...picked.values()];
+// Các bước phác đồ chăm sóc da, theo thứ tự dùng; mỗi bước gợi ý 1 sản phẩm
+const ROUTINE_STEPS: Array<{ keyword: string; label: string }> = [
+  { keyword: "tẩy trang", label: "Tẩy trang" },
+  { keyword: "bông tẩy trang", label: "Bông tẩy trang" },
+  { keyword: "sữa rửa mặt", label: "Sữa rửa mặt" },
+  { keyword: "toner", label: "Toner" },
+  { keyword: "serum", label: "Serum" },
+  { keyword: "kem dưỡng", label: "Kem dưỡng" },
+  { keyword: "kem chống nắng", label: "Kem chống nắng" },
+];
+
+async function skinSafeProducts(kw: string, skinType: SkinClass | null) {
+  const found = await searchProductsForRAG({
+    intent: "product_recommendation", skinType: null, concern: null, searchKeywords: [kw], budgetMin: null, budgetMax: null,
+  });
+  const isCottonStep = kw === "bông tẩy trang";
+  const ok = found.filter((p) => {
+    const text = `${p.name} ${p.category ?? ""}`;
+    if (NOT_FACE_CARE.test(text)) return false;
+    // "tẩy trang" khớp cả bông tẩy trang: bước tẩy trang lấy nước / dầu / sáp, bước bông mới lấy bông
+    if (/bông/i.test(text) !== isCottonStep && /tẩy trang/i.test(text)) return false;
+    // Bước tẩy trang của phác đồ là tẩy trang cả mặt: bỏ loại chỉ dùng cho mắt môi (tên ghi "Mắt Môi")
+    if (/tẩy trang/i.test(kw) && !isCottonStep && /mắt\s*(môi|&\s*môi|và\s*môi)|eye\s*(&|and)?\s*lip/i.test(p.name)) return false;
+    // Sản phẩm chống nắng chỉ dùng cho bước chống nắng (tránh "Serum chống nắng" ở bước serum)
+    if (kw !== "kem chống nắng" && /chống nắng|spf/i.test(p.name) && !/chống nắng/i.test(kw)) return false;
+    const conflict = skinType ? CONFLICT[skinType] : null;
+    return !(conflict && conflict.test(p.name) && !(skinType && MATCH[skinType].test(p.name)));
+  });
+  if (skinType) ok.sort((a, b) => Number(MATCH[skinType].test(b.name)) - Number(MATCH[skinType].test(a.name)));
+  return ok;
 }
+
+/**
+ * Gợi ý sản phẩm cho báo cáo soi da theo đủ các bước phác đồ (mỗi bước 1 sản phẩm, gắn nhãn bước),
+ * rồi thêm sản phẩm theo vấn đề da (từ khóa Gemini / hồ sơ loại da) cho đủ `limit` (mặc định 9 = 3 hàng).
+ */
+async function recommendRoutineProducts(extraKeywords: string[], skinType: SkinClass | null, limit = 9) {
+  const picked = new Map<string, any>();
+  const steps = await Promise.all(ROUTINE_STEPS.map((s) => skinSafeProducts(s.keyword, skinType)));
+  ROUTINE_STEPS.forEach((s, i) => {
+    const p = steps[i].find((x) => !picked.has(x.id));
+    if (p) picked.set(p.id, { ...p, routineType: s.label });
+  });
+  for (const kw of [...new Set(extraKeywords.map((k) => String(k).trim()).filter(Boolean))].slice(0, 6)) {
+    if (picked.size >= limit) break;
+    const p = (await skinSafeProducts(kw, skinType)).find((x) => !picked.has(x.id));
+    if (p) picked.set(p.id, { ...p, routineType: "Gợi ý thêm" });
+  }
+  return [...picked.values()].slice(0, limit);
+}
+

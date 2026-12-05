@@ -11,6 +11,7 @@ import {
 import { AdminColorSize } from "@/components/admin/admin-color-size";
 import { AdminProductImages } from "@/components/admin/admin-product-images";
 import { useToast } from "@/components/ui/toast-provider";
+import { slugify } from "@/lib/utils";
 
 type Category = { id: bigint; name: string; parentId: bigint | null };
 
@@ -76,24 +77,6 @@ const ALL_BRANDS = [
   "Veecci", "Vichy", "YSL"
 ].sort();
 
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[àáảãạâăẩẫẩằắặẳẵ]/g, "a")
-    .replace(/[èéẻẽẹêềếểễệ]/g, "e")
-    .replace(/[ìíỉĩị]/g, "i")
-    .replace(/[òóỏõọôồốổỗộơờớởỡợ]/g, "o")
-    .replace(/[ùúủũụưứứừửữự]/g, "u")
-    .replace(/[ỳýỷỹỵ]/g, "y")
-    .replace(/đ/g, "d")
-    .replace(/[^a-z0-9\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .slice(0, 80);
-}
-
-/** Chuyển 2000000 → "2.000.000" */
 function formatVnd(raw: string): string {
   const num = parseInt(raw.replace(/\D/g, ""), 10);
   if (isNaN(num) || num === 0) return "";
@@ -105,6 +88,7 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
   const { success: toastSuccess, error: toastError } = useToast();
   const prevState = useRef<AdminProductResult | null>(null);
   const [isDeleting, startDeleteTransition] = useTransition();
+  const [, startSaveTransition] = useTransition();
   const [deleteResult, setDeleteResult] = useState<AdminProductResult | null>(null);
   const [createdProductId, setCreatedProductId] = useState<bigint | null>(() => {
     if (product?.id) return product.id;
@@ -157,14 +141,20 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
 
   return (
     <div className="admin-product-form">
-      <form action={formAction}>
+      {/* Gửi qua onSubmit để form không bị xóa trắng khi lưu lỗi (action={...} tự reset form) */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          startSaveTransition(() => formAction(fd));
+        }}
+      >
         {product && (
           <input type="hidden" name="productId" value={product.id.toString()} />
         )}
         <input type="hidden" name="meta_colors" value={JSON.stringify(productColors)} />
         <input type="hidden" name="meta_sizes" value={JSON.stringify(productSizes)} />
 
-        {/* Card 1: Thông tin cơ bản */}
         <div className="admin-form-card">
           <h2 className="admin-form-card__title">Thông tin sản phẩm</h2>
 
@@ -178,6 +168,10 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
               defaultValue={product?.name ?? ""}
               required
               placeholder="Ví dụ: Laneige Water Sleeping Mask"
+              onBlur={(e) => {
+                const slugField = document.getElementById("slug") as HTMLInputElement | null;
+                if (!isEdit && slugField && !slugField.value.trim()) slugField.value = slugify(e.target.value);
+              }}
             />
           </div>
 
@@ -190,8 +184,7 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
                 name="slug"
                 className="form-input"
                 defaultValue={product?.slug ?? ""}
-                required
-                pattern="[a-z0-9-]+"
+                placeholder="Để trống sẽ tự tạo từ tên sản phẩm"
               />
               <button
                 type="button"
@@ -342,15 +335,12 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
           </div>
         </div>
 
-        {/* Card 2: Giá */}
         <div className="admin-form-card">
           <h2 className="admin-form-card__title">Giá bán & Kho hàng</h2>
 
           <div className="form-row form-row--2">
-            {/* Giá khuyến mại */}
             <div className="form-field form-field-price">
               <label htmlFor="priceMinDisplay">Giá khuyến mại *</label>
-              {/* Hidden input gửi số thuần lên server */}
               <input
                 type="hidden"
                 name="priceMin"
@@ -360,7 +350,6 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
                     : ""
                 }
               />
-              {/* Visible input hiển thị format VND */}
               <input
                 type="text"
                 id="priceMinDisplay"
@@ -388,10 +377,8 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
               <span className="form-field-price__suffix">VNĐ</span>
             </div>
 
-            {/* Giá gốc */}
             <div className="form-field form-field-price">
               <label htmlFor="compareAtDisplay">Giá gốc</label>
-              {/* Hidden input gửi số thuần lên server */}
               <input
                 type="hidden"
                 name="compareAtPriceMin"
@@ -401,7 +388,6 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
                     : ""
                 }
               />
-              {/* Visible input hiển thị format VND */}
               <input
                 type="text"
                 id="compareAtDisplay"
@@ -458,7 +444,6 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
           </div>
         </div>
 
-        {/* Card 3: Trạng thái */}
         <div className="admin-form-card">
           <h2 className="admin-form-card__title">Trạng thái</h2>
 
@@ -468,7 +453,7 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
               id="status"
               name="status"
               className="form-input"
-              defaultValue={product?.status ?? "draft"}
+              defaultValue={product?.status ?? "published"}
             >
               <option value="draft">Nháp — không hiển thị</option>
               <option value="published">Xuất bản — hiển thị ngay</option>
@@ -476,7 +461,6 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
           </div>
         </div>
 
-        {/* Card 4: Màu sắc & Kích cỡ */}
         <AdminColorSize
           colors={productColors}
           sizes={productSizes}
@@ -487,7 +471,6 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
         />
       </form>
 
-      {/* Upload images — shown when we have a productId (edit or after create) */}
       {createdProductId !== null && (
         <AdminProductImages
           productId={createdProductId}
@@ -495,7 +478,6 @@ export function AdminProductForm({ product, categories, selectedCategoryId = "",
         />
       )}
 
-      {/* Actions — bên ngoài form, xếp ngang ở cuối trang */}
       <div className="admin-form-actions admin-form-actions--bottom">
         <button
           type="button"

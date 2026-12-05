@@ -1,11 +1,3 @@
-"""
-So sánh 2 kiến trúc (ConvNeXt-Tiny và EfficientNet-B0) train trên CÙNG dữ liệu, cùng epoch / lr:
-độ chính xác, macro F1, F1 từng lớp, số tham số, dung lượng file, tốc độ dự đoán (CPU + GPU).
-
-    .venv/Scripts/python compare_archs.py
-Kết quả: reports/arch_compare.json (+ in bảng ra màn hình)
-"""
-
 import json
 import time
 from pathlib import Path
@@ -35,7 +27,7 @@ def per_class_f1(conf):
 def latency_ms(model, device, runs=30):
     model = model.to(device).eval()
     x = torch.randn(1, 3, 224, 224, device=device)
-    for _ in range(5):  # khởi động
+    for _ in range(5):
         model(x)
     if device == "cuda":
         torch.cuda.synchronize()
@@ -98,13 +90,12 @@ def main():
 
 
 def plot(result, path):
-    """Hình so sánh cho báo cáo: 4 ô nhỏ (độ chính xác, macro F1, số tham số, tốc độ CPU); mỗi ô một thang đo."""
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    BLUE, ORANGE = "#2a78d6", "#eb6834"  # đã kiểm tra an toàn cho người mù màu (dataviz validator)
+    BLUE, ORANGE = "#2a78d6", "#eb6834"
     INK, INK2, GRID, SURF = "#0b0b0b", "#52514e", "#e6e4df", "#fcfcfb"
     plt.rcParams.update({
         "font.family": "DejaVu Sans", "font.size": 10, "axes.edgecolor": GRID, "axes.labelcolor": INK2,
@@ -144,7 +135,7 @@ def plot(result, path):
     bars(axes[1, 0], list(size), size, lambda v: f"{v:.1f} triệu".replace(".", ","), 33, "Số tham số (triệu) — thấp hơn là nhẹ hơn")
     bars(axes[1, 1], list(cpu), cpu, lambda v: f"{v:.0f} ms", 80, "Thời gian dự đoán 1 ảnh trên CPU (ms)")
     for ax in axes[1]:
-        ax.set_xticks([])  # tiêu đề ô đã ghi đại lượng, không cần nhãn trục x
+        ax.set_xticks([])
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0), fontsize=10)

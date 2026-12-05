@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { OrderInvoice, type InvoiceOrder } from "@/components/order/order-invoice";
+import { normalizeProvinceName } from "@/lib/provinces";
 import {
   MessageCircle, X, Send, Bot, User,
   ShoppingBag, ImagePlus, ExternalLink, Tag, Sparkles,
@@ -24,12 +25,10 @@ type Message = {
   options?: string[];
   products?: ProductResult[];
   followUp?: string;
-  image?: string; // base64 preview
-  cart?: ChatCart; // giỏ hàng mini (chụp lại lúc gửi; nút trên giỏ luôn lấy dữ liệu mới từ server)
+  image?: string;
+  cart?: ChatCart;
   variantChoice?: VariantChoice & { buyNow?: boolean; chosenId?: string };
-  // Bước 1: đơn hàng (tên, số lượng, giá, tổng) để khách xác nhận
   orderReview?: { cart: ChatCart; loggedIn: boolean; prefill: CheckoutInfo; status?: "open" | "confirmed" };
-  // Bước 2: thông tin giao hàng + thanh toán + nút Đặt hàng (compact = khách đã đăng nhập, dùng thông tin tài khoản)
   checkoutForm?: { prefill: CheckoutInfo; paymentMethod?: "cod" | "bank"; done?: boolean; subTotal: number; discountTotal: number; compact?: boolean };
   orderSummary?: OrderSummary & { status?: "open" | "placed" | "stale" };
   placedOrder?: PlacedOrder;
@@ -41,7 +40,6 @@ type CartPayload =
   | { action: "update"; itemId: string; quantity: number }
   | { action: "remove"; itemId: string };
 
-/** Thao tác này bỏ sản phẩm khỏi giỏ (nút xóa, hoặc giảm số lượng về 0) */
 function isRemoval(p: CartPayload) {
   return p.action === "remove" || (p.action === "update" && p.quantity <= 0);
 }
@@ -59,7 +57,6 @@ async function postCheckout<T>(body: Record<string, unknown>): Promise<CheckoutR
   }
 }
 
-/** Bước 1 của đặt hàng: thẻ "Đơn hàng của bạn" (tên, số lượng, giá, tổng) để khách bấm Xác nhận */
 async function orderReviewMessage(): Promise<Partial<Message> & { text: string }> {
   const r = await postCheckout<CheckoutStart>({ action: "start" });
   if (!r.ok) return { text: r.message };
@@ -104,7 +101,6 @@ function RichText({ text }: { text: string }) {
   );
 }
 
-/** allowZero: cho giảm từ 1 về 0 (trong giỏ hàng: về 0 là bỏ sản phẩm khỏi giỏ) */
 function QtyStepper({ value, onChange, disabled, allowZero }: {
   value: number; onChange: (n: number) => void; disabled?: boolean; allowZero?: boolean;
 }) {
@@ -167,7 +163,6 @@ function ProductCard({ p, busy, onAdd }: {
           </div>
         </div>
       </a>
-      {/* Mua ngay trong chat */}
       <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
         <QtyStepper value={qty} onChange={setQty} disabled={busy} />
         <button type="button" disabled={busy} onClick={() => onAdd(p, qty, false)} style={{
@@ -215,7 +210,6 @@ function VariantPicker({ choice, busy, onPick }: {
   );
 }
 
-/** Bước 1: đơn hàng để khách kiểm tra tên, số lượng, giá, tổng rồi bấm Xác nhận */
 function OrderReviewCard({ review, busy, onQty, onRemove, onConfirm }: {
   review: NonNullable<Message["orderReview"]>;
   busy: boolean;
@@ -292,17 +286,15 @@ const fieldStyle: React.CSSProperties = {
   fontSize: "0.74rem", outline: "none", background: "#fff", color: "#1a0a12", boxSizing: "border-box",
 };
 
-/** Form giao hàng trong chat. Tỉnh / phường lấy từ cùng dữ liệu với trang thanh toán (tải khi mở form). */
 function CheckoutFormCard({ form, busy, onSubmit }: {
   form: NonNullable<Message["checkoutForm"]>;
   busy: boolean;
   onSubmit: (info: CheckoutInfo, method: "cod" | "bank", expectedTotal: number) => Promise<string | null>;
 }) {
-  const [info, setInfo] = useState<CheckoutInfo>(form.prefill);
+  const [info, setInfo] = useState<CheckoutInfo>(() => ({ ...form.prefill, city: normalizeProvinceName(form.prefill.city) }));
   const [method, setMethod] = useState<"cod" | "bank">(form.paymentMethod ?? "cod");
   const [error, setError] = useState<string | null>(null);
   const [places, setPlaces] = useState<Record<string, string[]> | null>(null);
-  // Khách đã đăng nhập: chỉ hiện gọn thông tin tài khoản, bấm "Sửa" mới mở đủ ô nhập
   const [editing, setEditing] = useState(!form.compact);
   const ship = shipFee(form.subTotal, method);
   const total = form.subTotal - form.discountTotal + ship;
@@ -406,7 +398,6 @@ function SummaryRow({ label, value, strong }: { label: string; value: string; st
   );
 }
 
-/** Bảng sản phẩm: tên (phân loại), số lượng × đơn giá, thành tiền — dùng chung cho thẻ xác nhận và hóa đơn */
 function ItemsTable({ items }: { items: ChatCart["items"] }) {
   return (
     <div style={{ display: "grid", gap: 6 }}>
@@ -504,7 +495,6 @@ function OrderSummaryCard({ s, busy, onConfirm, onEdit }: {
   );
 }
 
-/** Đổi dữ liệu đơn trong chat sang mẫu hóa đơn in được (cùng mẫu với trang thanh toán / admin) */
 function toInvoiceOrder(o: PlacedOrder): InvoiceOrder | null {
   if (!o.items?.length || !o.info || o.subTotal == null) return null;
   const address = {
@@ -533,7 +523,6 @@ function toInvoiceOrder(o: PlacedOrder): InvoiceOrder | null {
   };
 }
 
-/** Cửa sổ hóa đơn (gắn thẳng vào body để không bị khung chat cắt), có nút "In hóa đơn" -> in / lưu PDF */
 function InvoiceModal({ order, onClose }: { order: InvoiceOrder; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -544,7 +533,6 @@ function InvoiceModal({ order, onClose }: { order: InvoiceOrder; onClose: () => 
     <div className="chat-invoice-overlay" role="dialog" aria-modal="true" aria-label={`Hóa đơn ${order.orderNumber}`} onClick={onClose}
       style={{ position: "fixed", inset: 0, zIndex: 2000, background: "rgba(0,0,0,0.5)", overflowY: "auto", padding: "20px 12px",
         display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
-      {/* Khi in: bỏ khung cửa sổ để hóa đơn nằm đầu trang, không bị cắt */}
       <style>{`@media print { .chat-invoice-overlay, .chat-invoice-box { position: static !important; overflow: visible !important;
         background: none !important; padding: 0 !important; max-height: none !important; box-shadow: none !important; } }`}</style>
       <div className="chat-invoice-box" onClick={(e) => e.stopPropagation()}
@@ -560,7 +548,6 @@ function InvoiceModal({ order, onClose }: { order: InvoiceOrder; onClose: () => 
   );
 }
 
-/** Hóa đơn sau khi đặt hàng thành công */
 function PlacedOrderCard({ o }: { o: PlacedOrder }) {
   const [showInvoice, setShowInvoice] = useState(false);
   const invoiceOrder = toInvoiceOrder(o);
@@ -751,7 +738,6 @@ function loadHistory(): { msgs: Message[]; isReturning: boolean } {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const msgs = JSON.parse(raw) as Message[];
-      // Có lịch sử thực sự (nhiều hơn chỉ tin chào)
       if (msgs.length > 1) return { msgs, isReturning: true };
     }
   } catch { /* ignore */ }
@@ -784,7 +770,6 @@ function loadSessionId() {
 
 export function ChatBox() {
   const [open, setOpen] = useState(false);
-  // Khởi tạo rỗng, tránh flash WELCOME trước khi localStorage load
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
@@ -796,14 +781,12 @@ export function ChatBox() {
   const [isReturning, setIsReturning] = useState(false);
   const [sessionId, setSessionId] = useState("");
   const [cartBusy, setCartBusy] = useState(false);
-  // Kết quả phân tích tình trạng da gần nhất (gửi từ trang /skin-analysis), gửi kèm mỗi câu hỏi
   const [skinProfile, setSkinProfile] = useState<SkinChatProfile | null>(null);
   const router = useRouter();
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Load từ localStorage sau khi hydrate
   useEffect(() => {
     const { msgs, isReturning: returning } = loadHistory();
     const savedState = loadState();
@@ -817,7 +800,6 @@ export function ChatBox() {
     setHydrated(true);
   }, []);
 
-  // Trang phân tích tình trạng da bấm "Hỏi Lumi AI về kết quả này" -> nhận kết quả, mở khung chat
   useEffect(() => {
     const onSkinResult = (e: Event) => {
       const profile = (e as CustomEvent<SkinChatProfile>).detail;
@@ -835,23 +817,19 @@ export function ChatBox() {
     return () => window.removeEventListener(SKIN_CHAT_EVENT, onSkinResult);
   }, []);
 
-  // Lưu messages vào localStorage mỗi khi thay đổi
   useEffect(() => {
     if (!hydrated) return;
     try {
-      // Chỉ lưu tối đa 50 tin nhắn gần nhất để tránh localStorage đầy
       const toSave = messages.slice(-50);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
     } catch { /* ignore */ }
   }, [messages, hydrated]);
 
-  // Lưu state
   useEffect(() => {
     if (!hydrated) return;
     try { localStorage.setItem(STATE_KEY, JSON.stringify(chatState)); } catch { /* ignore */ }
   }, [chatState, hydrated]);
 
-  // Lưu unread
   useEffect(() => {
     if (!hydrated) return;
     try { localStorage.setItem(UNREAD_KEY, String(unread)); } catch { /* ignore */ }
@@ -865,7 +843,6 @@ export function ChatBox() {
     }
   }, [open]);
 
-  // Hiện bubble thông báo sau 3 giây khi chưa mở chat
   useEffect(() => {
     if (!open) {
       const t = setTimeout(() => setShowBubble(true), 3000);
@@ -874,8 +851,6 @@ export function ChatBox() {
   }, [open]);
 
   useEffect(() => {
-    // Đợi thẻ sản phẩm / giỏ hàng render xong (ảnh làm thay đổi chiều cao) rồi mới cuộn xuống cuối.
-    // Thẻ dài (xác nhận đơn, hóa đơn) thì cuộn tới đầu tin nhắn để khách đọc từ trên xuống.
     const t = setTimeout(() => {
       const last = messages[messages.length - 1];
       if (!typing && last && (last.placedOrder || last.orderSummary)) {
@@ -914,20 +889,16 @@ export function ChatBox() {
         options?: string[]; products?: ProductResult[]; followUp?: string;
         cart?: ChatCart; variantChoice?: VariantChoice; startCheckout?: boolean;
       } | null;
-      // Server lỗi (404/500, backend chưa chạy...) -> báo lỗi thay vì hiện bong bóng trống
       if (!res.ok || !data?.reply) throw new Error(`chat api ${res.status}`);
       const reply = data.reply;
       if (data.state) setChatState(data.state);
-      // Tăng unread nếu chat đang đóng
       if (!open) setUnread(u => u + 1);
       setMessages(prev => [...prev, {
         id: Date.now()+1, from:"bot", text:reply, time:getTime(),
         options:data.options, products:data.products, followUp:data.followUp,
         cart:data.cart, variantChoice:data.variantChoice,
       }]);
-      // Câu chat đã đổi giỏ hàng -> cập nhật số trên biểu tượng giỏ ở đầu trang
       if (data.cart) router.refresh();
-      // "Thanh toán" / "đặt hàng" / "mua <sản phẩm>" -> hiện thẻ đơn hàng để khách xác nhận
       if (data.startCheckout) {
         router.refresh();
         const form = await orderReviewMessage();
@@ -940,7 +911,6 @@ export function ChatBox() {
     }
   }, [chatState, sessionId, skinProfile, open, router]);
 
-  /** Gọi API giỏ hàng của chat (nút trên thẻ sản phẩm / giỏ mini). */
   const runCartAction = useCallback(async (payload: CartPayload): Promise<ChatCartResult | null> => {
     setCartBusy(true);
     try {
@@ -963,7 +933,6 @@ export function ChatBox() {
     setMessages(prev => [...prev, { id: Date.now() + Math.random(), from: "bot", time: getTime(), ...m }]);
   }, []);
 
-  /** Bấm "Thêm" / "Mua ngay" trên thẻ sản phẩm, hoặc chọn phân loại */
   const addProduct = useCallback(async (productId: string, quantity: number, buyNow: boolean, variantId?: string) => {
     const r = await runCartAction({ action: "add", productId, variantId, quantity });
     if (!r) return;
@@ -972,7 +941,6 @@ export function ChatBox() {
       return;
     }
     if (r.ok && buyNow) {
-      // Mua ngay: thêm vào giỏ rồi hiện thẻ đơn hàng để khách xác nhận (không rời trang)
       pushBot({ text: r.message });
       pushBot(await orderReviewMessage());
       return;
@@ -989,18 +957,15 @@ export function ChatBox() {
     void addProduct(choice.productId, choice.quantity, !!choice.buyNow, variantId);
   }, [addProduct]);
 
-  /** Sửa số lượng / xóa trong giỏ mini: cập nhật ngay trên thẻ giỏ đó thay vì thêm tin nhắn mới */
   const changeCart = useCallback(async (msgId: number, payload: CartPayload) => {
     const r = await runCartAction(payload);
     if (!r) return;
     if ("cart" in r && r.cart) {
       setMessages(prev => prev.map(m => m.id === msgId ? { ...m, cart: r.cart } : m));
     }
-    // Báo lỗi, hoặc báo khi sản phẩm bị bỏ khỏi giỏ (bấm xóa / giảm số lượng về 0)
     if (!r.ok || isRemoval(payload)) pushBot({ text: r.message });
   }, [runCartAction, pushBot]);
 
-  /** Bấm "Thanh toán →" trên giỏ mini */
   const openCheckout = useCallback(async () => {
     setCartBusy(true);
     try {
@@ -1014,7 +979,6 @@ export function ChatBox() {
     setMessages(prev => prev.map(m => m.id === msgId ? patch(m) : m));
   }, []);
 
-  /** Sửa số lượng / bỏ sản phẩm ngay trên thẻ "Đơn hàng của bạn" */
   const changeReview = useCallback(async (msgId: number, payload: CartPayload) => {
     const r = await runCartAction(payload);
     if (!r) return;
@@ -1025,7 +989,6 @@ export function ChatBox() {
     if (!r.ok || isRemoval(payload)) pushBot({ text: r.message });
   }, [runCartAction, patchMessage, pushBot]);
 
-  /** Bấm "Xác nhận đơn hàng" -> khách vãng lai: form điền thông tin; đã đăng nhập: thông tin tài khoản (gọn) */
   const confirmReview = useCallback((msgId: number, review: NonNullable<Message["orderReview"]>) => {
     patchMessage(msgId, m => ({ ...m, orderReview: m.orderReview && { ...m.orderReview, status: "confirmed" } }));
     const compact = review.loggedIn && infoComplete(review.prefill);
@@ -1044,10 +1007,6 @@ export function ChatBox() {
     });
   }, [patchMessage, pushBot]);
 
-  /**
-   * Bấm "Tiếp tục" trên form: kiểm tra thông tin + tính phí ship / tổng tiền, rồi hiện thẻ "Xác nhận đơn hàng"
-   * (danh sách sản phẩm, số lượng, giá, tổng tiền, người nhận, thanh toán). Đơn chỉ được tạo khi khách bấm xác nhận ở thẻ đó.
-   */
   const placeFromForm = useCallback(async (msgId: number, info: CheckoutInfo, method: "cod" | "bank", expectedTotal: number) => {
     setCartBusy(true);
     try {
@@ -1083,7 +1042,6 @@ export function ChatBox() {
         return;
       }
       if (r.summary) {
-        // Giỏ / thông tin đã đổi hoặc hết hạn -> tóm tắt cũ không dùng được nữa, đưa tóm tắt mới
         patchMessage(msgId, m => ({ ...m, orderSummary: m.orderSummary && { ...m.orderSummary, status: "stale" } }));
         pushBot({ text: r.message, orderSummary: { ...r.summary, status: "open" } });
       } else {
@@ -1163,7 +1121,6 @@ export function ChatBox() {
         .chat-opt-btn:hover { background:#b03070!important; color:#fff!important; }
       `}</style>
 
-      {/* Chat window */}
       {open && (
         <div
           style={{ position:"fixed", bottom:90, right:20, zIndex:999,
@@ -1178,7 +1135,6 @@ export function ChatBox() {
           onDragLeave={() => setDragOver(false)}
           onDrop={onDrop}
         >
-          {/* Header */}
           <div style={{ background:"linear-gradient(135deg,#a02060 0%,#c8406e 60%,#e06080 100%)",
             padding:"12px 16px", display:"flex", alignItems:"center", justifyContent:"space-between", flexShrink:0 }}>
             <div style={{ display:"flex", alignItems:"center", gap:10 }}>
@@ -1195,7 +1151,6 @@ export function ChatBox() {
                 </div>
               </div>
             </div>
-            {/* Nút xóa lịch sử */}
             <button
               title="Xóa lịch sử trò chuyện"
               onClick={() => {
@@ -1227,7 +1182,6 @@ export function ChatBox() {
             </button>
           </div>
 
-          {/* Drag overlay */}
           {dragOver && (
             <div style={{ position:"absolute", inset:0, zIndex:10, background:"rgba(176,48,112,0.12)",
               display:"flex", alignItems:"center", justifyContent:"center",
@@ -1239,11 +1193,9 @@ export function ChatBox() {
             </div>
           )}
 
-          {/* Messages */}
           <div style={{ flex:1, overflowY:"auto", padding:"14px 12px",
             display:"flex", flexDirection:"column", gap:12, minHeight:0,
             scrollbarWidth:"thin", scrollbarColor:"#f0d0df transparent" }}>
-            {/* Banner trở lại nhỏ gọn cho returning user */}
             {isReturning && hydrated && (
               <div style={{ textAlign:"center", padding:"6px 12px", borderRadius:20,
                 background:"#fde8f0", fontSize:"0.7rem", color:"#b07090", fontStyle:"italic" }}>
@@ -1264,7 +1216,6 @@ export function ChatBox() {
 
                   <div style={{ maxWidth: msg.orderSummary || msg.placedOrder || msg.orderReview || msg.checkoutForm ? 285 : 250,
                     width: msg.orderSummary || msg.placedOrder ? 285 : undefined }}>
-                    {/* Image bubble */}
                     {msg.image && (
                       <div style={{ borderRadius:14, overflow:"hidden", marginBottom:4,
                         border:"2px solid #f0d0df", boxShadow:"0 2px 8px rgba(0,0,0,0.08)" }}>
@@ -1272,7 +1223,6 @@ export function ChatBox() {
                         <img src={msg.image} alt="uploaded" style={{ width:"100%", maxHeight:180, objectFit:"cover", display:"block" }} />
                       </div>
                     )}
-                    {/* Text bubble */}
                     {msg.text && (
                       <div style={{
                         padding:"9px 13px",
@@ -1285,24 +1235,20 @@ export function ChatBox() {
                         <RichText text={msg.text} />
                       </div>
                     )}
-                    {/* Product cards */}
                     {msg.products?.map(p => (
                       <ProductCard key={p.id} p={p} busy={cartBusy}
                         onAdd={(prod, qty, buyNow) => void addProduct(prod.id, qty, buyNow)} />
                     ))}
-                    {/* Chọn phân loại (dung tích / màu) */}
                     {msg.variantChoice && (
                       <VariantPicker choice={msg.variantChoice} busy={cartBusy}
                         onPick={(vid) => pickVariant(msg.id, msg.variantChoice!, vid)} />
                     )}
-                    {/* Giỏ hàng mini */}
                     {msg.cart && (
                       <CartCard cart={msg.cart} busy={cartBusy}
                         onUpdate={(itemId, qty) => void changeCart(msg.id, { action: "update", itemId, quantity: qty })}
                         onRemove={(itemId) => void changeCart(msg.id, { action: "remove", itemId })}
                         onCheckout={() => void openCheckout()} />
                     )}
-                    {/* Thanh toán trong chat */}
                     {msg.orderReview && (
                       <OrderReviewCard review={msg.orderReview} busy={cartBusy}
                         onQty={(itemId, qty) => void changeReview(msg.id, { action: "update", itemId, quantity: qty })}
@@ -1319,7 +1265,6 @@ export function ChatBox() {
                         onEdit={() => editSummary(msg.id, msg.orderSummary!)} />
                     )}
                     {msg.placedOrder && <PlacedOrderCard o={msg.placedOrder} />}
-                    {/* Follow-up */}
                     {msg.followUp && (
                       <div style={{ padding:"8px 13px", marginTop:6,
                         borderRadius:"4px 16px 16px 16px",
@@ -1329,7 +1274,6 @@ export function ChatBox() {
                         <RichText text={msg.followUp} />
                       </div>
                     )}
-                    {/* Quick options */}
                     {msg.options && (
                       <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginTop:9 }}>
                         {msg.options.map(opt => (
@@ -1356,9 +1300,7 @@ export function ChatBox() {
             <div ref={bottomRef} />
           </div>
 
-          {/* Input bar */}
           <div style={{ padding:"8px 12px 12px", display:"flex", gap:8, alignItems:"center" }}>
-            {/* Image upload button */}
             <button onClick={() => fileRef.current?.click()}
               title="Tải ảnh sản phẩm"
               style={{ width:36, height:36, borderRadius:"50%", border:"1.5px solid #f0d0df",
@@ -1397,7 +1339,6 @@ export function ChatBox() {
         </div>
       )}
 
-      {/* Notification bubble */}
       {!open && showBubble && (
         <div style={{
           position: "fixed", bottom: 92, right: 20, zIndex: 998,
@@ -1434,7 +1375,6 @@ export function ChatBox() {
         </div>
       )}
 
-      {/* FAB */}
       <button
         className="chat-fab"
         onClick={() => {

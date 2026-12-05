@@ -262,7 +262,6 @@ function VariantRow({
 
 export function AdminVariantManager({ productId, variants }: Props) {
   const [showNew, setShowNew] = useState(false);
-  // Placeholder for the "new variant" row when expanded
   const [newVariant] = useState<{ productId: bigint } | undefined>(
     showNew ? { productId } : undefined,
   );

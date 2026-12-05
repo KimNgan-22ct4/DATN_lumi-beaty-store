@@ -33,7 +33,6 @@ function readMetaStringArray(meta: unknown, key: string): string[] {
   return v.filter((x): x is string => typeof x === "string" && x.trim().length > 0);
 }
 
-/** Hiển thị card tin tức: ưu tiên meta JSON, fallback ổn định theo post.id */
 export function getStoryCardDisplay(post: Post & { author?: User | null | null }) {
   const meta = post.meta;
   const idNum = Number(post.id);
@@ -69,7 +68,6 @@ export function getStoryCardDisplay(post: Post & { author?: User | null | null }
 
 const CHUYEN_SLUGS = ["skincare", "makeup", "serum", "sunscreen", "fragrance"] as const;
 
-/** Slug chuyên mục ổn định theo bài (meta.categorySlug hoặc hash id) — dùng lọc sidebar */
 export function postChuyenSlug(post: PostWithAuthor): string {
   const fromMeta = readMetaString(post.meta, "categorySlug");
   if (fromMeta) return fromMeta;

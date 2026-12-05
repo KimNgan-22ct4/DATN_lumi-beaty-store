@@ -1,11 +1,3 @@
-"""
-Đo độ chính xác ĐOÁN TUỔI của Gemini trên ảnh người Việt có tuổi thật, đúng quy trình của web:
-cắt mặt bằng YuNet (faces.crop_face) -> JPEG cạnh dài 768 -> câu lệnh giống estimateApparentAge, temperature 0.
-
-    .venv/Scripts/python eval_age.py --models gemini-flash-lite-latest,gemini-3.1-flash-lite,gemini-2.5-flash-lite
-Kết quả: reports/age_eval.json (tuổi thật, tuổi Gemini đoán từng ảnh, từng model)
-"""
-
 import argparse
 import base64
 import html
@@ -69,7 +61,7 @@ def ask(model, b64, key, tries=6):
             return age, d.get("modelVersion")
         except urllib.error.HTTPError as e:
             msg = e.read().decode("utf-8", "ignore")
-            if e.code == 429 and "PerDay" in msg:  # hết hạn mức ngày của gói miễn phí: thử lại vô ích
+            if e.code == 429 and "PerDay" in msg:
                 return None, "PER_DAY"
             if e.code in (429, 500, 503):
                 time.sleep(8 * (i + 1)); continue
@@ -101,7 +93,6 @@ def main():
     print(f"{len(items)} ảnh có tuổi thật, tìm thấy mặt {sum(i['face_found'] for i in items)}", flush=True)
 
     models = [m.strip() for m in args.models.split(",") if m.strip()]
-    # Lưu sau từng ảnh để chạy lại thì đi tiếp, không mất kết quả (gói miễn phí có hạn mức theo ngày)
     cache_path = Path(args.out).with_name("age_eval_cache.json")
     cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
     lock = threading.Lock()

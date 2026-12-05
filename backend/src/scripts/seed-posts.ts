@@ -193,8 +193,6 @@ async function main() {
 
   console.log("📝 Seeding blog posts into Database...");
 
-  // Find or check if there is an author (e.g. any User) to associate with.
-  // If not, we will leave authorId as null.
   const user = await prisma.user.findFirst();
   const authorId = user ? user.id : null;
   if (user) {
@@ -205,7 +203,6 @@ async function main() {
 
   let count = 0;
   for (const postData of SEED_POSTS) {
-    // Check if post already exists
     const existing = await prisma.post.findUnique({
       where: { slug: postData.slug }
     });

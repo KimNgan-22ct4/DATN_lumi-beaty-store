@@ -87,8 +87,6 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
 
-    // "💳 Thanh toán", "đặt hàng", "chốt đơn" -> mở form thanh toán ngay trong chat (khung chat gọi /api/chat/checkout).
-    // Câu hỏi về cách thanh toán / chính sách ("thanh toán bằng gì", "đặt hàng thế nào") vẫn để AI trả lời.
     let data: Record<string, unknown> | null = null;
     const norm = normalizeVi(String(body.message ?? ""));
     // Chỉ khi câu CHỈ là lệnh thanh toán ("thanh toán", "đặt hàng luôn", "mình muốn chốt đơn nhé");
@@ -136,7 +134,7 @@ export async function POST(req: Request) {
         aiData.reply = r.message;
         aiData.products = undefined;
         aiData.options = undefined;
-        aiData.startCheckout = true; // khung chat hiện thẻ "Đơn hàng của bạn" để khách xác nhận
+        aiData.startCheckout = true;
       } else {
         aiData.reply = `${aiData.reply}\n\n⚠️ ${r.message}`;
       }
@@ -153,7 +151,6 @@ export async function POST(req: Request) {
   }
 }
 
-/** Lưu phiên chat cho admin xem lại (cả câu trả lời AI lẫn câu trả lời giỏ hàng) */
 async function saveSession(req: Request, body: Record<string, unknown>, data: Record<string, unknown>) {
   if (!body.sessionId || !Array.isArray(body.history)) return;
   const nextHistory = [

@@ -1,11 +1,3 @@
-"""
-Xuất reports/index.html thành PDF A4: reports/Bao_cao_huan_luyen_model.pdf
-
-    .venv/Scripts/python make_pdf.py
-
-Tạo reports/print.html (bản in: hình/bảng vừa khổ A4, lệnh tự xuống dòng, vẽ sơ đồ mermaid) rồi in bằng Chrome.
-"""
-
 import subprocess
 from pathlib import Path
 

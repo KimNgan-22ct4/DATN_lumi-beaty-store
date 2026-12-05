@@ -18,6 +18,20 @@ function generateSecureToken(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * Chỉ nhận đường dẫn nội bộ ("/..."), chặn link ra trang ngoài ("//", "http...").
+ * Khách hàng (không phải admin) mà link đích là /admin thì về trang chủ.
+ */
+function safeRedirectAfterLogin(target: string, role: string) {
+  const isAdmin = role === "admin";
+  const internal = target.startsWith("/") && !target.startsWith("//") && !target.startsWith("/\\");
+  if (!internal || target.startsWith("/login") || target.startsWith("/register")) {
+    return isAdmin ? "/admin" : "/";
+  }
+  if (!isAdmin && target.startsWith("/admin")) return "/";
+  return target;
+}
+
 export async function loginAction(formData: FormData) {
   try {
     const email = String(formData.get("email") || "").trim().toLowerCase();
@@ -54,14 +68,8 @@ export async function loginAction(formData: FormData) {
       name: user.name,
     });
 
-    // Role-based redirect
-    if (redirectTo) {
-      redirect(redirectTo);
-    } else if (user.role === "admin") {
-      redirect("/admin");
-    } else {
-      redirect("/");
-    }
+    // Chuyển trang theo vai trò: khách hàng luôn về giao diện mua sắm, không bao giờ vào /admin
+    redirect(safeRedirectAfterLogin(redirectTo, user.role));
   } catch (error: any) {
     if (error && error.digest?.startsWith("NEXT_REDIRECT")) {
       throw error;
@@ -106,13 +114,16 @@ export async function registerAction(
 
   const { name, email, phone, password } = parsed.data;
 
-  // Check duplicate email
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
     return { ok: false, field: "email", message: "Email này đã được đăng ký. Vui lòng đăng nhập." };
   }
 
   const hashed = await bcrypt.hash(password, 12);
+
+  // Đăng ký tài khoản mới thì đăng xuất tài khoản đang đăng nhập trên trình duyệt này (vd. admin),
+  // để sau đó khách đăng nhập bằng tài khoản mới và vào đúng giao diện người dùng.
+  await clearSession();
 
   const user = await prisma.user.create({
     data: {
@@ -127,19 +138,15 @@ export async function registerAction(
     },
   });
 
-  // Merge guest collections into new account
   const guestToken = await readGuestToken();
   await mergeGuestCollectionsToUser(user.id, guestToken);
 
-  // Send email verification (non-blocking — registration succeeds even if email fails)
   sendVerificationEmail(user.id, user.email, user.name).catch((err) =>
     console.error("[registerAction] Failed to send verification email:", err),
   );
 
   return { ok: true, redirectTo: "/login?registered=1" };
 }
-
-/* ── Forgot password ────────────────────────────────────────────── */
 
 export type ForgotPasswordResult =
   | { ok: true; message: string }
@@ -179,7 +186,6 @@ export async function forgotPasswordAction(
     };
   }
 
-  // Invalidate any existing reset tokens for this user
   await prisma.passwordResetToken.deleteMany({ where: { userId: user.id } });
 
   const token = generateSecureToken();
@@ -210,8 +216,6 @@ export async function forgotPasswordAction(
     message: "Nếu tài khoản tồn tại, email hướng dẫn đặt lại mật khẩu đã được gửi.",
   };
 }
-
-/* ── Reset password ─────────────────────────────────────────────── */
 
 export type ResetPasswordResult =
   | { ok: true; redirectTo: string }
@@ -270,8 +274,6 @@ export async function resetPasswordAction(
 
   return { ok: true, redirectTo: "/login?reset=1" };
 }
-
-/* ── Email verification ─────────────────────────────────────────── */
 
 const VERIFY_TOKEN_EXPIRY_DAYS = 7;
 

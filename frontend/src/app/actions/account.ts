@@ -123,8 +123,6 @@ export async function cancelOrderAction(
 
   const orderId = BigInt(orderIdRaw);
 
-  // Returns: "OK" | "NOT_FOUND" | "STATUS_CONFLICT" | Error string
-  // Also returns order data needed for email
   const result = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({
       where: { id: orderId, userId: user.id },
@@ -170,7 +168,6 @@ export async function cancelOrderAction(
   revalidatePath("/account");
   revalidatePath("/account/orders/[id]", "page");
 
-  // Send cancellation email (fire-and-forget)
   if (cancelledOrder.customerEmail) {
     const addr = cancelledOrder.shippingAddress as Record<string, string> | null;
     const customerName = addr ? [addr.firstName, addr.lastName].filter(Boolean).join(" ") : cancelledOrder.customerEmail;

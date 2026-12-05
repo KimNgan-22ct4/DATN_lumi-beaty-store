@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** ── Checkout / Contact (info fields) ────────────────────────────────────── */
 export const contactInfoSchema = z.object({
   firstName: z.string().trim().min(1, "Vui lòng nhập họ tên."),
   lastName: z.string().trim().optional().default(""),
@@ -23,7 +22,6 @@ export const contactInfoSchema = z.object({
 
 export type ContactInfoInput = z.infer<typeof contactInfoSchema>;
 
-/** ── Registration ─────────────────────────────────────────────────────────── */
 export const registerSchema = z
   .object({
     name: z.string().trim().min(2, "Họ tên phải có ít nhất 2 ký tự."),
@@ -46,7 +44,6 @@ export const registerSchema = z
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 
-/** ── Forgot password ──────────────────────────────────────────────────────── */
 export const forgotPasswordSchema = z.object({
   email: z
     .string()
@@ -57,7 +54,6 @@ export const forgotPasswordSchema = z.object({
 
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
-/** ── Reset password ──────────────────────────────────────────────────────── */
 export const resetPasswordSchema = z
   .object({
     token: z.string().min(1, "Token không hợp lệ."),
@@ -74,7 +70,6 @@ export const resetPasswordSchema = z
 
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
-/** ── Account profile ──────────────────────────────────────────────────────── */
 export const profileSchema = z.object({
   name: z.string().trim().min(2, "Họ tên phải có ít nhất 2 ký tự."),
   phone: z.string().trim().optional().default(""),
@@ -82,7 +77,6 @@ export const profileSchema = z.object({
 
 export type ProfileInput = z.infer<typeof profileSchema>;
 
-/** ── Account address ──────────────────────────────────────────────────────── */
 export const addressSchema = z.object({
   firstName: z.string().trim().min(1, "Vui lòng nhập họ."),
   lastName: z.string().trim().optional().default(""),
@@ -97,7 +91,6 @@ export const addressSchema = z.object({
 
 export type AddressInput = z.infer<typeof addressSchema>;
 
-/** ── Contact ──────────────────────────────────────────────────────────────── */
 export const contactSchema = z.object({
   phone: z
     .string()
@@ -109,7 +102,6 @@ export const contactSchema = z.object({
 
 export type ContactInput = z.infer<typeof contactSchema>;
 
-/** ── Admin Product ────────────────────────────────────────────────────── */
 export const productSchema = z.object({
   name: z.string().trim().min(2, "Tên sản phẩm phải có ít nhất 2 ký tự."),
   slug: z
@@ -138,7 +130,6 @@ export const productSchema = z.object({
 
 export type ProductInput = z.infer<typeof productSchema>;
 
-/** ── Admin Category ──────────────────────────────────────────────────── */
 export const categorySchema = z.object({
   name: z.string().trim().min(1, "Tên danh mục không được trống."),
   slug: z
@@ -155,7 +146,6 @@ export const categorySchema = z.object({
 
 export type CategoryInput = z.infer<typeof categorySchema>;
 
-/** ── Admin Coupon ────────────────────────────────────────────────────── */
 export const couponSchema = z.object({
   code: z
     .string()
@@ -179,7 +169,6 @@ export const couponSchema = z.object({
 
 export type CouponInput = z.infer<typeof couponSchema>;
 
-/** ── Admin Banner ────────────────────────────────────────────────────── */
 export const bannerSchema = z.object({
   title: z.string().trim().optional().default(""),
   subtitle: z.string().trim().optional().default(""),
@@ -195,7 +184,6 @@ export const bannerSchema = z.object({
 
 export type BannerInput = z.infer<typeof bannerSchema>;
 
-/** ── Admin Review ────────────────────────────────────────────────────── */
 export const reviewSchema = z.object({
   rating: z.string().trim().min(1, "Vui lòng chọn số sao."),
   title: z.string().trim().optional().default(""),
@@ -204,7 +192,6 @@ export const reviewSchema = z.object({
 
 export type ReviewInput = z.infer<typeof reviewSchema>;
 
-/** ── Shared form-data parser ──────────────────────────────────────────────── */
 export function parseFormData<T>(
   schema: z.ZodSchema<T>,
   formData: FormData,

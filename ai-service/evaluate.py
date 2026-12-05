@@ -1,9 +1,3 @@
-"""
-Đánh giá lại một model đã train trên tập test (chia theo ảnh gốc), lưu dự đoán từng ảnh.
-
-    .venv/Scripts/python evaluate.py --model-dir runs/convnext_face
-"""
-
 import argparse
 import json
 from pathlib import Path

@@ -1,16 +1,3 @@
-"""
-Biểu đồ phiên bản 2 (24/10/2026): model loại da mới + model tình trạng da + test trên selfie thật.
-
-    .venv/Scripts/python make_report_v2.py      -> reports/10_*.png ... 17_*.png
-
-Nguồn số liệu (đều là kết quả chạy thật):
-    runs/v2_convnext/        loại da, dataset_skintype_vit_final_crop
-    runs/cond_v1_convnext/   tình trạng da v1 (+ shortcut_check.json)
-    runs/cond_v2_convnext/   tình trạng da v2
-    data/conditions_v1_summary.json, data/conditions_v2_summary.json   quy trình lọc dữ liệu
-    reports/results_real_world.json                                    test trên selfie thật
-"""
-
 import json
 import random
 from pathlib import Path
@@ -18,7 +5,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-import make_report as R  # dùng chung bảng màu, phong cách, hàm save
+import make_report as R
 from make_report import BAD, GOOD, INK, INK2, MUTED, SERIES, SURFACE, plt
 
 ROOT = Path(__file__).parent
@@ -40,7 +27,6 @@ def label_of(classes):
     return [VI_COND.get(c, VI_TYPE.get(c, c)) for c in classes]
 
 
-# 10. Quy trình lọc dữ liệu tình trạng da
 def fig_funnel():
     s1 = json.loads((DATA / "conditions_v1_summary.json").read_text(encoding="utf-8"))
     st = s1["stats"]
@@ -75,7 +61,6 @@ def fig_funnel():
     R.save(fig, "10_v2_data_funnel.png")
 
 
-# 11. Đường cong train
 def fig_curves():
     runs = [("Loại da (dataset mới)", "v2_convnext"), ("Tình trạng da v1", "cond_v1_convnext"),
             ("Tình trạng da v2", "cond_v2_convnext")]
@@ -103,7 +88,6 @@ def fig_curves():
     R.save(fig, "11_v2_training_curves.png")
 
 
-# 12. Ma trận nhầm lẫn
 def fig_confusions():
     runs = [("Loại da (dataset mới)", "v2_convnext"), ("Tình trạng da v1", "cond_v1_convnext"),
             ("Tình trạng da v2", "cond_v2_convnext")]
@@ -130,7 +114,6 @@ def fig_confusions():
     R.save(fig, "12_v2_confusion_matrices.png")
 
 
-# 13. Precision / Recall / F1
 def fig_per_class():
     fig, axes = plt.subplots(1, 2, figsize=(13, 3.9), gridspec_kw={"width_ratios": [4, 5]})
     for ax, (title, run) in zip(axes, [("Loại da", "v2_convnext"), ("Tình trạng da v1 (đang dùng)", "cond_v1_convnext")]):
@@ -162,7 +145,6 @@ def per_class_n(cm):
     return out
 
 
-# 14. Kiểm tra đường tắt (che ảnh)
 def fig_shortcut():
     sc = json.loads((RUNS / "cond_v1_convnext" / "shortcut_check.json").read_text(encoding="utf-8"))
     from shortcut_check import mask
@@ -194,14 +176,13 @@ def fig_shortcut():
     R.save(fig, "14_v2_shortcut_check.png")
 
 
-# 15. Ví dụ dự đoán tình trạng da
 def fig_predictions():
     pr = preds("cond_v1_convnext")
     classes = meta("cond_v1_convnext")["classes"]
     rng = random.Random(5)
     fig, axes = plt.subplots(len(classes), 5, figsize=(11, 12.5))
     cells = []
-    for r, c in enumerate(classes):  # mỗi hàng đúng 1 lớp: 3 đúng + tối đa 2 sai
+    for r, c in enumerate(classes):
         ok = [p for p in pr if p["true"] == c and p["pred"] == c]
         bad = [p for p in pr if p["true"] == c and p["pred"] != c]
         row = rng.sample(ok, min(3, len(ok))) + rng.sample(bad, min(2, len(bad)))
@@ -226,7 +207,6 @@ def fig_predictions():
     R.save(fig, "15_v2_prediction_samples.png")
 
 
-# 16. Cắt vùng da: cũ vs mới
 def fig_regions():
     import faces
     candidates = sorted(ROBOFLOW_FACE.glob("normal_*.jpg"))
@@ -266,11 +246,9 @@ def fig_regions():
     R.save(fig, "16_v2_region_cropping.png")
 
 
-# 17. Test trên selfie thật
 def fig_real_world():
     rw = json.loads((OUT / "results_real_world.json").read_text(encoding="utf-8"))
     fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.4))
-    # (a) dataset test vs selfie thật
     ax = axes[0]
     labels = ["Tình trạng da v1", "Tình trạng da v2"]
     ds = [meta("cond_v1_convnext")["test_acc"] * 100, meta("cond_v2_convnext")["test_acc"] * 100]
@@ -291,7 +269,6 @@ def fig_real_world():
     ax.set_title("Khoảng cách giữa ảnh lâm sàng và ảnh selfie điện thoại")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncols=2, fontsize=8)
     ax.grid(axis="x", visible=False)
-    # (b) cách đưa ảnh vào model (v1)
     ax = axes[1]
     modes = list(m47["cond_v1"])
     tp = [m47["cond_v1"][k]["tp"] for k in modes]

@@ -8,14 +8,12 @@ export const metadata = {
   description: "Liên hệ với Lumi Beauty. Chúng tôi luôn sẵn sàng tư vấn làm đẹp và hỗ trợ bạn.",
 };
 
-/** Bản đồ cửa hàng Lumi Beauty tại Đà Nẵng */
 const MAP_EMBED_SRC =
   "https://www.google.com/maps?q=566+Nui+Thanh+Da+Nang&z=15&hl=vi&output=embed";
 
 const STORE = {
   address: "566 Núi Thành, Đà Nẵng",
   phone: "(+84) 1900 6868",
-  /** Chuẩn tel: — chỉ số và dấu + */
   phoneTel: "+8419006868",
   email: "hello@lumibeauty.vn",
 };

@@ -10,7 +10,6 @@ dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 const dbUrl = process.env.DATABASE_URL;
 if (!dbUrl) throw new Error("Thiếu DATABASE_URL: đặt chuỗi kết nối PostgreSQL trong backend/.env (xem frontend/env.example)");
 
-// Translation map for Cocoon English product names to Vietnamese
 const COCOON_TRANSLATIONS: Record<string, string> = {
   "Hung Yen Turmeric Face Mask 100ml": "Mặt nạ nghệ Hưng Yên 100ml",
   "Dak Lak coffee body scrub 200ml": "Cà phê Đắk Lắk làm sạch da chết cơ thể 200ml",
@@ -31,7 +30,6 @@ const COCOON_TRANSLATIONS: Record<string, string> = {
   "Pomelo Shampoo 310ml": "Dầu gội bưởi 310ml"
 };
 
-// Realistic Vietnamese details template for other brands
 const DETAIL_TEMPLATES: Record<string, { benefits: string; ingredients: string; howToUse: string; skinType?: string }> = {
   "maybelline": {
     benefits: "Kem nền/cushion Maybelline Fit Me sở hữu công nghệ che phủ tối ưu, kiềm dầu lên tới 12 giờ, che phủ lỗ chân lông và khuyết điểm hoàn hảo, mang lại lớp nền mịn lì tự nhiên, nhẹ mặt và thông thoáng suốt cả ngày dài.",
@@ -128,7 +126,6 @@ async function main() {
   for (const item of sourceProducts) {
     const originalSlug = item.slug;
     
-    // Find the product in DB using original slug
     const product = await prisma.product.findUnique({
       where: { slug: originalSlug },
       include: { images: true }
@@ -142,21 +139,18 @@ async function main() {
     let name = product.name;
     let slug = product.slug;
 
-    // 1. Translate Cocoon English names to Vietnamese
     if (brandLower === "cocoon" && COCOON_TRANSLATIONS[item.name]) {
       name = COCOON_TRANSLATIONS[item.name]!;
       slug = toSlug(name);
       console.log(`🇻🇳 Translated Cocoon product: "${item.name}" -> "${name}"`);
     }
 
-    // 2. Set realistic detailed information based on templates or clean original
     let benefits = "";
     let ingredients = "";
     let howToUse = "";
     let skinType = item.skinType || "Mọi loại da";
 
     if (brandLower === "cocoon") {
-      // Clean up Cocoon original texts (remove corrupted parts)
       benefits = item.benefits || "";
       ingredients = item.ingredients || "Chiết xuất thảo mộc thiên nhiên Việt Nam.";
       howToUse = "Thoa đều một lượng vừa đủ lên vùng da cần sử dụng, massage nhẹ nhàng và sử dụng đều đặn.";
@@ -169,10 +163,8 @@ async function main() {
       }
       skinType = "Mọi loại da, kể cả da nhạy cảm";
     } else {
-      // Try to find a matching template by brand name
       let matchedTemplate = DETAIL_TEMPLATES[brandLower];
       if (!matchedTemplate) {
-        // Fallback checks for other brands
         for (const [key, tpl] of Object.entries(DETAIL_TEMPLATES)) {
           if (brandLower.includes(key) || product.name.toLowerCase().includes(key)) {
             matchedTemplate = tpl;
@@ -187,24 +179,20 @@ async function main() {
         howToUse = matchedTemplate.howToUse;
         skinType = matchedTemplate.skinType || skinType;
       } else {
-        // General fallback template
         benefits = `Sản phẩm dưỡng da ${product.name} chính hãng chất lượng cao giúp nuôi dưỡng làn da tươi trẻ, cung cấp độ ẩm cần thiết, cải thiện sắc tố da hiệu quả và bảo vệ làn da khỏe mạnh.`;
         ingredients = "Thành phần lành tính, an toàn được kiểm nghiệm từ nhà sản xuất.";
         howToUse = "Lấy lượng sản phẩm vừa đủ thoa đều lên da sạch, vỗ nhẹ để tinh chất hấp thụ tối đa. Dùng hàng ngày.";
       }
     }
 
-    // Standardize skinType string (remove CSS leftovers if any)
     if (skinType.length > 150 || skinType.includes("tailwind") || skinType.includes("font-family")) {
       skinType = "Mọi loại da, đặc biệt là da nhạy cảm";
     }
 
     const description = `<p>${benefits}</p><p><strong>Thành phần nổi bật:</strong> ${ingredients}</p><p><strong>Phù hợp:</strong> ${skinType}.</p><p><strong>Hướng dẫn sử dụng:</strong> ${howToUse}</p>`;
 
-    // 3. Restore correct image path
     const originalImage = item.image;
 
-    // Update product
     await prisma.product.update({
       where: { id: product.id },
       data: {
@@ -226,13 +214,10 @@ async function main() {
       }
     });
 
-    // Update images path of this product to correct path (from JSON)
     if (product.images.length > 0) {
       for (let i = 0; i < product.images.length; i++) {
-        // Use original image for primary, fallback for extra images
         let path = originalImage;
         if (i > 0) {
-          // just modify query slightly for extra images
           path = originalImage.replace(/(\.jpg|\.png)/i, `_${i}$1`);
         }
 

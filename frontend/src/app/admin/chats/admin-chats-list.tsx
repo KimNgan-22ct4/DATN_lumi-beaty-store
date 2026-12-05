@@ -23,7 +23,6 @@ interface AdminChatsListProps {
 }
 
 export function AdminChatsList({ sessions }: AdminChatsListProps) {
-  // Store expanded session IDs. Multi-expand is supported.
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const toggleExpand = (sessionId: string) => {
@@ -59,7 +58,6 @@ export function AdminChatsList({ sessions }: AdminChatsListProps) {
               transition: "all 0.3s ease",
             }}
           >
-            {/* Header section (Clickable to Toggle) */}
             <header
               onClick={() => toggleExpand(session.session_id)}
               style={{
@@ -96,7 +94,6 @@ export function AdminChatsList({ sessions }: AdminChatsListProps) {
               </div>
             </header>
 
-            {/* Summary block (Only visible when collapsed) */}
             {!isExpanded && (
               <div
                 onClick={() => toggleExpand(session.session_id)}
@@ -117,7 +114,6 @@ export function AdminChatsList({ sessions }: AdminChatsListProps) {
               </div>
             )}
 
-            {/* Messages list (Visible when expanded) */}
             {isExpanded && (
               <div
                 style={{

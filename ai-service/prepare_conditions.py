@@ -1,19 +1,3 @@
-"""
-Lọc dataset SKIN_PROJECT_CLEANED2 thành bộ dữ liệu TÌNH TRẠNG DA MẶT sạch để train.
-
-    .venv/Scripts/python prepare_conditions.py
-
-Các bước (không sửa dữ liệu gốc; ảnh sạch được chép + thu nhỏ vào data/conditions_v1/):
-  1. Bỏ lớp chàm (Eczema) - phần lớn ảnh tay, chân, không phải da mặt
-  2. Bỏ ảnh augment sẵn (aug_*) và ảnh từ Roboflow "Skin Type" (nhãn kém, đã kiểm chứng 33-38%)
-  3. Bỏ ảnh quá nhỏ (cạnh ngắn < 96px)
-  4. Gom ảnh trùng / gần trùng bằng perceptual hash (pHash, Hamming <= 8):
-       nhóm có nhãn mâu thuẫn -> bỏ cả nhóm; nhóm cùng nhãn -> giữ 1 ảnh độ phân giải cao nhất
-  5. Lọc vùng cơ thể bằng CLIP: bỏ ảnh rõ ràng là tay / chân / lưng / không phải da
-  6. Bổ sung ảnh da thường (mặt thật) từ dataset loại da để lớp "normal" không chỉ là ảnh quảng cáo
-  7. Chia train/valid/test 70/15/15 theo từng lớp (mỗi nhóm trùng chỉ còn 1 ảnh nên không rò rỉ)
-"""
-
 import csv
 import hashlib
 import json
@@ -92,7 +76,6 @@ def load_meta(rows, stats):
 
 
 def dedupe(rows, stats):
-    """Union-find theo khoảng cách Hamming của pHash."""
     bits = np.array([r["phash"].hash.flatten() for r in rows], dtype=np.int32)
     dist = bits @ (1 - bits).T + (1 - bits) @ bits.T
     parent = list(range(len(rows)))
@@ -133,7 +116,6 @@ def body_filter(rows, stats):
             ims.append(im)
         for r, s in zip(batch, f.score(ims)):
             r["clip_face"], r["clip_best"] = s["face"], s["best"]
-            # Bỏ ảnh rõ ràng là tay/chân/lưng hoặc không phải da; ảnh cận da không rõ vùng vẫn giữ
             if s["best"] != "face" and s["face"] < 0.3:
                 stats[f"bỏ: CLIP nhận là {'cơ thể' if s['best'] == 'body' else 'không phải da'}"] += 1
                 dropped.append(r)
@@ -180,7 +162,6 @@ def main():
     rows, dropped = body_filter(rows, stats)
 
     extra = load_meta(collect_normal_extra(), stats)
-    # Ảnh bổ sung không được trùng ảnh đã có
     have = np.array([r["phash"].hash.flatten() for r in rows], dtype=np.int32)
     extra_ok = []
     for r in extra:

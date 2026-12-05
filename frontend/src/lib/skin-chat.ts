@@ -7,7 +7,6 @@
 export type SkinChatProfile = {
   skinType: string;
   score: number | null;
-  /** Tình trạng cần chú ý, xếp từ nặng tới nhẹ (bỏ các mục "Tốt") */
   concerns: string[];
   summary?: string;
   analyzedAt: string;
@@ -59,7 +58,6 @@ export function saveSkinChatProfile(profile: SkinChatProfile) {
   }
 }
 
-/** Câu chào khi khung chat vừa nhận kết quả, kèm các nút hỏi nhanh */
 export function skinProfileGreeting(p: SkinChatProfile): { text: string; options: string[] } {
   const parts = [`Mình đã nhận kết quả phân tích da của bạn: **${p.skinType}**`];
   if (p.score != null) parts.push(`điểm da **${p.score}/100**`);

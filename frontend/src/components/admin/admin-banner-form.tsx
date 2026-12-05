@@ -61,7 +61,6 @@ export function AdminBannerForm({ mode, initialValues }: Props) {
       ) : null}
 
       <div className="admin-form-grid">
-        {/* Image URL */}
         <div className="form-field col-span-full">
           <label htmlFor="bnr-image" className="admin-label">
             Ảnh Banner (URL) <span className="text-red-500">*</span>
@@ -78,7 +77,6 @@ export function AdminBannerForm({ mode, initialValues }: Props) {
           <p className="admin-hint">Dán URL ảnh banner. Kích thước khuyến nghị: 1920×800px.</p>
         </div>
 
-        {/* Title */}
         <div className="form-field">
           <label htmlFor="bnr-title" className="admin-label">Tiêu đề</label>
           <input
@@ -91,7 +89,6 @@ export function AdminBannerForm({ mode, initialValues }: Props) {
           />
         </div>
 
-        {/* Subtitle */}
         <div className="form-field">
           <label htmlFor="bnr-subtitle" className="admin-label">Phụ đề</label>
           <input
@@ -104,7 +101,6 @@ export function AdminBannerForm({ mode, initialValues }: Props) {
           />
         </div>
 
-        {/* Link */}
         <div className="form-field">
           <label htmlFor="bnr-link" className="admin-label">Liên kết</label>
           <input
@@ -117,7 +113,6 @@ export function AdminBannerForm({ mode, initialValues }: Props) {
           />
         </div>
 
-        {/* CTA Text */}
         <div className="form-field">
           <label htmlFor="bnr-cta" className="admin-label">Nút bấm</label>
           <input
@@ -131,7 +126,6 @@ export function AdminBannerForm({ mode, initialValues }: Props) {
           />
         </div>
 
-        {/* Location */}
         <div className="form-field">
           <label htmlFor="bnr-location" className="admin-label">Vị trí</label>
           <select
@@ -147,7 +141,6 @@ export function AdminBannerForm({ mode, initialValues }: Props) {
           </select>
         </div>
 
-        {/* Sort order */}
         <div className="form-field">
           <label htmlFor="bnr-sort" className="admin-label">Thứ tự</label>
           <input
@@ -161,7 +154,6 @@ export function AdminBannerForm({ mode, initialValues }: Props) {
           <p className="admin-hint">Số nhỏ hơn hiển thị trước.</p>
         </div>
 
-        {/* Start */}
         <div className="form-field">
           <label htmlFor="bnr-start" className="admin-label">Bắt đầu</label>
           <input
@@ -173,7 +165,6 @@ export function AdminBannerForm({ mode, initialValues }: Props) {
           />
         </div>
 
-        {/* End */}
         <div className="form-field">
           <label htmlFor="bnr-end" className="admin-label">Kết thúc</label>
           <input
@@ -185,7 +176,6 @@ export function AdminBannerForm({ mode, initialValues }: Props) {
           />
         </div>
 
-        {/* Active */}
         <div className="form-field">
           <label className="flex items-center gap-2 cursor-pointer">
             <input

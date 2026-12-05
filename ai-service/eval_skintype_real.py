@@ -1,11 +1,3 @@
-"""
-So sánh các model LOẠI DA trên 8 ảnh selfie thật (data/real_test_vn, không dùng để train).
-
-    .venv/Scripts/python eval_skintype_real.py --models runs/v2_convnext runs/skintype_combined
-
-Cắt mặt bằng faces.crop_face (YuNet) giống server, có TTA lật ngang.
-"""
-
 import argparse
 import json
 from pathlib import Path

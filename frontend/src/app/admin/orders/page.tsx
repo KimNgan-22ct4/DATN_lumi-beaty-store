@@ -24,7 +24,7 @@ export default async function AdminOrdersPage() {
   return (
     <div className="grid gap-6">
       <section>
-        <span className="marketing-text">Thương mại</span>
+        <span className="marketing-text">Quản lý</span>
         <h1 className="section-title">Đơn hàng</h1>
       </section>
 

@@ -8,7 +8,6 @@ export type ContactResult =
   | { ok: true; message: string }
   | { ok: false; message: string };
 
-/** Hộp thư nhận thông báo khi khách gửi lời nhắn ở trang Liên hệ */
 const CONTACT_NOTIFY_EMAIL = process.env.CONTACT_NOTIFY_EMAIL ?? "support@lumibeauty.vn";
 
 function escapeHtml(s: string) {
@@ -30,7 +29,6 @@ export async function contactAction(
 
   const { phone, message } = parsed.data;
 
-  // Lưu lời nhắn để quản trị viên xem lại trong mục Liên hệ của trang quản trị
   try {
     await prisma.contactMessage.create({ data: { phone, message } });
   } catch (err) {

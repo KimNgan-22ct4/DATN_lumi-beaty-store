@@ -5,7 +5,6 @@ const SKIN_AI_URL = process.env.SKIN_AI_URL || "http://localhost:8000";
 
 export type SkinClass = "combination" | "dry" | "normal" | "oily";
 
-/** Lỗi có mã HTTP để route /api/skin-analysis trả đúng mã và thông báo cho người dùng (thay vì báo cáo giả). */
 export class SkinAnalysisError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -18,11 +17,9 @@ export interface SkinModelPrediction {
   confidence: number;
   probabilities: Record<SkinClass, number>;
   perImage: Array<Record<SkinClass, number>>;
-  // Mức dầu 0 (khô) ... 4 (dầu) từ model v3, học theo nhãn chi tiết ảnh người Việt; null với model cũ
   oilScore?: number | null;
   faceDetected?: boolean[];
-  faceCrop?: string | null; // data URL vùng mặt đã cắt (YuNet) của ảnh đầu tiên
-  // Chỉ số đo từ ảnh, quy về phân vị 0-100 so với dataset (cao = nhiều hơn)
+  faceCrop?: string | null;
   measured?: {
     shine: number;
     redness: number;
@@ -31,7 +28,6 @@ export interface SkinModelPrediction {
     spots: number;
     measuredImages: number;
   } | null;
-  // Model tình trạng da, chấm theo vùng trán / má / cằm (null nếu ai-service chưa có model này)
   conditions?: {
     probabilities: Record<ConditionClass, number>;
     where: Record<ConditionClass, string>;
@@ -52,7 +48,6 @@ export interface MeasuredCondition {
   detail: string;
 }
 
-// Điểm tình trạng (cao = tốt) -> mức độ
 function severityOf(score: number): Severity {
   if (score >= 75) return "Tốt";
   if (score >= 55) return "Nhẹ";
@@ -62,16 +57,10 @@ function severityOf(score: number): Severity {
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
-/** Mức dầu 0-4 của model -> % độ dầu 0-100; null nếu model không có đầu ra mức dầu. */
 export function oilinessFromScore(oilScore?: number | null): number | null {
   return oilScore == null ? null : clamp(oilScore * 25);
 }
 
-/**
- * Tên loại da chi tiết theo thang mức dầu (cùng cách gắn nhãn bộ ảnh người Việt):
- * hỗn hợp -> thiên dầu / thiên khô, thường -> thường / thường đến hỗn hợp thiên dầu nhẹ.
- * Ngưỡng chọn bằng kiểm tra chéo 5 lần trên 141 ảnh người Việt (đúng hướng ~74% với da hỗn hợp, ~81% với da thường).
- */
 export function detailedSkinTypeLabel(type: SkinClass, oilScore?: number | null): string {
   if (oilScore == null) return SKIN_CLASS_LABEL[type];
   if (type === "combination") return oilScore >= 2.0 ? "Da hỗn hợp thiên dầu" : "Da hỗn hợp thiên khô";
@@ -79,13 +68,6 @@ export function detailedSkinTypeLabel(type: SkinClass, oilScore?: number | null)
   return SKIN_CLASS_LABEL[type];
 }
 
-/**
- * Chấm điểm cố định: cùng ảnh + cùng câu trả lời -> cùng điểm.
- * typeProbs: phân phối loại da (từ bảng câu hỏi, hoặc từ model nếu không có câu hỏi).
- * selfSensitivity: mức nhạy cảm khách tự khai (0-100), nếu có.
- * Trả về null nếu không đo được ảnh (không đủ vùng da).
- */
-// Câu mô tả kết quả model tình trạng da cho một vấn đề
 function aiFinding(label: string, p: number, where: string) {
   const pct = Math.round(p * 100);
   if (p >= 0.5) return `AI phát hiện dấu hiệu ${label}, rõ nhất ở vùng ${where} (xác suất ${pct}%).`;
@@ -113,8 +95,6 @@ export function assessFromMeasurements(
   const m = measured;
   if (!m) return null;
 
-  // Độ dầu: model v3 chấm mức dầu trực tiếp. Model cũ: số đo độ bóng trên ảnh kết hợp phân phối loại da
-  // (trên 141 ảnh người Việt, số đo độ bóng không phân biệt được da dầu / da khô nên chỉ dùng khi không có mức dầu).
   const typeBased = metricsFromProbabilities(typeProbs);
   const modelOil = oilinessFromScore(oilScore);
   const oiliness = modelOil ?? clamp(m.shine * 0.65 + typeBased.oiliness * 0.35);
@@ -127,8 +107,6 @@ export function assessFromMeasurements(
     : undefined;
   const where = aiConditions?.where;
 
-  // Đỏ da / nhạy cảm: model nhận đỏ da trên ảnh người Việt còn yếu (AUC ~0.55) -> khi khách có trả lời câu hỏi
-  // nhạy cảm thì câu trả lời và ảnh mỗi bên 50%; không có câu trả lời thì dùng ảnh.
   const redness = p ? p.redness * 100 : m.redness;
   const sensitivity = selfSensitivity == null ? clamp(redness) : clamp(redness * 0.5 + selfSensitivity * 0.5);
 
@@ -240,7 +218,7 @@ export function estimateSkinAge(
 ) {
   const p = aiConditions?.probabilities;
   const factors: string[] = [];
-  const names: string[] = []; // tên dấu hiệu (không kèm số) để hiển thị gọn cho khách
+  const names: string[] = [];
   let adj = 0;
 
   // Chỉ phần xác suất vượt 25% (có dấu hiệu thật) mới cộng tuổi; dưới mức đó model đánh giá "Tốt"
@@ -271,7 +249,6 @@ export function estimateSkinAge(
     (diff === 0
       ? "Không thấy dấu hiệu lão hóa sớm nên tuổi da tương đương."
       : `Da già hơn ${diff} năm do ${factors.join(", ")}.`);
-  // Câu ngắn cho khách: chỉ khi tuổi da thật sự bị cộng (sau làm tròn), số năm khớp đúng phần chênh đã hiển thị
   const reason = diff > 0 && names.length ? `+${diff} năm do có dấu hiệu ${names.join(", ")}` : null;
   return { skinAge, apparentAge: base, diff, detail, reason };
 }
@@ -285,7 +262,6 @@ export const SKIN_CLASS_LABEL: Record<SkinClass, string> = {
 
 // Gọi model; trả về null nếu service chưa chạy để luồng soi da vẫn hoạt động.
 // Service AI vừa khởi động (đang nạp model / CUDA) hay trả lời chậm ở lượt đầu: thử lại 1 lần, chờ lâu hơn,
-// thay vì trả null ngay (null -> báo cáo mất phần đo của model, chỉ còn phần Gemini tự nhận xét).
 export async function predictSkinType(images: string[]): Promise<SkinModelPrediction | null> {
   if (!images.length) return null;
   const first = await predictOnce(images, 15000);
@@ -323,21 +299,16 @@ async function predictOnce(images: string[], timeoutMs: number): Promise<SkinMod
   } catch (err: any) {
     if (err instanceof SkinAnalysisError) throw err;
     console.warn(`[SkinAI] Không kết nối được ${SKIN_AI_URL}: ${err?.message || err}`);
-    return RETRY; // chưa chạy / quá hạn -> thử lại
+    return RETRY;
   }
 }
 
-// Ước lượng độ dầu / độ ẩm từ xác suất từng loại da (0-100).
 export function metricsFromProbabilities(p: Record<SkinClass, number>) {
   const oiliness = p.oily * 85 + p.combination * 62 + p.normal * 40 + p.dry * 15;
   const moisture = p.dry * 30 + p.combination * 55 + p.normal * 75 + p.oily * 60;
   return { oiliness: Math.round(oiliness), moisture: Math.round(moisture) };
 }
 
-/**
- * Kết hợp phân loại loại da: CHỦ YẾU từ hình ảnh (model AI + độ bóng/độ sần đo trực tiếp trên ảnh chiếm 75%),
- * câu trả lời của người dùng chỉ đóng vai trò bổ trợ nhỏ (25%).
- */
 export function combineSkinTypeProbabilities(
   prediction: SkinModelPrediction | null,
   quizProbs?: Record<SkinClass, number> | null
@@ -351,12 +322,9 @@ export function combineSkinTypeProbabilities(
   if (prediction) {
     let imageProbs: Record<SkinClass, number> = { ...prediction.probabilities };
 
-    // Kết hợp thêm tín hiệu đo bề mặt trực tiếp từ ảnh (shine & roughness) — chỉ với model cũ.
-    // Model v3 (có oilScore) đã học độ dầu từ ảnh người Việt; số đo độ bóng trên 141 ảnh người Việt
-    // không phân biệt được da dầu / da khô (da dầu đo được 46, da khô 52.9) nên không trộn thêm.
     if (prediction.measured && prediction.oilScore == null) {
-      const s = prediction.measured.shine / 100; // 0..1
-      const r = prediction.measured.roughness / 100; // 0..1
+      const s = prediction.measured.shine / 100;
+      const r = prediction.measured.roughness / 100;
       const rawSurface: Record<SkinClass, number> = {
         oily: Math.max(0.05, Math.pow(s, 1.3)),
         combination: Math.max(0.05, 1 - Math.abs(s - 0.58) * 1.8),
@@ -406,7 +374,6 @@ interface SkinTypeProfile {
   sensitivity: number;
 }
 
-// Nội dung báo cáo mặc định theo loại da, dùng khi Gemini không khả dụng.
 export const SKIN_TYPE_PROFILE: Record<SkinClass, SkinTypeProfile> = {
   oily: {
     detail: "Da tiết nhiều bã nhờn trên toàn khuôn mặt, đặc biệt vùng chữ T; bề mặt da dễ bóng sau vài giờ.",

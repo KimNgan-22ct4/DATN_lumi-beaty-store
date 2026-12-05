@@ -9,7 +9,6 @@ dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 const dbUrl = process.env.DATABASE_URL;
 if (!dbUrl) throw new Error("Thiếu DATABASE_URL: đặt chuỗi kết nối PostgreSQL trong backend/.env (xem frontend/env.example)");
 
-// Curated lists of gorgeous, clean, professional Unsplash images for cosmetics
 const IMAGES_BY_CATEGORY: Record<string, string[]> = {
   cleanser: [
     "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&q=90&w=1200",
@@ -58,10 +57,10 @@ const IMAGES_BY_CATEGORY: Record<string, string[]> = {
 };
 
 const BANNER_IMAGES = {
-  hero1: "/images/home-hero-google-choice.jpg", // high quality local fallback
-  hero2: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?q=80&w=1600&auto=format&fit=crop", // makeup collage
-  hero3: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=1600&auto=format&fit=crop", // spa/leaves
-  promo1: "https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=1600&auto=format&fit=crop" // product grid promo
+  hero1: "/images/home-hero-google-choice.jpg",
+  hero2: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?q=80&w=1600&auto=format&fit=crop",
+  hero3: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=1600&auto=format&fit=crop",
+  promo1: "https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=1600&auto=format&fit=crop"
 };
 
 async function main() {
@@ -104,37 +103,29 @@ async function main() {
     const catSlug = product.primaryCategory?.slug || "";
     const nameLower = product.name.toLowerCase();
     const slugLower = product.slug.toLowerCase();
-    let key = "natural"; // default fallback
+    let key = "natural";
 
-    // 1. Son môi
     if (nameLower.includes("son") || nameLower.includes("lipstick") || nameLower.includes("lip") || nameLower.includes("tint") || slugLower.includes("son") || slugLower.includes("lipstick")) {
       key = "lipstick";
     }
-    // 2. Serum / Tinh chất
     else if (nameLower.includes("serum") || nameLower.includes("tinh chất") || nameLower.includes("essence") || nameLower.includes("ampoule") || slugLower.includes("serum") || slugLower.includes("tinh-chat")) {
       key = "serum";
     }
-    // 3. Sữa rửa mặt / Tẩy trang
     else if (nameLower.includes("rửa mặt") || nameLower.includes("tẩy trang") || nameLower.includes("cleanser") || nameLower.includes("remover") || nameLower.includes("tẩy trang") || slugLower.includes("cleanser") || slugLower.includes("tay-trang")) {
       key = "cleanser";
     }
-    // 4. Kem chống nắng
     else if (nameLower.includes("chống nắng") || nameLower.includes("sunscreen") || nameLower.includes("sunblock") || nameLower.includes("spf") || slugLower.includes("chong-nang") || slugLower.includes("sunscreen")) {
       key = "sunscreen";
     }
-    // 5. Kem dưỡng / Mặt nạ / Khóa ẩm
     else if (nameLower.includes("kem dưỡng") || nameLower.includes("dưỡng ẩm") || nameLower.includes("cream") || nameLower.includes("moisturizer") || nameLower.includes("mặt nạ") || nameLower.includes("mask") || slugLower.includes("kem-duong") || slugLower.includes("mask")) {
       key = "moisturizer";
     }
-    // 6. Tóc & Cơ thể (shampoo, khử mùi, sữa tắm)
     else if (nameLower.includes("dầu gội") || nameLower.includes("dầu xả") || nameLower.includes("shampoo") || nameLower.includes("tóc") || nameLower.includes("tắm") || nameLower.includes("khử mùi") || nameLower.includes("lăn") || nameLower.includes("sap") || nameLower.includes("xit") || slugLower.includes("hair") || slugLower.includes("body") || slugLower.includes("khu-mui")) {
       key = "hair";
     }
-    // 7. Trang điểm nền / cushion / má / mắt
     else if (nameLower.includes("cushion") || nameLower.includes("nền") || nameLower.includes("foundation") || nameLower.includes("má hồng") || nameLower.includes("blush") || nameLower.includes("mắt") || nameLower.includes("eyeliner") || nameLower.includes("eyebrow") || nameLower.includes("mascara") || nameLower.includes("mi") || nameLower.includes("mày") || slugLower.includes("makeup") || slugLower.includes("cushion") || slugLower.includes("foundation") || slugLower.includes("mascara") || slugLower.includes("eyeliner")) {
       key = "makeup";
     }
-    // Fallback theo Category Slug
     else if (catSlug.includes("cleanser") || catSlug.includes("makeup-remover")) {
       key = "cleanser";
     } else if (catSlug.includes("serum") || catSlug.includes("essence") || catSlug.includes("toner")) {
@@ -153,7 +144,6 @@ async function main() {
 
     const unsplashList = IMAGES_BY_CATEGORY[key] || IMAGES_BY_CATEGORY.natural!;
 
-    // Update images of the product deterministically using product.id
     const prodImages = product.images;
     if (prodImages.length > 0) {
       for (let i = 0; i < prodImages.length; i++) {
@@ -164,7 +154,7 @@ async function main() {
           where: { id: prodImages[i]!.id },
           data: {
             path: newPath,
-            disk: "external" // indicates full external URL
+            disk: "external"
           }
         });
       }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { productSchema, categorySchema } from "@/lib/validation";
+import { slugify } from "@/lib/utils";
 
 const SKINCARE_BRANDS = [
   "CeraVe", "Torriden", "Bioderma", "Vichy", "La Roche-Posay", "Hada Labo",
@@ -73,16 +74,17 @@ export type AdminProductResult =
   | { ok: true; productId: bigint; slug: string; images: unknown[]; message?: string }
   | { ok: false; message: string };
 
-/** ── Create product ──────────────────────────────────────────────────── */
 export async function createProductAction(
   _prevState: unknown,
   formData: FormData,
 ): Promise<AdminProductResult> {
   await requireAdmin();
 
+  const rawName = String(formData.get("name") ?? "");
+  const rawSlug = String(formData.get("slug") ?? "").trim();
   const parsed = productSchema.safeParse({
-    name: formData.get("name") ?? "",
-    slug: formData.get("slug") ?? "",
+    name: rawName,
+    slug: rawSlug ? slugify(rawSlug) : slugify(rawName),
     sku: formData.get("sku") ?? "",
     type: formData.get("type") ?? "variable",
     status: formData.get("status") ?? "draft",
@@ -107,10 +109,10 @@ export async function createProductAction(
 
   const data = parsed.data;
 
-  // Check slug uniqueness
-  const existing = await prisma.product.findUnique({ where: { slug: data.slug } });
-  if (existing) {
-    return { ok: false, message: `Slug "${data.slug}" đã được sử dụng.` };
+  // Slug trùng thì thêm hậu tố -2, -3… thay vì báo lỗi
+  let slug = data.slug;
+  for (let n = 2; await prisma.product.findUnique({ where: { slug }, select: { id: true } }); n++) {
+    slug = `${data.slug.slice(0, 75)}-${n}`;
   }
 
   const priceMin = BigInt(Math.max(0, Math.floor(Number(data.priceMin))));
@@ -146,7 +148,7 @@ export async function createProductAction(
     const product = await prisma.product.create({
       data: {
         name: data.name,
-        slug: data.slug,
+        slug,
         sku: data.sku || null,
         type: data.type,
         status: data.status,
@@ -165,10 +167,11 @@ export async function createProductAction(
         metaDescription: data.metaDescription || null,
         meta: { colors: metaColors, sizes: metaSizes, brand, ...detailMeta },
         publishedAt: data.status === "published" ? new Date() : null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
     });
 
-    // Sync CategoryProduct mapping
     if (primaryCategoryId) {
       await prisma.categoryProduct.create({
         data: {
@@ -178,7 +181,6 @@ export async function createProductAction(
       });
     }
 
-    // Automatically create default product variant
     const stockQtyRaw = String(formData.get("stockQuantity") ?? "").trim();
     const stockQuantity = stockQtyRaw ? parseInt(stockQtyRaw, 10) : null;
     const volume = String(formData.get("meta_volume") ?? "").trim();
@@ -246,7 +248,6 @@ export async function updateProductAction(
 
   const data = parsed.data;
 
-  // Check slug uniqueness (excluding this product)
   const existing = await prisma.product.findFirst({
     where: { slug: data.slug, id: { not: productId } },
   });
@@ -310,7 +311,6 @@ export async function updateProductAction(
       },
     });
 
-    // Sync CategoryProduct mapping
     await prisma.categoryProduct.deleteMany({
       where: { productId },
     });
@@ -323,7 +323,6 @@ export async function updateProductAction(
       });
     }
 
-    // Sync default ProductVariant
     const stockQtyRaw = String(formData.get("stockQuantity") ?? "").trim();
     const stockQuantity = stockQtyRaw ? parseInt(stockQtyRaw, 10) : null;
     const volume = String(formData.get("meta_volume") ?? "").trim();
@@ -363,7 +362,6 @@ export async function updateProductAction(
       });
     }
 
-    // Sync price ranges
     await syncProductPriceRange(productId);
 
     revalidatePath("/admin/products");
@@ -376,7 +374,6 @@ export async function updateProductAction(
   }
 }
 
-/** ── Delete product ──────────────────────────────────────────────────── */
 export async function deleteProductAction(
   _prevState: unknown,
   formData: FormData,
@@ -390,14 +387,12 @@ export async function deleteProductAction(
 
   try {
     await prisma.$transaction(async (tx) => {
-      // 1. Get all variant IDs
       const variants = await tx.productVariant.findMany({
         where: { productId },
         select: { id: true }
       });
       const variantIds = variants.map((v) => v.id);
 
-      // 2. Delete related CartItems
       await tx.cartItem.deleteMany({
         where: {
           OR: [
@@ -407,7 +402,6 @@ export async function deleteProductAction(
         }
       });
 
-      // 3. Delete related WishlistItems
       await tx.wishlistItem.deleteMany({
         where: {
           OR: [
@@ -417,7 +411,6 @@ export async function deleteProductAction(
         }
       });
 
-      // 4. Disconnect OrderItems
       await tx.orderItem.updateMany({
         where: {
           OR: [
@@ -431,32 +424,26 @@ export async function deleteProductAction(
         }
       });
 
-      // 5. Delete reviews
       await tx.review.deleteMany({
         where: { productId }
       });
 
-      // 6. Delete images
       await tx.productImage.deleteMany({
         where: { productId }
       });
 
-      // 7. Delete category mappings
       await tx.categoryProduct.deleteMany({
         where: { productId }
       });
 
-      // 8. Delete tag mappings
       await tx.productTag.deleteMany({
         where: { productId }
       });
 
-      // 9. Delete variants
       await tx.productVariant.deleteMany({
         where: { productId }
       });
 
-      // 10. Delete product
       await tx.product.delete({
         where: { id: productId }
       });
@@ -471,13 +458,10 @@ export async function deleteProductAction(
   return { ok: true, productId: BigInt(0), slug: "", images: [] };
 }
 
-/* ── Category actions ──────────────────────────────────────────────────────── */
-
 export type AdminCategoryResult =
   | { ok: true; categoryId: bigint; message?: string }
   | { ok: false; message: string };
 
-/** Create a category */
 export async function createCategoryAction(
   _prevState: unknown,
   formData: FormData,
@@ -528,7 +512,6 @@ export async function createCategoryAction(
   }
 }
 
-/** Update a category */
 export async function updateCategoryAction(
   _prevState: unknown,
   formData: FormData,
@@ -555,7 +538,6 @@ export async function updateCategoryAction(
 
   const data = parsed.data;
 
-  // Prevent setting self as parent
   if (data.parentId && BigInt(data.parentId) === categoryId) {
     return { ok: false, message: "Danh mục không thể là danh mục cha của chính nó." };
   }
@@ -593,7 +575,6 @@ export async function updateCategoryAction(
   }
 }
 
-/** Delete a category */
 export async function deleteCategoryAction(
   _prevState: unknown,
   formData: FormData,
@@ -606,13 +587,11 @@ export async function deleteCategoryAction(
   const categoryId = BigInt(categoryIdRaw);
 
   try {
-    // Disconnect products referencing this category as primary
     await prisma.product.updateMany({
       where: { primaryCategoryId: categoryId },
       data: { primaryCategoryId: null },
     });
 
-    // Disconnect child categories referencing this category as parent
     await prisma.category.updateMany({
       where: { parentId: categoryId },
       data: { parentId: null },
@@ -632,13 +611,10 @@ export async function deleteCategoryAction(
   return { ok: true, categoryId: BigInt(0) };
 }
 
-/* ── Variant actions ──────────────────────────────────────────────────────── */
-
 export type VariantResult =
   | { ok: true; variantId: bigint }
   | { ok: false; message: string };
 
-/** Create a product variant */
 export async function createVariantAction(
   _prevState: unknown,
   formData: FormData,
@@ -669,7 +645,6 @@ export async function createVariantAction(
     optionValues = {};
   }
 
-  // Validate SKU uniqueness within product
   if (sku) {
     const existing = await prisma.productVariant.findFirst({
       where: { productId, sku },
@@ -677,7 +652,6 @@ export async function createVariantAction(
     if (existing) return { ok: false, message: `SKU "${sku}" đã được sử dụng cho sản phẩm này.` };
   }
 
-  // If this is default, clear other defaults first
   if (isDefault) {
     await prisma.productVariant.updateMany({
       where: { productId },
@@ -701,7 +675,6 @@ export async function createVariantAction(
       },
     });
 
-    // Sync product priceMin/priceMax
     await syncProductPriceRange(productId);
 
     revalidatePath(`/admin/products/${productId}`);
@@ -712,7 +685,6 @@ export async function createVariantAction(
   }
 }
 
-/** Update a variant */
 export async function updateVariantAction(
   _prevState: unknown,
   formData: FormData,
@@ -790,7 +762,6 @@ export async function updateVariantAction(
   }
 }
 
-/** Delete a variant */
 export async function deleteVariantAction(
   _prevState: unknown,
   formData: FormData,
@@ -818,13 +789,10 @@ export async function deleteVariantAction(
   }
 }
 
-/* ── Product image actions ──────────────────────────────────────────────── */
-
 export type ImageResult =
   | { ok: true; imageId: bigint; path: string }
   | { ok: false; message: string };
 
-/** Set image as primary */
 export async function setPrimaryImageAction(
   _prevState: unknown,
   formData: FormData,
@@ -857,7 +825,6 @@ export async function setPrimaryImageAction(
   return { ok: true, imageId, path: "" };
 }
 
-/** Remove an image from a product; the file stays in the media library */
 export async function deleteProductImageAction(
   _prevState: unknown,
   formData: FormData,
@@ -895,7 +862,6 @@ export async function deleteProductImageAction(
   return { ok: true, imageId: BigInt(0), path: "" };
 }
 
-/** Recompute product.priceMin / priceMax from its active variants */
 async function syncProductPriceRange(productId: bigint) {
   const agg = await prisma.productVariant.aggregate({
     where: { productId, isActive: true },
@@ -911,13 +877,10 @@ async function syncProductPriceRange(productId: bigint) {
   });
 }
 
-/* ── Color/Size Meta ──────────────────────────────────────────────────── */
-
 export type ColorSizeMetaResult =
   | { ok: true; message: string }
   | { ok: false; message: string };
 
-/** Save product colors & sizes into the meta JSON field */
 export async function saveColorSizeMetaAction(
   _prevState: unknown,
   formData: FormData,

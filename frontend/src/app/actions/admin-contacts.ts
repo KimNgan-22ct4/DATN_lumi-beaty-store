@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 
-/** Đánh dấu lời nhắn liên hệ đã xử lý (hoặc mở lại nếu chọn "Chưa xử lý") */
 export async function setContactStatusAction(formData: FormData) {
   await requireAdmin();
   const idRaw = String(formData.get("id") ?? "");
@@ -17,7 +16,6 @@ export async function setContactStatusAction(formData: FormData) {
   revalidatePath("/admin/contacts");
 }
 
-/** Xóa lời nhắn (ví dụ tin rác) */
 export async function deleteContactAction(formData: FormData) {
   await requireAdmin();
   const idRaw = String(formData.get("id") ?? "");

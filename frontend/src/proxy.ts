@@ -25,7 +25,6 @@ async function getSession(request: NextRequest) {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Set x-pathname header on every request
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", pathname);
 

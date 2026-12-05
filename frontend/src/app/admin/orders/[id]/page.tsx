@@ -139,7 +139,6 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
   const customerPhone = order.customerPhone ?? order.user?.phone ?? shippingAddress?.phone ?? "-";
   const accountLabel = order.user ? `#${order.user.id.toString()}` : "Khách vãng lai";
 
-  // Map order database schema to InvoiceOrder shape for admin display
   const invoiceOrder: InvoiceOrder = {
     orderNumber: order.orderNumber,
     placedAt: order.placedAt || order.createdAt,

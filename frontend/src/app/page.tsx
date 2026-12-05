@@ -53,6 +53,31 @@ export default async function HomePage({
     getTrendingProducts(trendSlug === "all" ? undefined : trendSlug, 10),
   ]);
 
+  const reviewRows = await prisma.review.findMany({
+    where: { status: "approved", rating: { gte: 4 }, body: { not: null } },
+    orderBy: [{ createdAt: "desc" }],
+    take: 30,
+    select: {
+      id: true,
+      userId: true,
+      rating: true,
+      body: true,
+      verified: true,
+      createdAt: true,
+      user: { select: { name: true } },
+      product: { select: { name: true, slug: true } },
+    },
+  });
+  const seenQuotes = new Set<string>();
+  const homeReviews = reviewRows
+    .filter((r) => {
+      const key = `${r.userId}|${(r.body ?? "").trim().toLowerCase()}`;
+      if (seenQuotes.has(key)) return false;
+      seenQuotes.add(key);
+      return true;
+    })
+    .slice(0, 4);
+
   const allActiveProducts = await prisma.product.findMany({
     where: {
       isActive: true,
@@ -95,7 +120,6 @@ export default async function HomePage({
     }
   ];
 
-  // Hero: use first active "hero" banner, fall back to featured product image
   const heroBanner = data.banners.find((b) => b.location === "hero");
   const hero = data.heroProducts[0];
   const mediaBase = process.env.NEXT_PUBLIC_MEDIA_BASE_URL;
@@ -139,7 +163,6 @@ export default async function HomePage({
 
   return (
     <div className="home-root home-body">
-      {/* Hero */}
       <section className="home-hero">
         <Image
           className="home-hero__img"
@@ -169,7 +192,6 @@ export default async function HomePage({
       </section>
 
       <div className="container-shell home-section home-showcase-section">
-        {/* Category icons */}
         <nav className="home-cat-row scroll-reveal" aria-label="Danh mục nhanh">
           {quickCats.map(({ key, href, label, Icon }) => (
             <Link key={key} href={href} className="home-cat-item">
@@ -181,7 +203,6 @@ export default async function HomePage({
           ))}
         </nav>
 
-        {/* Bento */}
         <section className="home-bento scroll-reveal" aria-label="Bộ sưu tập">
           <Link
             href={bentoLeft ? `/product/${bentoLeft.slug}` : "/shop"}
@@ -244,7 +265,6 @@ export default async function HomePage({
         </section>
       </div>
 
-      {/* Flash sale */}
       <section className="home-section home-section--tight scroll-reveal">
         <div className="container-shell home-product-wide">
           <div className="home-section-head">
@@ -264,7 +284,6 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Trending + tabs */}
       <section className="home-section scroll-reveal">
         <div className="container-shell home-product-wide">
           <h2 className="home-display home-section-title home-section-title--center">
@@ -297,7 +316,6 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Services */}
       <section className="home-services scroll-reveal">
         <div className="container-shell home-services__inner">
           <div className="home-service">
@@ -324,7 +342,6 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Promo BST */}
       <section className="home-section scroll-reveal">
         <div className="container-shell">
           <div className="home-promo-frame">
@@ -352,7 +369,6 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Two product rows — dùng dữ liệu thật */}
       <section className="home-section home-section--tight scroll-reveal">
         <div className="container-shell home-product-wide">
           <div className="home-row-head">
@@ -399,67 +415,57 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Testimonials */}
       <section className="home-section scroll-reveal">
         <div className="container-shell">
           <h2 className="home-display home-section-title home-section-title--center">
             Khách hàng đánh giá
           </h2>
-          <div className="home-testimonials">
-            <figure className="home-quote">
-              <div className="home-quote__author">
-                <div className="home-quote__avatar">NT</div>
-                <div className="home-quote__info">
-                  <span className="home-quote__name">Nguyễn Thảo</span>
-                  <span className="home-quote__location">TP. Hồ Chí Minh</span>
-                </div>
-                <div className="home-stars" aria-hidden>★★★★★</div>
-              </div>
-              <blockquote>
-                Sản phẩm chính hãng, đóng gói cẩn thận. Da mình thay đổi rõ rệt sau 4 tuần dùng serum SK-II. Sẽ mua lại!
-              </blockquote>
-              <figcaption>
-                <span className="home-quote__verified">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  Đã xác nhận mua hàng
-                </span>
-                <Link href="/stories" className="home-text-link home-text-link--small">
-                  Xem thêm
-                </Link>
-              </figcaption>
-            </figure>
-
-            <figure className="home-quote">
-              <div className="home-quote__author">
-                <div className="home-quote__avatar">LM</div>
-                <div className="home-quote__info">
-                  <span className="home-quote__name">Lê Minh Anh</span>
-                  <span className="home-quote__location">Hà Nội</span>
-                </div>
-                <div className="home-stars" aria-hidden>★★★★★</div>
-              </div>
-              <blockquote>
-                Đội ngũ tư vấn nhiệt tình, chọn đúng tone foundation cho mình. Chất lượng xứng đáng với giá tiền.
-              </blockquote>
-              <figcaption>
-                <span className="home-quote__verified">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  Đã xác nhận mua hàng
-                </span>
-                <Link href="/stories" className="home-text-link home-text-link--small">
-                  Xem thêm
-                </Link>
-              </figcaption>
-            </figure>
-          </div>
+          {homeReviews.length ? (
+            <div className={`home-testimonials ${homeReviews.length === 1 ? "home-testimonials--single" : ""}`}>
+              {homeReviews.map((r) => {
+                const words = r.user.name.trim().split(/\s+/);
+                const initials = ((words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1]![0] : "")).toUpperCase();
+                return (
+                  <figure key={r.id.toString()} className="home-quote">
+                    <div className="home-quote__author">
+                      <div className="home-quote__avatar">{initials}</div>
+                      <div className="home-quote__info">
+                        <span className="home-quote__name">{r.user.name}</span>
+                        <span className="home-quote__location">
+                          {r.createdAt ? new Intl.DateTimeFormat("vi-VN").format(r.createdAt) : ""}
+                        </span>
+                      </div>
+                      <div className="home-stars" aria-label={`${r.rating} sao`}>
+                        {"★".repeat(r.rating)}
+                        {"☆".repeat(5 - r.rating)}
+                      </div>
+                    </div>
+                    <blockquote>{excerpt(r.body ?? "", 220)}</blockquote>
+                    <figcaption>
+                      {r.verified ? (
+                        <span className="home-quote__verified">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                          Đã xác nhận mua hàng
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                      <Link href={`/product/${r.product.slug}`} className="home-text-link home-text-link--small">
+                        Xem sản phẩm
+                      </Link>
+                    </figcaption>
+                  </figure>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="home-testimonials__empty">Chưa có đánh giá nào. Hãy là người đầu tiên chia sẻ cảm nhận sau khi mua hàng!</p>
+          )}
         </div>
       </section>
 
-      {/* News */}
       {data.posts.length > 0 ? (
       <section className="home-section home-section--news scroll-reveal">
         <div className="container-shell">
@@ -501,7 +507,6 @@ export default async function HomePage({
       </section>
       ) : null}
 
-      {/* Instagram feed */}
       <section className="home-section home-insta scroll-reveal">
         <div className="container-shell">
           <h2 className="home-display home-section-title home-section-title--center">

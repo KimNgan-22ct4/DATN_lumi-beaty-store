@@ -40,7 +40,6 @@ export type PlacedOrder = {
   paymentLabel: string;
   accountUrl?: string;
   transfer?: { dataUrl: string; content: string; amount: number; bankName: string; accountNo: string; accountName: string };
-  // Dữ liệu in hóa đơn trong chat (tùy chọn: tin nhắn cũ lưu ở trình duyệt có thể chưa có)
   placedAt?: string;
   info?: CheckoutInfo;
   items?: ChatCart["items"];
@@ -59,7 +58,6 @@ const EMPTY_INFO: CheckoutInfo = {
   firstName: "", lastName: "", phone: "", email: "", addressLine1: "", addressLine2: "", city: "", state: "", customerNote: "",
 };
 
-/** Bắt đầu thanh toán: giỏ hàng + thông tin điền sẵn (người đã đăng nhập: tên, email, SĐT, địa chỉ mặc định) */
 export async function startCheckout(): Promise<CheckoutStart> {
   const cart = await getChatCart();
   const user = await getCurrentUser();
@@ -130,7 +128,6 @@ function buildSummary(cart: ChatCart, info: CheckoutInfo, method: "cod" | "bank"
   };
 }
 
-/** Bước "Xem lại đơn": kiểm tra thông tin, tính phí ship / tổng tiền, tạo mã xác nhận */
 export async function prepareOrder(rawInfo: unknown, rawMethod: unknown): Promise<CheckoutResult<OrderSummary>> {
   const v = validate(rawInfo, rawMethod);
   if (!v.ok) return v;

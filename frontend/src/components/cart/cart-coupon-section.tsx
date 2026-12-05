@@ -18,7 +18,6 @@ export function CartCouponSection({
     null,
   );
 
-  // Logout from coupon removal — show inline feedback
   void removeState;
   void applyState;
 

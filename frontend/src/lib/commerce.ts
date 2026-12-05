@@ -111,11 +111,6 @@ export type StockCheckResult =
   | { ok: true }
   | { ok: false; message: string };
 
-/**
- * Check whether a specific quantity is available for a given variant.
- * Returns a human-readable error message if stock is insufficient.
- * Works for both tracked (stockQuantity) and untracked (stockStatus) products.
- */
 export async function checkVariantStock(
   variantId: bigint,
   requestedQty: number,

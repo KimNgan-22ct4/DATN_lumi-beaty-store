@@ -1,10 +1,3 @@
-"""
-Biểu đồ bổ sung (24/10/2026): tổng hợp dữ liệu train, ảnh trùng / rò rỉ, thí nghiệm gộp Roboflow, tuổi da.
-
-    .venv/Scripts/python data_summary.py     # đo trùng / rò rỉ -> reports/data_summary.json
-    .venv/Scripts/python make_report_v3.py   # -> reports/18_*.png ... 21_*.png
-"""
-
 import json
 from pathlib import Path
 
@@ -20,7 +13,6 @@ NAMES = {"skin_type": "Loại da\n(đang dùng)", "conditions": "Tình trạng d
          "skin_type_combined": "Loại da gộp Roboflow\n(thí nghiệm)"}
 
 
-# 18. Số ảnh train / valid / test của từng model
 def fig_counts():
     keys = list(NAMES)
     fig, ax = plt.subplots(figsize=(9, 3.9))
@@ -40,7 +32,6 @@ def fig_counts():
     R.save(fig, "18_data_counts.png")
 
 
-# 19. Ảnh trùng: trong train và giữa train -> valid/test (rò rỉ)
 def fig_dups():
     keys = list(NAMES)
     fig, ax = plt.subplots(figsize=(9.5, 4))
@@ -63,7 +54,6 @@ def fig_dups():
     R.save(fig, "19_duplicates_leakage.png")
 
 
-# 20. Thí nghiệm gộp Roboflow
 def fig_merge():
     m = V3["roboflow_merge"]
     fig, axes = plt.subplots(1, 2, figsize=(13, 4.2), gridspec_kw={"width_ratios": [1.25, 1]})
@@ -103,7 +93,6 @@ def fig_merge():
     R.save(fig, "20_roboflow_merge.png")
 
 
-# 21. Tuổi da
 def fig_age():
     a = V3["skin_age"]
     true = np.array(a["true_age"])

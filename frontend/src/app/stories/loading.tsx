@@ -4,10 +4,8 @@ export default function StoriesLoading() {
       <div className="skeleton" style={{ height: 36, width: 200, marginBottom: 8 }} />
       <div className="skeleton" style={{ height: 16, width: 320, marginBottom: 40 }} />
 
-      {/* Featured post skeleton */}
       <div className="skeleton" style={{ height: 420, borderRadius: 16, marginBottom: 48 }} />
 
-      {/* Grid */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 28 }}>
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i}>

@@ -5,7 +5,7 @@ import { Sparkles, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 interface PromoCountdownProps {
-  targetDate: string; // ISO format: e.g., "2026-07-01T00:00:00"
+  targetDate: string;
   title?: string;
   subtitle?: string;
   ctaText?: string;
@@ -61,14 +61,14 @@ export function PromoCountdown({
       });
     };
 
-    updateCountdown(); // Run initially
+    updateCountdown();
     const interval = setInterval(updateCountdown, 1000);
 
     return () => clearInterval(interval);
   }, [targetDate]);
 
   if (timeLeft.isExpired) {
-    return null; // Don't show the promo if expired
+    return null;
   }
 
   const formatNumber = (num: number) => String(num).padStart(2, "0");

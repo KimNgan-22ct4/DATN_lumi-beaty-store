@@ -119,7 +119,7 @@ async function productIdsMatchingFacetTokens(tokens: string[]): Promise<Set<bigi
       WHERE p.is_active = true
         AND p.status IN ('published', 'publish', 'active')
       LIMIT 800
-    `.catch(() => [] as any[]); // Fallback in case of raw query issues, or adapt logic
+    `.catch(() => [] as any[]);
     for (const r of rows) union.add(r.id);
   }
   return union;
@@ -774,10 +774,12 @@ export async function getProductReviews(productId: bigint): Promise<{
       title: true,
       body: true,
       status: true,
+      verified: true,
       reply: true,
       repliedAt: true,
       createdAt: true,
       user: { select: { name: true } },
+      _count: { select: { helpfulVotes: true } },
     },
   });
 
@@ -791,7 +793,10 @@ export async function getProductReviews(productId: bigint): Promise<{
     reviews.filter((r) => r.rating === star).length,
   );
 
-  return { reviews, stats: { average, count, distribution } };
+  return {
+    reviews: reviews.map(({ _count, ...r }) => ({ ...r, helpfulCount: _count.helpfulVotes })),
+    stats: { average, count, distribution },
+  };
 }
 
 export async function getPostsData(): Promise<Array<Post & { author: User | null }>> {

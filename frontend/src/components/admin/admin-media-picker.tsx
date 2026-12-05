@@ -7,14 +7,12 @@ import { MEDIA_UNCATEGORIZED, mediaLabel, type MediaCategory, type MediaListResu
 import { imageUrl } from "@/lib/utils";
 
 type Props = {
-  /** Đường dẫn các ảnh sản phẩm đã có: hiển thị mờ và không chọn được */
   attachedPaths: string[];
   isSaving: boolean;
   onClose: () => void;
   onPick: (mediaIds: string[]) => void;
 };
 
-/** Các danh mục cho thẻ select: nhóm theo danh mục cha. */
 export function MediaCategoryOptions({ categories }: { categories: MediaCategory[] }) {
   return categories.map((parent) => (
     <optgroup key={parent.id} label={parent.name}>
@@ -26,7 +24,6 @@ export function MediaCategoryOptions({ categories }: { categories: MediaCategory
   ));
 }
 
-/** Hộp chọn ảnh có sẵn trong kho cho form sản phẩm. */
 export function AdminMediaPicker({ attachedPaths, isSaving, onClose, onPick }: Props) {
   const [searchText, setSearchText] = useState("");
   const [query, setQuery] = useState({ q: "", cat: "", page: 1 });

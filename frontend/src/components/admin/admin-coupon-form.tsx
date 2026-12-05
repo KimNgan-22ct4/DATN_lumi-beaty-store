@@ -73,7 +73,6 @@ export function AdminCouponForm({ mode, initialValues }: Props) {
           <input type="hidden" name="couponId" value={initialValues.id} />
         ) : null}
 
-        {/* Card 1: Thông tin cơ bản */}
         <div className="admin-form-card">
           <h2 className="admin-form-card__title">Thông tin mã</h2>
 
@@ -138,7 +137,6 @@ export function AdminCouponForm({ mode, initialValues }: Props) {
           </div>
         </div>
 
-        {/* Card 2: Điều kiện */}
         <div className="admin-form-card">
           <h2 className="admin-form-card__title">Điều kiện</h2>
 
@@ -179,7 +177,6 @@ export function AdminCouponForm({ mode, initialValues }: Props) {
           </div>
         </div>
 
-        {/* Card 3: Giới hạn */}
         <div className="admin-form-card">
           <h2 className="admin-form-card__title">Giới hạn sử dụng</h2>
 
@@ -212,7 +209,6 @@ export function AdminCouponForm({ mode, initialValues }: Props) {
           </div>
         </div>
 
-        {/* Card 4: Thời hạn */}
         <div className="admin-form-card">
           <h2 className="admin-form-card__title">Thời hạn</h2>
 
@@ -241,7 +237,6 @@ export function AdminCouponForm({ mode, initialValues }: Props) {
           </div>
         </div>
 
-        {/* Card 5: Mô tả & Trạng thái */}
         <div className="admin-form-card">
           <h2 className="admin-form-card__title">Mô tả & Trạng thái</h2>
 
@@ -271,7 +266,6 @@ export function AdminCouponForm({ mode, initialValues }: Props) {
         </div>
       </form>
 
-      {/* Actions */}
       <div className="admin-form-actions admin-form-actions--bottom">
         <button
           type="button"

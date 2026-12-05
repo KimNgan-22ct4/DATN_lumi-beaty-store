@@ -66,8 +66,6 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
   throw new Error(`Unknown EMAIL_PROVIDER: "${provider}"`);
 }
 
-/* ── Email builders ──────────────────────────────────────────── */
-
 function css() {
   return `
     body { margin: 0; padding: 0; background: #f4f4f4; font-family: Arial, sans-serif; }
@@ -131,21 +129,18 @@ type OData = {
   accountUrl?: string;
 };
 
-/** Password reset */
 export function buildResetPasswordEmail(resetUrl: string): { html: string; text: string } {
   const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Đặt lại mật khẩu</title><style>${css()}</style></head><body><div class="wrap">${hdr()}<div class="body"><h2>Yêu cầu đặt lại mật khẩu</h2><p>Xin chào,</p><p>Chúng tôi đã nhận yêu cầu đặt lại mật khẩu cho tài khoản Lumi Beauty của bạn.</p><p>Nhấn nút bên dưới để đặt lại mật khẩu mới. Liên kết có hiệu lực trong <strong>1 giờ</strong>.</p><p style="text-align:center"><a href="${resetUrl}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:14px 32px;border-radius:4px;font-weight:700;margin:16px 0">Đặt lại mật khẩu</a></p><p style="color:#888;font-size:13px">Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này. Tài khoản của bạn vẫn an toàn.</p></div>${ftr()}</div></body></html>`;
   const text = `Lumi Beauty — Yêu cầu đặt lại mật khẩu\n\nNhấn liên kết sau để đặt lại mật khẩu:\n${resetUrl}\n\nLiên kết có hiệu lực trong 1 giờ.\n\nNếu bạn không yêu cầu, vui lòng bỏ qua email này.`;
   return { html, text };
 }
 
-/** Email verification */
 export function buildEmailVerificationEmail(verifyUrl: string): { html: string; text: string } {
   const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Xác minh email</title><style>${css()}</style></head><body><div class="wrap">${hdr()}<div class="body"><h2>Xác minh địa chỉ email</h2><p>Xin chào,</p><p>Cảm ơn bạn đã đăng ký tài khoản tại Lumi Beauty!</p><p>Nhấn nút bên dưới để xác minh địa chỉ email. Liên kết có hiệu lực trong <strong>7 ngày</strong>.</p><p style="text-align:center"><a href="${verifyUrl}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:14px 32px;border-radius:4px;font-weight:700;margin:16px 0">Xác minh email</a></p><p style="color:#888;font-size:13px">Nếu bạn không đăng ký tài khoản, vui lòng bỏ qua email này.</p></div>${ftr()}</div></body></html>`;
   const text = `Lumi Beauty — Xác minh địa chỉ email\n\nNhấn liên kết sau để xác minh email:\n${verifyUrl}\n\nLiên kết có hiệu lực trong 7 ngày.`;
   return { html, text };
 }
 
-/** Order confirmation (COD or bank transfer) */
 export function buildOrderConfirmationEmail(d: OData): { html: string; text: string } {
   const rows = d.items
     .map(
@@ -183,7 +178,6 @@ export function buildOrderConfirmationEmail(d: OData): { html: string; text: str
   return { html, text };
 }
 
-/** Order cancelled */
 export function buildOrderCancelledEmail(d: OData): { html: string; text: string } {
   const refund =
     d.paymentMethodLabel.includes("Chuyển khoản") || d.paymentMethodLabel.includes("trước")
@@ -208,7 +202,6 @@ export function buildOrderCancelledEmail(d: OData): { html: string; text: string
   return { html, text };
 }
 
-/** Order status update (admin triggered) */
 export function buildOrderStatusUpdateEmail(d: {
   orderNumber: string;
   name: string;

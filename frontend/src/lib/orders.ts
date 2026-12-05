@@ -26,10 +26,6 @@ export function paymentMethodLabelOf(paymentMethod: string) {
   return paymentMethod === "bank" ? "Chuyển khoản ngân hàng" : "Thanh toán khi nhận hàng (COD)";
 }
 
-/**
- * Tạo đơn từ giỏ hàng hiện tại của khách (đang đăng nhập hoặc khách vãng lai).
- * rawInfo: thông tin giao hàng (kiểm tra bằng contactInfoSchema). paymentMethod: "cod" | "bank".
- */
 export async function placeOrder(rawInfo: Record<string, unknown>, paymentMethodRaw: string): Promise<PlaceOrderResult> {
   const user = await getCurrentUser();
   const cart = await getCartData();
@@ -46,7 +42,6 @@ export async function placeOrder(rawInfo: Record<string, unknown>, paymentMethod
 
   const info = parsed.data;
   const paymentMethod = String(paymentMethodRaw || "cod");
-  // Chỉ còn 2 phương thức: COD và chuyển khoản ngân hàng (đã gỡ VNPay)
   if (paymentMethod !== "cod" && paymentMethod !== "bank") {
     return { ok: false, message: "Phương thức thanh toán không hợp lệ." };
   }
@@ -58,7 +53,6 @@ export async function placeOrder(rawInfo: Record<string, unknown>, paymentMethod
   const shippingTotal = shippingFee(subTotal, paymentMethod);
   const grandTotal = subTotal - discountTotal + shippingTotal;
   // Cả COD lẫn chuyển khoản đều "chờ thanh toán" lúc đặt; shop đối soát xong mới chuyển "paid"
-  // (trước đây chuyển khoản bị ghi "paid" ngay dù chưa nhận được tiền)
   const paymentStatus = "pending";
   const paymentMethodLabel = paymentMethodLabelOf(paymentMethod);
   const shippingMethodLabel = isBank || freeShipping ? "Miễn phí vận chuyển" : "Giao hàng tiêu chuẩn";

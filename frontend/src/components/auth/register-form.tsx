@@ -22,7 +22,6 @@ export function RegisterForm() {
     }
   }, [router, state]);
 
-  // Đăng ký thành công — hiển thị thông báo thay vì auto-redirect
   if (state?.ok) {
     return (
       <div style={{

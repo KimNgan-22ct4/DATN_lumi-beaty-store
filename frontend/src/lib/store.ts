@@ -206,8 +206,10 @@ export type ReviewWithUser = {
   title: string | null;
   body: string | null;
   status: string;
+  verified?: boolean;
+  helpfulCount?: number;
   reply: string | null;
-  repliedAt: Date | string | null; // qua JSON từ backend nên thực tế là chuỗi
+  repliedAt: Date | string | null;
   createdAt: Date | string | null;
   user: { name: string };
 };

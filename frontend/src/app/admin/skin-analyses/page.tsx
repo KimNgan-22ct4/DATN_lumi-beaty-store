@@ -8,7 +8,6 @@ function formatDateTime(value: Date) {
 
 const pct = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
 
-/** Mốc thời gian cách đây n ngày (trang này render trên máy chủ mỗi lần mở) */
 function daysAgo(n: number) {
   return new Date(Date.now() - n * 24 * 60 * 60 * 1000);
 }
@@ -28,7 +27,6 @@ export default async function AdminSkinAnalysesPage() {
     prisma.skinAnalysis.findMany({ orderBy: { createdAt: "desc" }, take: 1000, select: { concerns: true } }),
   ]);
 
-  // Tình trạng da hay gặp: đếm số lần mỗi tình trạng nằm trong danh sách "cần chú ý"
   const concernCount = new Map<string, number>();
   for (const r of concernRows) {
     for (const c of Array.isArray(r.concerns) ? (r.concerns as string[]) : []) {
@@ -47,11 +45,8 @@ export default async function AdminSkinAnalysesPage() {
   return (
     <div className="grid gap-6">
       <section>
-        <span className="marketing-text">Tư vấn AI</span>
+        <span className="marketing-text">Quản lý</span>
         <h1 className="section-title">Phân tích da</h1>
-        <p className="mt-2 text-sm text-zinc-500">
-          Kết quả các lần khách phân tích tình trạng da. Hệ thống chỉ lưu kết quả, không lưu ảnh khuôn mặt.
-        </p>
       </section>
 
       <div className="grid gap-4 md:grid-cols-4">

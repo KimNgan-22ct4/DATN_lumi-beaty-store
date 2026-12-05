@@ -45,6 +45,7 @@ interface ProductItem {
   category?: string;
   image?: string;
   description?: string;
+  routineType?: string;
 }
 
 interface SkinReport {
@@ -159,11 +160,9 @@ export default function SkinAnalysisPage() {
   const [report, setReport] = useState<SkinReport | null>(null);
   const [activeTab, setActiveTab] = useState<"morning" | "evening">("morning");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  // Link mở lại trang bằng localhost khi đang xem qua http://IP-LAN trên máy tính (webcam chỉ chạy trên https/localhost)
   const [localhostUrl, setLocalhostUrl] = useState<string | null>(null);
   const [permissionDenied, setPermissionDenied] = useState<boolean>(false);
 
-  // Camera States & Refs
   const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
   const [isCameraLoading, setIsCameraLoading] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -173,14 +172,12 @@ export default function SkinAnalysisPage() {
   const streamRef = useRef<MediaStream | null>(null);
   const nativeCameraInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Stop camera on unmount
   useEffect(() => {
     return () => {
       stopCamera();
     };
   }, []);
 
-  // Ensure stream connects to video element whenever camera modal becomes active
   useEffect(() => {
     if (isCameraActive && streamRef.current && videoRef.current) {
       const video = videoRef.current;
@@ -204,13 +201,11 @@ export default function SkinAnalysisPage() {
       const ua = navigator.userAgent;
       const isMobile = /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
       if (isMobile) {
-        // Điện thoại: mở app camera qua ô chọn ảnh (capture) — không cần https
         setErrorMsg(
           "Trang đang mở qua http nên trình duyệt không cho bật camera ngay trên trang. Đã mở camera của điện thoại để bạn chụp ảnh."
         );
         triggerNativeCamera();
       } else {
-        // Máy tính: input capture chỉ mở hộp chọn file, không bật webcam -> hướng dẫn mở bằng localhost
         setLocalhostUrl(`http://localhost:${window.location.port || "80"}${window.location.pathname}`);
         setErrorMsg(
           `Trình duyệt chỉ cho bật webcam khi trang mở bằng https hoặc localhost, còn bạn đang mở bằng địa chỉ ${window.location.host} (http). Nếu đây là máy đang chạy web, bấm nút bên dưới để mở lại bằng localhost rồi bấm Chụp bằng Camera.`
@@ -219,7 +214,7 @@ export default function SkinAnalysisPage() {
       return;
     }
 
-    setIsCameraActive(true); // Open modal IMMEDIATELY for instant UI feedback
+    setIsCameraActive(true);
     setIsCameraLoading(true);
 
     try {
@@ -281,7 +276,6 @@ export default function SkinAnalysisPage() {
       return;
     }
 
-    // Trigger visual camera shutter flash effect
     setIsFlashActive(true);
     setTimeout(() => setIsFlashActive(false), 200);
 
@@ -294,7 +288,6 @@ export default function SkinAnalysisPage() {
     const ctx = canvas.getContext("2d");
 
     if (ctx) {
-      // Flip horizontally to match mirrored video preview
       ctx.translate(width, 0);
       ctx.scale(-1, 1);
       ctx.drawImage(video, 0, 0, width, height);
@@ -376,7 +369,6 @@ export default function SkinAnalysisPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          // Thứ tự trong list: chính diện, má trái, má phải
           images: { list: images },
           userNotes,
           quizAnswers,
@@ -384,7 +376,6 @@ export default function SkinAnalysisPage() {
       });
 
       if (!res.ok) {
-        // Hiện đúng lý do server trả về (ảnh không đọc được, hệ thống bận...) thay vì một câu chung
         const body = await res.json().catch(() => null);
         throw new Error(body?.error || "Không thể thực hiện phân tích da lúc này. Vui lòng thử lại!");
       }
@@ -426,7 +417,6 @@ export default function SkinAnalysisPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-4 sm:px-6 lg:px-8 transition-colors duration-300">
       
-      {/* Hidden Native Camera Input Fallback */}
       <input
         ref={nativeCameraInputRef}
         type="file"
@@ -438,7 +428,6 @@ export default function SkinAnalysisPage() {
 
       <div className="max-w-6xl mx-auto space-y-10">
 
-        {/* Hero Header */}
         <div className="text-center space-y-3 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 text-sm font-semibold border border-rose-200 dark:border-rose-900 shadow-sm animate-pulse">
             <Sparkles className="w-4 h-4" /> Lumi AI phân tích tình trạng da
@@ -449,7 +438,6 @@ export default function SkinAnalysisPage() {
         </div>
 
         {!report ? (
-          /* Form & Upload Section */
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-10 shadow-xl border border-slate-200/80 dark:border-slate-800 space-y-8">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
               <h2 className="text-xl font-bold flex items-center gap-2 text-slate-800 dark:text-slate-200">
@@ -460,7 +448,6 @@ export default function SkinAnalysisPage() {
               </span>
             </div>
 
-            {/* Error Message Box */}
             {errorMsg && (
               <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 dark:bg-rose-950/50 dark:border-rose-900 dark:text-rose-300 flex items-center gap-3 text-sm font-semibold">
                 <AlertCircle className="w-5 h-5 shrink-0 text-rose-600" />
@@ -490,17 +477,14 @@ export default function SkinAnalysisPage() {
               </div>
             )}
 
-            {/* FULL CENTERED CAMERA MODAL (Instant Response & Always Visible Video Element) */}
             {isCameraActive && (
               <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-fade-in">
                 <div className="w-full max-w-5xl h-[88vh] max-h-[760px] bg-slate-900 rounded-3xl p-6 sm:p-8 border border-rose-500/40 shadow-2xl flex flex-col justify-between relative overflow-hidden">
                   
-                  {/* Camera Shutter Flash */}
                   {isFlashActive && (
                     <div className="absolute inset-0 bg-white z-50 animate-ping opacity-90 pointer-events-none" />
                   )}
 
-                  {/* Modal Header */}
                   <div className="flex items-center justify-between border-b border-slate-800 pb-4 shrink-0">
                     <div className="flex items-center gap-3">
                       <span className="w-3.5 h-3.5 rounded-full bg-rose-500 animate-ping" />
@@ -521,10 +505,8 @@ export default function SkinAnalysisPage() {
                     </button>
                   </div>
 
-                  {/* Camera Viewport Area */}
                   <div className="flex-1 w-full my-4 rounded-2xl overflow-hidden bg-black relative border-2 border-slate-800 flex items-center justify-center shadow-inner">
                     
-                    {/* Live Video Feed - Always mounted and visible so browser renders video frame */}
                     <video
                       ref={videoRef}
                       autoPlay
@@ -536,7 +518,6 @@ export default function SkinAnalysisPage() {
                       className="w-full h-full object-cover transform -scale-x-100 block"
                     />
 
-                    {/* Loading Overlay */}
                     {isCameraLoading && !cameraError && (
                       <div className="absolute inset-0 bg-slate-900/90 backdrop-blur-sm z-20 flex flex-col items-center justify-center text-center space-y-3 p-4">
                         <Loader2 className="w-10 h-10 text-rose-500 animate-spin" />
@@ -549,7 +530,6 @@ export default function SkinAnalysisPage() {
                       </div>
                     )}
 
-                    {/* Camera Error / Permission Denied Overlay */}
                     {cameraError && !isCameraLoading && (
                       <div className="absolute inset-0 bg-slate-900/95 backdrop-blur-md z-30 flex flex-col items-center justify-center p-6 text-center space-y-4">
                         <div className="w-14 h-14 rounded-full bg-rose-950/80 text-rose-500 flex items-center justify-center border border-rose-900">
@@ -586,7 +566,6 @@ export default function SkinAnalysisPage() {
                       </div>
                     )}
 
-                    {/* Face Guide Overlay */}
                     {!isCameraLoading && !cameraError && (
                       <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center z-10">
                         <div className="w-60 h-72 sm:w-72 sm:h-96 border-2 border-dashed border-rose-400/80 rounded-[50%] flex items-center justify-center shadow-[0_0_80px_rgba(244,63,94,0.3)]">
@@ -599,7 +578,6 @@ export default function SkinAnalysisPage() {
 
                   </div>
 
-                  {/* Modal Footer Controls */}
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 shrink-0">
                     <span className="text-xs text-slate-400 flex items-center gap-2">
                       <ShieldCheck className="w-4 h-4 text-emerald-400" /> Hệ thống chụp ảnh bảo mật HD của Lumi Beauty
@@ -629,10 +607,8 @@ export default function SkinAnalysisPage() {
               </div>
             )}
 
-            {/* Images Grid & Upload Box */}
             <div className="space-y-4">
               
-              {/* Display Uploaded/Captured Thumbnails */}
               {images.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                   {images.map((imgSrc, idx) => (
@@ -658,7 +634,6 @@ export default function SkinAnalysisPage() {
                     </div>
                   ))}
 
-                  {/* Add more photo card if < 3 */}
                   {images.length < 3 && !isCameraActive && (
                     <div className="border-2 border-dashed border-slate-300 dark:border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center h-60 bg-slate-50/60 dark:bg-slate-950/20 space-y-4">
                       <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Thêm ảnh khác</span>
@@ -687,7 +662,6 @@ export default function SkinAnalysisPage() {
                 </div>
               )}
 
-              {/* Main Upload / Camera Dropzone when 0 images */}
               {images.length === 0 && !isCameraActive && (
                 <div className="border-2 border-dashed border-rose-300 dark:border-rose-900/60 hover:border-rose-500 rounded-3xl p-8 sm:p-12 flex flex-col items-center justify-center text-center bg-rose-50/20 dark:bg-slate-950/30 transition-all space-y-6">
                   <div className="w-16 h-16 rounded-2xl bg-rose-100 dark:bg-rose-950 text-rose-600 flex items-center justify-center shadow-md">
@@ -723,7 +697,6 @@ export default function SkinAnalysisPage() {
 
             </div>
 
-            {/* Skin Type Questionnaire */}
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
@@ -767,7 +740,6 @@ export default function SkinAnalysisPage() {
               ))}
             </div>
 
-            {/* Additional User Notes */}
             <div className="space-y-2">
               <label className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
                 <Info className="w-4 h-4 text-rose-500" /> 3. Mô tả tình trạng da hoặc cảm giác hiện tại (Tùy chọn)
@@ -780,7 +752,6 @@ export default function SkinAnalysisPage() {
               />
             </div>
 
-            {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <ShieldCheck className="w-4 h-4 text-emerald-500" /> Bảo mật thông tin & hình ảnh 100%
@@ -805,7 +776,6 @@ export default function SkinAnalysisPage() {
             </div>
           </div>
         ) : (
-          /* Report Section */
           <div className="space-y-10 animate-fade-in">
             {report.warning && (
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 dark:bg-amber-950/40 dark:border-amber-900 dark:text-amber-200 flex items-start gap-3 text-sm">
@@ -823,10 +793,8 @@ export default function SkinAnalysisPage() {
               </div>
             )}
             
-            {/* Top Overview Card */}
             <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-10 shadow-2xl border border-slate-200/80 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
               
-              {/* Radial Score */}
               <div className="flex flex-col items-center justify-center text-center p-6 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800 space-y-3">
                 <div className="relative w-36 h-36 flex items-center justify-center rounded-full bg-gradient-to-tr from-rose-500 via-pink-500 to-purple-600 p-1 shadow-xl">
                   <div className="w-full h-full bg-white dark:bg-slate-900 rounded-full flex flex-col items-center justify-center">
@@ -839,14 +807,12 @@ export default function SkinAnalysisPage() {
                 <div>
                   <h3 className="font-bold text-lg text-slate-800 dark:text-slate-100">Điểm Sức Khỏe Làn Da</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">Ước tính tuổi da: <strong className="text-rose-600 dark:text-rose-400">{report.skinAge != null ? `${report.skinAge} tuổi` : "chưa có"}</strong></p>
-                  {/* Chỉ hiện khi tuổi da bị cộng thêm do dấu hiệu lão hóa, để khách biết vấn đề cần chăm sóc */}
                   {report.skinAge != null && report.skinAgeReason && (
                     <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">({report.skinAgeReason})</p>
                   )}
                 </div>
               </div>
 
-              {/* Primary Type & Concerns */}
               <div className="lg:col-span-2 space-y-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
@@ -863,7 +829,6 @@ export default function SkinAnalysisPage() {
                   {report.skinTypeDetail}
                 </p>
 
-                {/* Chỉ báo khi dịch vụ AI ảnh tạm ngưng (loại da tạm tính từ câu hỏi); bình thường không cần ghi chú */}
                 {report.skinTypeSource === "quiz" && (
                   <p className="text-xs text-slate-500 dark:text-slate-400 flex items-start gap-2">
                     <Info className="w-4 h-4 shrink-0 text-rose-400" />
@@ -880,10 +845,8 @@ export default function SkinAnalysisPage() {
               </div>
             </div>
 
-            {/* 5 Metrics & Diagnostic Conditions */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               
-              {/* 5 Percent Metrics */}
               <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200/80 dark:border-slate-800 space-y-6">
                 <h3 className="font-bold text-lg flex items-center gap-2 text-slate-800 dark:text-slate-100">
                   <Sparkles className="w-5 h-5 text-purple-500" /> 5 Chỉ số phân tích phần trăm
@@ -913,7 +876,6 @@ export default function SkinAnalysisPage() {
                 </div>
               </div>
 
-              {/* Conditions Breakdown */}
               <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200/80 dark:border-slate-800 space-y-6">
                 <h3 className="font-bold text-lg flex items-center gap-2 text-slate-800 dark:text-slate-100">
                   <AlertCircle className="w-5 h-5 text-rose-500" /> Chi tiết tình trạng da
@@ -936,7 +898,6 @@ export default function SkinAnalysisPage() {
 
             </div>
 
-            {/* Skincare Routine Recommendations */}
             <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200/80 dark:border-slate-800 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
                 <h3 className="font-bold text-xl flex items-center gap-2 text-slate-800 dark:text-slate-100">
@@ -981,7 +942,6 @@ export default function SkinAnalysisPage() {
               </div>
             </div>
 
-            {/* Matching Products RAG Grid */}
             {report.recommendedProducts && report.recommendedProducts.length > 0 && (
               <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200/80 dark:border-slate-800 space-y-6">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
@@ -1015,6 +975,11 @@ export default function SkinAnalysisPage() {
                               </span>
                             )}
                           </div>
+                        )}
+                        {p.routineType && (
+                          <span className="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                            {p.routineType}
+                          </span>
                         )}
                         <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200 line-clamp-2 hover:text-rose-600 transition">
                           <Link href={`/product/${p.slug}`}>{p.name}</Link>
@@ -1050,7 +1015,6 @@ export default function SkinAnalysisPage() {
               </div>
             )}
 
-            {/* Bi-directional Chatbot Sync & Action Footer */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-gradient-to-r from-rose-500 via-pink-600 to-purple-600 p-6 sm:p-8 rounded-3xl text-white shadow-xl">
               <div className="space-y-1 text-center sm:text-left">
                 <h3 className="font-extrabold text-xl flex items-center justify-center sm:justify-start gap-2">

@@ -85,7 +85,6 @@ const parentCategories = [
 ];
 
 const childCategories = [
-  // Chăm sóc da mặt
   { parent: "skincare", name: "Sữa rửa mặt", slug: "cleanser" },
   { parent: "skincare", name: "Toner/Nước hoa hồng", slug: "toner" },
   { parent: "skincare", name: "Serum", slug: "serum" },
@@ -99,7 +98,6 @@ const childCategories = [
   { parent: "skincare", name: "Tẩy tế bào chết", slug: "exfoliator" },
   { parent: "skincare", name: "Xịt khoáng", slug: "facial-mist" },
 
-  // Trang điểm
   { parent: "makeup", name: "Kem nền", slug: "foundation" },
   { parent: "makeup", name: "Cushion", slug: "cushion" },
   { parent: "makeup", name: "Phấn phủ", slug: "powder" },
@@ -116,13 +114,11 @@ const childCategories = [
   { parent: "makeup", name: "Kem lót", slug: "primer" },
   { parent: "makeup", name: "Xịt cố định lớp trang điểm", slug: "setting-spray" },
 
-  // Chăm sóc tóc
   { parent: "hair-care", name: "Dầu gội", slug: "shampoo" },
   { parent: "hair-care", name: "Dầu xả", slug: "conditioner" },
   { parent: "hair-care", name: "Serum dưỡng tóc", slug: "hair-serum" },
   { parent: "hair-care", name: "Mặt nạ tóc", slug: "hair-mask" },
 
-  // Nước hoa
   { parent: "fragrance", name: "Nước hoa nữ", slug: "perfume-women" },
   { parent: "fragrance", name: "Nước hoa nam", slug: "perfume-men" },
   { parent: "fragrance", name: "Body mist", slug: "body-mist" },
@@ -135,7 +131,6 @@ function isBodyHair(product: { name: string; brand: string }) {
 function classifyProductByName(name: string, originalBrand: string, originalCategorySlug: string) {
   const nameLower = name.toLowerCase();
   
-  // 1. Clean brand
   let brand = originalBrand;
   if (brand === "Lumi Beauty" || !brand) {
     if (nameLower.includes("some by mi")) brand = "Some By Mi";
@@ -176,12 +171,10 @@ function classifyProductByName(name: string, originalBrand: string, originalCate
     else if (nameLower.includes("cnp laboratory") || nameLower.includes("cnp")) brand = "CNP Laboratory";
   }
 
-  // Enforce correct brand name formatting
   if (brand.toLowerCase() === "cerave") brand = "CeraVe";
   if (brand.toLowerCase() === "torriden") brand = "Torriden";
 
-  // 2. Classify child category slug
-  let childSlug = "serum"; // default fallback for skincare
+  let childSlug = "serum";
 
   if (originalCategorySlug === "hair-care" || nameLower.includes("dầu gội") || nameLower.includes("shampoo")) {
     if (nameLower.includes("dầu xả") || nameLower.includes("conditioner")) {
@@ -252,7 +245,6 @@ function classifyProductByName(name: string, originalBrand: string, originalCate
   } else if (nameLower.includes("xịt khóa nền") || nameLower.includes("xịt khóa") || nameLower.includes("setting spray") || nameLower.includes("xịt cố định")) {
     childSlug = "setting-spray";
   } else {
-    // defaults:
     if (originalCategorySlug === "serum-essence" || nameLower.includes("serum") || nameLower.includes("tinh chất") || nameLower.includes("ampoule")) {
       childSlug = "serum";
     } else if (originalCategorySlug === "mask") {
@@ -269,7 +261,6 @@ function classifyProductByName(name: string, originalBrand: string, originalCate
     }
   }
 
-  // 4. Map parent slugs
   const parentSlugs = new Set<string>();
   const skincareSlugs = ["cleanser", "toner", "serum", "moisturizer", "mask", "sunscreen", "makeup-remover-liquid", "makeup-remover-balm", "makeup-remover-oil", "cotton-pad", "exfoliator", "facial-mist"];
   const makeupSlugs = ["foundation", "cushion", "powder", "concealer", "color-corrector", "blush", "contour", "highlighter", "lipstick", "eyeshadow", "mascara", "eyebrow", "eyeliner", "primer", "setting-spray"];
@@ -1144,17 +1135,14 @@ const newProducts: SourceProduct[] = [
   }
 ];
 
-// Correct the price for Neutrogena
 newProducts[7].price = 320000;
 
 async function main() {
   const generatedPath = path.resolve(__dirname, "beauty-products.generated.json");
   const payload = JSON.parse(fs.readFileSync(generatedPath, "utf8")) as { products: SourceProduct[] };
   
-  // Merge loaded products with our new custom ones
   const products = sanitizeProducts([...payload.products, ...newProducts]);
 
-  // Dynamically update the original Skin1004 toner details to deduplicate and keep details clean
   const skinToner = products.find(p => p.slug === "nuoc-hoa-hong-skin1004-phuc-hoi-va-tai-tao-da-210ml");
   if (skinToner) {
     skinToner.name = "Nước Hoa Hồng Skin1004 Madagascar Centella Toning Toner 210ml";
@@ -1166,7 +1154,6 @@ async function main() {
     skinToner.howToUse = "Thấm một lượng vừa đủ ra bông tẩy trang hoặc trực tiếp lên lòng bàn tay, thoa đều lên da sạch rồi vỗ nhẹ.";
   }
 
-  // Translation mapping for English Cocoon products
   const translationMap: Record<string, { name: string; benefits: string; ingredients: string; howToUse: string }> = {
     "hung-yen-turmeric-face-mask-100ml": {
       name: "Mặt Nạ Nghệ Hưng Yên 100ml",
@@ -1272,7 +1259,6 @@ async function main() {
     }
   };
 
-  // Translate English products to Vietnamese in-memory
   const translatedProducts = products.map((item) => {
     const translation = translationMap[item.slug];
     if (translation) {
@@ -1342,7 +1328,6 @@ async function main() {
     tagBySlug.set(created.slug, created);
   }
 
-  // Grouping logic for size consolidation into variants
   const volRegex = /\s+(?:Mini\s+)?(?:\d+(?:\.\d+)?\s*(?:ml|g|miếng|cái|ô|mieng|cai|o|cặp|cap|ml\sx\s\d+|g\sx\s\d+))(?:\s*\(.*\))?$/i;
 
   function slugify(text: string) {
@@ -1441,7 +1426,6 @@ async function main() {
       },
     });
 
-    // Sort variants by price/volume and deduplicate by volume title
     const sortedItems = [...group.items].sort((a, b) => a.price - b.price);
     const seenVolumes = new Set<string>();
     let variantIndex = 0;
