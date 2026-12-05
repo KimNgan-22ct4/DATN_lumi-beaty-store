@@ -87,3 +87,26 @@ __pycache__/
 # tài liệu, báo cáo và kết quả đánh giá model: chỉ để trên máy
 /docs/
 /ai-service/reports/
+
+# script chạy một lần, file test tạm, script vẽ báo cáo, ảnh không dùng: chỉ để trên máy
+/backend/src/scripts/find-all-skin-cocoon.ts
+/backend/src/scripts/find-cnp-image.ts
+/backend/src/scripts/find-cnp-image-soko.ts
+/backend/src/scripts/find-drpepti-image.ts
+/backend/src/scripts/find-skin-toner.ts
+/backend/src/scripts/list-all-urls.ts
+/backend/src/scripts/list-products.ts
+/backend/src/scripts/list-toners.ts
+/backend/src/scripts/search-json.ts
+/backend/src/scripts/restore-catalog-details.ts
+/backend/src/scripts/update-images.ts
+/backend/test-generate-chat.js
+/backend/test-stability.js
+/frontend/scripts/scrape-beauty-products.mjs
+/ai-service/make_report.py
+/ai-service/make_report_gon.py
+/ai-service/make_report_v2.py
+/ai-service/make_report_v3.py
+/ai-service/make_pdf.py
+/frontend/public/images/home-hero-google-choice.jpg
+/frontend/public/images/og-image.svg
