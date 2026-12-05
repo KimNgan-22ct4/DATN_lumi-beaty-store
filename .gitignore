@@ -69,3 +69,15 @@ __pycache__/
 /backups/
 /ai-service/data/
 /ai-service/models/_backup_*/
+
+# file Word và ghi chú cá nhân: chỉ để trên máy, không đưa lên git
+*.doc
+*.docx
+~$*
+/docs/GHI_CHU_CAN_BO_SUNG_BAO_CAO.md
+/docs/QUY_TAC_VIET_CHONG_VAN_AI.md
+/docs/KIEM_TRA_CHUONG_1_2_3.md
+/docs/KIEM_TRA_VAN_GIONG_NGUOI.md
+/docs/BUGS.md
+/docs/QA_REPORT.md
+/docs/SAN_PHAM_CAN_BO_SUNG.md
