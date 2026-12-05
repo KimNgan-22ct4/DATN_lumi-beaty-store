@@ -48,7 +48,7 @@ Mở `.env` và kiểm tra — mặc định đã cấu hình sẵn cho local:
 
 ```env
 AUTH_SECRET=lumi-beauty-store-dev-secret-key-32-chars-ok
-DATABASE_URL=postgresql://postgres:MAT_KHAU_CUA_BAN@127.0.0.1:5432/lumi_beauty
+DATABASE_URL=postgresql://postgres:<mat_khau>@127.0.0.1:5432/lumi_beauty
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
 EMAIL_PROVIDER=log
 EMAIL_FROM=Lumi Beauty <noreply@lumibeauty.vn>
