@@ -83,3 +83,7 @@ __pycache__/
 /docs/SAN_PHAM_CAN_BO_SUNG.md
 /CLAUDE.md
 /AGENTS.md
+
+# tài liệu, báo cáo và kết quả đánh giá model: chỉ để trên máy
+/docs/
+/ai-service/reports/

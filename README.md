@@ -136,9 +136,6 @@ npm run lint         # Lint code
 
 ```
 lumi-beauty-store/
-├── docs/                   # Tài liệu kỹ thuật
-│   ├── BUGS.md             # Bug tracker
-│   └── QA_REPORT.md        # Báo cáo QA
 ├── prisma/                 # Database schema & migrations
 │   ├── schema.prisma
 │   ├── seed.ts
