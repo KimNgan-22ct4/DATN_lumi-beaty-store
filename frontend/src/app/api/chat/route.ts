@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { internalApiHeaders } from "@/lib/env";
 import { saveCustomerChatSession } from "@/lib/customer-chat";
 import { addToChatCart, getChatCart, removeChatCartItem } from "@/lib/chat-cart";
 import { detectCartIntent, matchCartItem, normalizeVi, pickOrderedProduct } from "@/lib/chat-intent";
@@ -109,6 +110,7 @@ export async function POST(req: Request) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...internalApiHeaders(),
       },
       body: JSON.stringify(body),
     });

@@ -110,3 +110,6 @@ __pycache__/
 /ai-service/make_pdf.py
 /frontend/public/images/home-hero-google-choice.jpg
 /frontend/public/images/og-image.svg
+
+# dữ liệu xuất để nhập lên máy chủ (có thông tin khách hàng)
+/backend/seed-data/

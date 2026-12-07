@@ -1,6 +1,7 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { prisma } from "../lib/prisma";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import {
   predictSkinType,
@@ -44,7 +45,9 @@ export function isGeminiConfigured(): boolean {
 
 function logGeminiError(action: string, error: any) {
   try {
-    const logPath = path.join(__dirname, "../../gemini-errors.log");
+    // Trên máy chủ, tài khoản chạy API không được ghi vào thư mục mã nguồn nên ghi vào thư mục tạm
+    const logDir = process.env.NODE_ENV === "production" ? os.tmpdir() : path.join(__dirname, "../..");
+    const logPath = path.join(logDir, "gemini-errors.log");
     if (fs.existsSync(logPath) && fs.statSync(logPath).size > 100_000) {
       fs.writeFileSync(logPath, "");
     }

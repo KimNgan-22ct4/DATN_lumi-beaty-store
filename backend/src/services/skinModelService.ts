@@ -278,7 +278,10 @@ async function predictOnce(images: string[], timeoutMs: number): Promise<SkinMod
   try {
     const res = await fetch(`${SKIN_AI_URL}/predict`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(process.env.AI_API_KEY ? { "x-api-key": process.env.AI_API_KEY } : {}),
+      },
       body: JSON.stringify({ images: images.slice(0, 3) }),
       signal: AbortSignal.timeout(timeoutMs),
     });

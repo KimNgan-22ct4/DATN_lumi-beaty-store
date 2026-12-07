@@ -1,0 +1,11 @@
+# Thư viện chạy dịch vụ AI (server.py) trên máy chủ không có GPU.
+# PyTorch lấy bản CPU để gói cài nhẹ hơn nhiều so với bản CUDA.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1
+torchvision==0.20.1
+fastapi==0.143.0
+uvicorn==0.54.0
+pydantic==2.14.0
+numpy==2.5.2
+pillow==12.3.0
+opencv-python-headless==4.14.0.94

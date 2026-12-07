@@ -19,6 +19,7 @@ import type {
   WishlistItem,
 } from "@prisma/client";
 import { getAuthContext } from "@/lib/auth";
+import { internalApiHeaders } from "@/lib/env";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_API_URL || "http://localhost:5000";
 
@@ -27,6 +28,7 @@ async function fetchJson(path: string, options?: RequestInit) {
     ...options,
     headers: {
       "Content-Type": "application/json",
+      ...internalApiHeaders(),
       ...(options?.headers || {}),
     },
   });

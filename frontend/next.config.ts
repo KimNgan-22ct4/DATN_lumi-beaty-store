@@ -52,6 +52,15 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  // Ảnh tải lên sau khi deploy nằm ở ổ bền /data, không có trong public/ -> chuyển sang route đọc file từ /data
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [{ source: "/uploads/:path*", destination: "/api/uploads/:path*" }],
+      fallback: [],
+    };
+  },
+
   async headers() {
     const isProd = process.env.NODE_ENV === "production";
     return [

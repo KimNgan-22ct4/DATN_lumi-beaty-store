@@ -43,6 +43,23 @@ app.use(cors({
   credentials: true
 }));
 
+app.get("/health", (_req, res) => {
+  res.json({ ok: true });
+});
+
+// Khi deploy, backend có URL công khai nhưng tin header x-user-id do frontend gửi.
+// Vì vậy chỉ nhận request có khóa nội bộ trùng với INTERNAL_API_KEY (frontend gửi kèm).
+const INTERNAL_API_KEY = process.env.INTERNAL_API_KEY?.trim();
+if (INTERNAL_API_KEY) {
+  app.use((req, res, next) => {
+    if (req.headers["x-internal-key"] !== INTERNAL_API_KEY) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+    next();
+  });
+}
+
 // Soi da gửi tối đa 3 ảnh base64 -> cần giới hạn lớn hơn mặc định 100kb
 app.use(express.json({ limit: "30mb" }));
 

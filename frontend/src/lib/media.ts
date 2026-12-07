@@ -9,6 +9,9 @@ import { MEDIA_MAX_SIZE, MEDIA_UNCATEGORIZED, type MediaCategory, type MediaItem
 export const MEDIA_PAGE_SIZE = 24;
 
 const PUBLIC_DIR = path.join(process.cwd(), "public");
+// Khi deploy, ảnh mới tải lên ghi vào ổ bền DATA_DIR (/data) vì thư mục mã nguồn bị thay mỗi lần deploy.
+// Ảnh đã có sẵn trong public/uploads vẫn được phục vụ như file tĩnh.
+const UPLOAD_BASE_DIR = process.env.DATA_DIR?.trim() || PUBLIC_DIR;
 const UPLOAD_PREFIX = "/uploads";
 // Chỉ 2 thư mục này chứa ảnh sản phẩm; không bao giờ xóa file ở nơi khác trong public/
 const DELETABLE_PREFIXES = ["/uploads/", "/product-images/"];
@@ -237,10 +240,10 @@ export async function saveMediaUpload(file: File, userId: bigint, categoryId: bi
   const mainPath = `${UPLOAD_PREFIX}/${name}`;
   const thumbPath = `${UPLOAD_PREFIX}/thumbs/${name}`;
 
-  await mkdir(path.join(PUBLIC_DIR, UPLOAD_PREFIX, "thumbs"), { recursive: true });
+  await mkdir(path.join(UPLOAD_BASE_DIR, UPLOAD_PREFIX, "thumbs"), { recursive: true });
   try {
-    await writeFile(path.join(PUBLIC_DIR, mainPath), main.data);
-    await writeFile(path.join(PUBLIC_DIR, thumbPath), thumb);
+    await writeFile(path.join(UPLOAD_BASE_DIR, mainPath), main.data);
+    await writeFile(path.join(UPLOAD_BASE_DIR, thumbPath), thumb);
     const row = await prisma.mediaAsset.create({
       data: {
         path: mainPath,
@@ -269,11 +272,14 @@ export async function removeMediaFile(filePath: string | null) {
   if (!filePath) return;
   const normalized = path.posix.normalize(filePath);
   if (!DELETABLE_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return;
-  try {
-    await unlink(path.join(PUBLIC_DIR, normalized));
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
-      console.error("[removeMediaFile]", filePath, err);
+  const dirs = UPLOAD_BASE_DIR === PUBLIC_DIR ? [PUBLIC_DIR] : [UPLOAD_BASE_DIR, PUBLIC_DIR];
+  for (const dir of dirs) {
+    try {
+      await unlink(path.join(dir, normalized));
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+        console.error("[removeMediaFile]", filePath, err);
+      }
     }
   }
 }

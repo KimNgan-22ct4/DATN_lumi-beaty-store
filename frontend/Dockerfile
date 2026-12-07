@@ -1,67 +1,52 @@
-# frontend/Dockerfile
-FROM node:20-alpine AS base
+# frontend/Dockerfile — build từ thư mục gốc monorepo
+FROM node:22-alpine AS base
 
-# ── Install dependencies only when needed ──────────────────────────────────
+# ── Cài thư viện ───────────────────────────────────────────────────────────
 FROM base AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-# Sao chép file cấu hình monorepo để cài đặt package
 COPY package.json package-lock.json* ./
 COPY frontend/package.json ./frontend/
 COPY backend/package.json ./backend/
 RUN npm ci
 
-# ── Build stage ─────────────────────────────────────────────────────────────
+# ── Build ──────────────────────────────────────────────────────────────────
 FROM base AS builder
 WORKDIR /app
 
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/frontend/node_modules ./frontend/node_modules
+# Lấy cả node_modules gốc lẫn node_modules riêng của workspace (nếu npm tạo ra)
+COPY --from=deps /app ./
 COPY . .
 
-# Khai báo các biến build-time cho Next.js
-ARG DATABASE_URL
-ARG AUTH_SECRET
-ARG NEXT_PUBLIC_BASE_URL
+# Biến NEXT_PUBLIC_* được nhúng lúc build. DATABASE_URL lúc build chỉ là giá trị giả,
+# các trang đọc database đều render lúc chạy. Bí mật (AUTH_SECRET...) chỉ đặt lúc chạy.
+ARG DATABASE_URL=postgresql://build:build@localhost:5432/build
+ARG NEXT_PUBLIC_BASE_URL=https://lumibeauty.zcloudviet.xyz
+ARG NEXT_PUBLIC_BACKEND_API_URL=https://lumibeauty-api.zcloudviet.xyz
 ENV DATABASE_URL=$DATABASE_URL
-ENV AUTH_SECRET=$AUTH_SECRET
 ENV NEXT_PUBLIC_BASE_URL=$NEXT_PUBLIC_BASE_URL
+ENV NEXT_PUBLIC_BACKEND_API_URL=$NEXT_PUBLIC_BACKEND_API_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Khởi tạo Prisma client cho Frontend
 RUN npx prisma generate --schema=backend/prisma/schema.prisma
-
-# Build Next.js
 RUN npm run build -w frontend
 
-# ── Production runner ────────────────────────────────────────────────────────
+# ── Chạy ───────────────────────────────────────────────────────────────────
 FROM base AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
-
-# Sao chép tệp public và các asset tĩnh
 COPY --from=builder /app/frontend/public ./frontend/public
+COPY --from=builder /app/frontend/.next/standalone ./
+COPY --from=builder /app/frontend/.next/static ./frontend/.next/static
 
-# Cấu hình thư mục cache cho Next.js
-RUN mkdir .next
-RUN chown nextjs:nodejs .next
-
-# Sao chép standalone build từ Next.js
-COPY --from=builder --chown=nextjs:nodejs /app/frontend/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/frontend/.next/static ./frontend/.next/static
-COPY --from=builder /app/backend/prisma ./backend/prisma
-
-USER nextjs
-
+# Chạy bằng root để ghi được ảnh tải lên vào ổ bền /data do máy chủ gắn vào
 EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-# Output standalone của monorepo sẽ lưu server.js tại frontend/server.js
+# Output standalone của monorepo đặt server.js tại frontend/server.js
 CMD ["node", "frontend/server.js"]

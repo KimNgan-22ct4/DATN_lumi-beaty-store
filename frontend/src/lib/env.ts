@@ -7,6 +7,12 @@ function readEnv(name: string) {
   return value ? value : undefined;
 }
 
+/** Header khóa nội bộ gửi kèm mọi request tới backend Express (khi deploy backend có URL công khai). */
+export function internalApiHeaders(): Record<string, string> {
+  const key = readEnv("INTERNAL_API_KEY");
+  return key ? { "x-internal-key": key } : {};
+}
+
 function buildMissingEnvMessage(name: string, hint: string) {
   return `${name} environment variable is not set. ${hint}`;
 }

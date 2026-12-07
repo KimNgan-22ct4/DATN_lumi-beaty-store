@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { internalApiHeaders } from "@/lib/env";
 import { getAuthContext } from "@/lib/auth";
 import { saveSkinAnalysis } from "@/lib/skin-analyses";
 
@@ -11,6 +12,7 @@ export async function POST(req: Request) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...internalApiHeaders(),
       },
       body: JSON.stringify(body),
     });

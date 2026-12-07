@@ -21,10 +21,11 @@ POST /predict
 import base64
 import io
 import json
+import os
 from pathlib import Path
 
 import torch
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from PIL import Image
 from pydantic import BaseModel
 from torchvision import transforms
@@ -33,7 +34,8 @@ import train as T
 from faces import crop_face, skin_regions
 from skin_metrics import measure
 
-MODEL_DIR = Path(__file__).parent / "models"
+# Mô hình .pt lớn (>100 MB) nên khi deploy được đặt ở ổ bền /data/models (biến MODEL_DIR)
+MODEL_DIR = Path(os.environ.get("MODEL_DIR") or Path(__file__).parent / "models")
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 
@@ -150,8 +152,14 @@ def health():
             "conditions_test_acc": cond[0].get("test_acc") if cond else None}
 
 
+# Khi deploy có URL công khai: chỉ nhận request mang khóa AI_API_KEY (backend gửi qua header x-api-key)
+AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
+
+
 @app.post("/predict")
-def predict(req: PredictRequest):
+def predict(req: PredictRequest, x_api_key: str | None = Header(default=None)):
+    if AI_API_KEY and x_api_key != AI_API_KEY:
+        raise HTTPException(403, "Forbidden")
     images = [img for img in req.images if img][:3]
     if not images:
         raise HTTPException(400, "Cần ít nhất 1 ảnh")
