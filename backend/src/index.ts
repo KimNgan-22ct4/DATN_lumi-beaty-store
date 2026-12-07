@@ -43,7 +43,8 @@ app.use(cors({
   credentials: true
 }));
 
-app.get("/health", (_req, res) => {
+// Trang gốc và /health không cần khóa nội bộ để máy chủ hosting kiểm tra ứng dụng còn chạy
+app.get(["/", "/health"], (_req, res) => {
   res.json({ ok: true });
 });
 
